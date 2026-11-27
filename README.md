@@ -1,3 +1,5 @@
+[<kbd>中文</kbd>](docs/README-ZH.md)
+
 # subagent-preset-select
 
 Workspace bundle that lets the **lead** agent choose a different Agent preset for
