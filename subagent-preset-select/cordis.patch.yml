@@ -55,10 +55,10 @@
             name: '@deepseek-ai/dsh-skill-filesystem'
             config:
               # The shipped standard row resolves this package from its own patch
-              # baseUrl. This bundle is installed from the profile, so try the dsh
-              # installation first and fall back to the declared copy.
+              # baseUrl, which a profile-installed bundle cannot do; resolve from
+              # the dsh installation instead and fall back to its package layout.
               customSkillDirs:
-                - !!js "(() => { const p = process.getBuiltinModule('node:path'); const m = process.getBuiltinModule('node:module'); const i = process.env.DSH_INSTALL_DIR; try { return p.join(p.dirname(m.createRequire(p.join(i, 'package.json')).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills') } catch (e) {} try { return p.join(p.dirname(m.createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills') } catch (e) {} return p.join(p.dirname(p.dirname(i)), 'dsh-agent-preset', 'skills') })()"
+                - !!js "(() => { const p = process.getBuiltinModule('node:path'); const m = process.getBuiltinModule('node:module'); const i = process.env.DSH_INSTALL_DIR; try { return p.join(p.dirname(m.createRequire(p.join(i, 'package.json')).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills') } catch (e) {} return p.join(p.dirname(i), 'dsh-agent-preset', 'skills') })()"
           - id: tool-skill
             name: '@deepseek-ai/dsh-tool-skill'
           - id: command-goal
