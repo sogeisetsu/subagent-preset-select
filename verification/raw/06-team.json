@@ -1,0 +1,29 @@
+{
+  "teamMode": "on",
+  "toolsPresent": ["team_task_create", "team_task_list", "team_task_get", "team_task_update"],
+  "create": {
+    "request": {"subject": "verify team board", "description": "Created by lead-preset verification probe."},
+    "response": {"id": "task-1", "revision": 1, "subject": "verify team board", "description": "Created by lead-preset verification probe.", "status": "pending", "blockedBy": [], "writeScopes": [], "ready": true, "writeScopeWarnings": []}
+  },
+  "list": {
+    "request": {"limit": 10},
+    "response": {"tasks": [{"id": "task-1", "revision": 1, "subject": "verify team board", "description": "Created by lead-preset verification probe.", "status": "pending", "blockedBy": [], "writeScopes": [], "ready": true, "writeScopeWarnings": []}]}
+  },
+  "get": {
+    "request": {"task_id": "task-1"},
+    "response": {"id": "task-1", "revision": 1, "subject": "verify team board", "description": "Created by lead-preset verification probe.", "status": "pending", "blockedBy": [], "writeScopes": [], "ready": true, "writeScopeWarnings": []}
+  },
+  "update_complete_direct": {
+    "request": {"task_id": "task-1", "expected_revision": 1, "action": "complete"},
+    "response": "Error: only an in-progress task can complete"
+  },
+  "claim": {
+    "request": {"task_id": "task-1", "expected_revision": 1, "action": "claim"},
+    "response": {"id": "task-1", "revision": 2, "subject": "verify team board", "description": "Created by lead-preset verification probe.", "status": "in_progress", "blockedBy": [], "writeScopes": [], "ready": false, "writeScopeWarnings": [], "owner": "lead"}
+  },
+  "update": {
+    "request": {"task_id": "task-1", "expected_revision": 2, "action": "complete"},
+    "response": {"id": "task-1", "revision": 3, "subject": "verify team board", "description": "Created by lead-preset verification probe.", "status": "completed", "blockedBy": [], "writeScopes": [], "ready": false, "writeScopeWarnings": [], "owner": "lead"}
+  },
+  "note": "LEAD-VERIFY.md §6 只要求 create->list->get->update(complete)。实测 update(complete) 直接对 pending 任务调用会返回 'only an in-progress task can complete'，因此补一次 claim(revision 1) 再 complete(revision 2)。四个工具均可用且四次操作全部成功（complete 是第二次尝试成功后生效）。"
+}

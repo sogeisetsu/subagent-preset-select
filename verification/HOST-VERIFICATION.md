@@ -1,0 +1,118 @@
+# 主机侧验收报告（lead 会话 + 子会话日志取证）
+
+环境：DSH `0.2.2-rc.5` Desktop，profile `desktop`。
+取证方式：`scripts/scan-sessions.cjs` 解压
+`~/.dsh/sessions/--E-DSH~0020some~0020plugin-subagent-preset-select--/` 下每个会话的
+zstd JSONL（`session.v4.jsonl.zstd`），读取 session header 的 `agentPreset`、首个
+`request/header` 的完整 tools 数组、以及每次 `tool/call` 的参数与 `tool/result` 原文。
+产物：`verification/raw/host-session-scan.json`（机读全量）+ 本文。
+
+lead 根会话：`session-f94767bc-5bf3-421b-92a3-90a6cb8c5de1`（22:14 创建，header 记录创建时
+`agentPreset: "standard"`，随后 `agent-preset/selected` 事件为 `lead, standard, lead`，
+有效根 preset = **lead**；`team/mode: enabled=true`）。
+
+## 验收 1 — 新会话（根 preset = lead）的 `subagent` 带 `agent_preset`
+
+根会话首个请求的 `subagent` 工具 schema（`host-session-scan.json` → `sessions[].subagentTool`）：
+
+```json
+"agent_preset": {
+  "type": "string",
+  "description": "Agent preset for this child. Omit to inherit the parent agent's current preset.",
+  "enum": ["worker", "reader", "cordis"]
+}
+```
+
+lead 会话自身产出的副本：`verification/raw/01-subagent-tool.json`。
+**通过**（同一 schema 同时出现在 lead 会话的自查文件与 Host 记录的请求头里）。
+
+## 验收 2 — 显式 preset 生效、省略时继承
+
+| root 调用 | 参数 | 子会话 id | 子会话 header `agentPreset` |
+|---|---|---|---|
+| `subagent` | `name=scout`、`agent_preset=cordis` | `12b75f94` | cordis |
+| `subagent` | `name=wprobe`、`agent_preset=worker` | `429c9922` | **worker** |
+| `subagent` | `name=inher`（**无** `agent_preset`） | `0ef5b017` | **lead**（继承） |
+| `subagent` | `name=rprobe`、`agent_preset=reader` | `3acab658` | **reader** |
+| `subagent` | `name=cprobe`、`agent_preset=cordis` | `78fbd4bb` | cordis |
+| `subagent` | `name=scout2`、`agent_preset=cordis` | `047d8073` | cordis |
+
+- worker 子会话工具面：`write=true edit=true subagent=false`，系统提示第二行是 worker 人设原文
+  （`You are a worker subagent powered by the deepseek-v4.1-flash model...`，见
+  `verification/raw/02-wprobe.json` 与日志 `system/message`）。
+- 继承子会话：`subagent` 工具 schema 与父会话一致（`agent_preset` enum 相同），工具数 77，
+  见 `verification/raw/03-inherit.json`。
+- 主 Agent 始终是 lead：根会话的 `subagent` schema 保留 enum，且它能对每个子会话给出不同的
+  `agent_preset`——若主会话不是 lead 或 schema 无枚举，这些调用会直接被拒。
+- **通过**。
+
+## 验收 3 — worker / reader / cordis 队友都有 `send_message` / `list_agents` / `wait_agent`
+
+取每个子会话首个请求的工具名（Host 记录，非模型自述）：
+
+| 子会话 | preset | send_message | list_agents | wait_agent | write | edit | subagent |
+|---|---|---|---|---|---|---|---|
+| `429c9922` | worker | ✓ | ✓ | ✓ | ✓ | ✓ | — |
+| `3acab658` | reader | ✓ | ✓ | ✓ | — | — | — |
+| `12b75f94` | cordis | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `78fbd4bb` | cordis | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `047d8073` | cordis | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `0ef5b017` | lead（继承） | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+
+根会话 `list_agents` 返回（原文）：
+
+```
+lead [running] — root agent
+scout [inactive] — Probe cordis inspect tool
+inher [inactive] — Probe inherited preset
+wprobe [inactive] — Probe worker preset
+cprobe [inactive] — Probe cordis preset
+rprobe [inactive] — Probe reader preset
+scout2 [running] — Dump cordis inspect providers
+```
+
+reader 只读来自工具面缺失（无 `write`/`edit`/`pwsh`），不是沙箱拒绝；其最终回答与
+`verification/raw/04-rprobe.json` 记录了一致结论。**通过**。
+
+## 验收 4 — 根会话打开 Team 后 `team_task_*` 可用，且与 preset 改动无关
+
+- 根会话 `team/mode = enabled`，工具面含 `team_task_create/list/get/update`（77 个工具之一）。
+- 实测（`verification/raw/06-team.json` + 日志）：
+  `create` → task-1 revision 1；`list` → 见到 task-1；`get` → revision 1；
+  `claim` → revision 2（in_progress，owner=lead）；`complete` → revision 3（completed）。
+  直接对 pending 调 `complete` 会报 `only an in-progress task can complete`，这是 Team 状态机
+  的正常约束（先 claim 再 complete）。任务已在同一会话中删除，任务板现已为空。
+- Team 与 preset 解耦：`@deepseek-ai/dsh-tool-agent-team` / `dsh-agent-team` 是 Host 根层行
+  （`plugin_manager list_plugins` 中 `include:tool-agent-team`、`include:agent-team` 均 active），
+  本次 bundle 只 `insert` 三条 preset 声明，不触碰 Host 行。**通过**。
+
+## 验收 5 — 官方 `standard` 未被覆盖；回滚成本
+
+- 本 bundle 的 patch 顶层只有一条 `- insert:`；`grep -c preset-standard` = **0**。
+- profile 的 `~/.dsh/profiles/desktop/cordis.patch.yml` 中与 preset 相关的只有
+  `agent-preset-registry` 本身，没有 `preset-standard` 覆盖行。
+- 安装后 `plugin_manager list_plugins`：`include:preset-standard`、`preset-ptc`、`preset-minimal`、
+  `preset-cordis` 仍全部 `enabled=true / fiberPhase=active`；新增 `preset-lead`、`preset-worker`、
+  `preset-reader` 同样 active；总行数 233 → **236**。
+- 回滚：新会话默认仍是 `standard`（profile patch `selectedDefault: standard`，且本次 lead 根会话
+  的创建时 header 也记录 `standard`），因此"不用 lead"只需在新会话不选它；若要彻底移除，
+  用 `plugin_manager remove_bundle` 卸载 `@local/dsh-subagent-preset-select`。**通过**。
+
+## 证据中的两点偏差（已解释，不是失败）
+
+1. `lead` preset 不挂 `tool-cordis`（它照抄 standard 的插件列表），所以 lead 会话自身没有
+   `cordis_inspect_query`；本次 lead 会话通过 cordis 子智能体（`scout`/`scout2`）完成了工具注册表
+   取证。验收 1 的 schema 由 Host 请求头与 lead 自查文件双向确认。
+2. `lead` 的 `skill-filesystem.customSkillDirs` 里那条 `!!js` 没有照抄 standard 的
+   `createRequire(baseUrl)`：profile 安装的 bundle 无法从自身 baseUrl 解析
+   `@deepseek-ai/dsh-agent-preset`（已用真实 Electron/asar 运行时实测：从 profile patch 解析报
+   `Cannot find module`，从 `DSH_INSTALL_DIR` 解析成功）。因此改为从 dsh 安装目录解析并保留
+   包布局回退路径。其余插件列表与原 standard 行逐项一致。
+
+## 未验证 / 限制
+
+- 未在真实浏览器里自动点击 GUI：本会话的 Windows 沙箱令牌无法连接 browser-skill 的守护进程
+  （`bsk` 报 named pipe access denied），GUI 操作（新会话、preset 选择、Team 开关）由用户完成；
+  本报告用的是 Host 侧会话日志，不是界面截图。
+- `selectedDefault` 从未被改成 `lead`（保持 `standard`）；"把 lead 设为新会话默认"需要在
+  Settings → 通用 → 智能体预设 点一次，等价回滚也是点一次 Standard。
