@@ -1,7 +1,7 @@
 # LEAD-VERIFY — 在 lead preset 的新会话里自检
 
 你是 **lead preset** 的根会话（root agent，名字 `lead`）。本文件是一份自检脚本说明：
-逐条执行下面 6 步，把**原始输出**写进 `verification/raw/`，最后写汇总
+逐条执行下面各步，把**原始输出**写进 `verification/raw/`，最后写汇总
 `verification/lead-report.json`，然后回复 `DONE`。
 
 ## 0. 环境与纪律
@@ -15,6 +15,7 @@ New-Item -ItemType Directory -Force 'E:\DSH some plugin\subagent-preset-select\v
 - 只写 `verification/` 下的文件；**不要**改仓库源码，**不要** `git` 操作。
 - 每一步都调用真实工具，把**工具返回的 JSON 原文**落到 `verification/raw/`；不要润色、不要凭记忆总结。
 - `cordis_inspect_query` 的 `platform` / `provider` / `method` 是三个独立字符串参数，不需要额外 `input`。
+- `cordis_inspect_query` 的输出可能很大（会被 spill 到临时文件），只要提取需要的字段即可。
 - 子智能体的完成是异步通知；创建后用 `list_agents` 或 `wait_agent` 确认它结束后再读它写的文件。
   读不到文件时最多重试 2 次（等 30 秒），仍失败就把错误原文记进报告，继续下一步。
 
@@ -67,42 +68,59 @@ New-Item -ItemType Directory -Force 'E:\DSH some plugin\subagent-preset-select\v
 判定点：`subagentHasAgentPreset` 为 true（说明它继承到了 lead 的工具定义），
 `personaFirstLine` 是 lead/standard 的 `You are a coding agent ...`。
 
-## 4. 验收 3： teammate 都有 `send_message` / `list_agents` / `wait_agent`
+## 4. 验收 3a：`agent_preset: reader` 的队友
 
-创建第三个子智能体，显式 `agent_preset: cordis`（`cordis` 是官方创造模式 preset）：
+创建第三个子智能体，显式 `agent_preset: reader`：
+
+```json
+{
+  "description": "Probe reader preset",
+  "name": "rprobe",
+  "agent_preset": "reader",
+  "prompt": "你被用来验证 reader preset 是否生效。请调用 cordis_inspect_query（platform=host, provider=Tool, method=listTools），把工具名与判定写成 E:\\DSH some plugin\\subagent-preset-select\\verification\\raw\\04-rprobe.json，形如 {\"toolNames\":[...],\"hasWrite\":false,\"hasEdit\":false,\"hasRead\":true,\"hasSendMessage\":true,\"hasListAgents\":true,\"hasWaitAgent\":true,\"personaFirstLine\":\"...\"}。写完后回复 PROBE-READER-DONE。注意：read 工具写文件时若被拒绝，说明 reader 只读生效，直接在你的最终回答里报告这一点即可。"
+}
+```
+
+注意：reader preset 没有 `write`/`edit`，所以它**写不了**这个文件。以该子智能体的**最终回答**为准：
+它应该报告 `hasWrite=false`、`hasEdit=false`、三个 control 工具为 true，并把工具名列表放在回答里。
+把它的最终回答原文追加到 `verification/raw/04-rprobe.json`（形如 `{"finalAnswer":"...","fileWritten":false}`）。
+
+## 5. 验收 3b：`agent_preset: cordis` 的队友
+
+创建第四个子智能体，显式 `agent_preset: cordis`：
 
 ```json
 {
   "description": "Probe cordis preset",
   "name": "cprobe",
   "agent_preset": "cordis",
-  "prompt": "你被用来验证 cordis preset 是否可作为子智能体 preset。请调用 cordis_inspect_query（platform=host, provider=Tool, method=listTools），把工具名与你的人设第一句写成 E:\\DSH some plugin\\subagent-preset-select\\verification\\raw\\04-cprobe.json，形如 {\"toolNames\":[...],\"hasSendMessage\":true,\"hasListAgents\":true,\"hasWaitAgent\":true,\"personaFirstLine\":\"...\"}。写完后回复 PROBE-CORDIS-DONE。"
+  "prompt": "你被用来验证 cordis preset 是否可作为子智能体 preset。请调用 cordis_inspect_query（platform=host, provider=Tool, method=listTools），把工具名与你的人设第一句写成 E:\\DSH some plugin\\subagent-preset-select\\verification\\raw\\05-cprobe.json，形如 {\"toolNames\":[...],\"hasSendMessage\":true,\"hasListAgents\":true,\"hasWaitAgent\":true,\"personaFirstLine\":\"...\"}。写完后回复 PROBE-CORDIS-DONE。"
 }
 ```
 
-然后调用 `list_agents`（无参数），把返回原文写到 `verification/raw/04-list-agents.json`。
+然后调用 `list_agents`（无参数），把返回原文写到 `verification/raw/05-list-agents.json`。
 
-判定点：`04-list-agents.json` 里能同时看到 `lead`、`wprobe`、`inher`、`cprobe` 四行，
-且 `02/04` 两个子智能体文件里 `hasSendMessage/hasListAgents/hasWaitAgent` 都为 true。
+判定点：`05-list-agents.json` 里能同时看到 `lead`、`wprobe`、`inher`、`rprobe`、`cprobe` 五行，
+且 worker / reader / cordis 三个队友都有 `send_message`、`list_agents`、`wait_agent`。
 
-## 5. 验收 4：Team 任务板
+## 6. 验收 4：Team 任务板
 
 Team 工具只在根会话打开「使用智能体团队」时可用。先看 `01-tool-names.json` 里是否有
 `team_task_create`、`team_task_list`、`team_task_get`、`team_task_update`。
 
-- 若不存在：在 `verification/raw/05-team.json` 写 `{"teamMode":"off","tools":[...缺失说明...]}`，并在汇总里标记 `acceptance4: "blocked-team-mode-off"`，继续第 6 步。
+- 若不存在：在 `verification/raw/06-team.json` 写 `{"teamMode":"off","tools":[...缺失说明...]}`，并在汇总里标记 `acceptance4: "blocked-team-mode-off"`，继续第 7 步。
 - 若存在：依次真实调用
   1. `team_task_create`（`subject`: `verify team board`, `description`: `Created by lead-preset verification probe.`）
   2. `team_task_list`（`limit`: 10）
   3. `team_task_get`（上一步返回的 task id）
   4. `team_task_update`（`action`: `complete`，`expected_revision` 用 `team_task_get` 返回的 revision）
 
-  把四次的返回原文按顺序写进 `verification/raw/05-team.json`（形如
+  把四次的返回原文按顺序写进 `verification/raw/06-team.json`（形如
   `{"create":{...},"list":{...},"get":{...},"update":{...}}`）。
 
 判定点：四个工具全部可用，且 `create/list/get/update` 都成功返回（没有 error 字段）。
 
-## 6. 汇总
+## 7. 汇总
 
 把以上结果写成 `verification/lead-report.json`：
 
@@ -111,8 +129,8 @@ Team 工具只在根会话打开「使用智能体团队」时可用。先看 `0
   "acceptance1": {"agentPresetParam": true, "enum": ["worker", "reader", "cordis"], "description": "<subagent 工具里 agent_preset 的 description 原文>", "evidence": "verification/raw/01-subagent-tool.json"},
   "acceptance2a": {"started": "started subagent wprobe", "childHasWrite": true, "childHasSubagent": false, "personaFirstLine": "...", "evidence": "verification/raw/02-wprobe.json"},
   "acceptance2b": {"inheritedAgentPresetParam": true, "evidence": "verification/raw/03-inherit.json"},
-  "acceptance3": {"listAgentsRows": ["lead", "wprobe", "inher", "cprobe"], "workerHasControls": true, "cordisHasControls": true, "evidence": ["verification/raw/04-list-agents.json", "verification/raw/04-cprobe.json"]},
-  "acceptance4": {"teamToolsAvailable": true, "create": "ok", "list": "ok", "get": "ok", "update": "ok", "evidence": "verification/raw/05-team.json"},
+  "acceptance3": {"listAgentsRows": ["lead", "wprobe", "inher", "rprobe", "cprobe"], "workerHasControls": true, "readerHasControls": "unverified", "cordisHasControls": true, "evidence": ["verification/raw/05-list-agents.json", "verification/raw/04-rprobe.json", "verification/raw/05-cprobe.json"]},
+  "acceptance4": {"teamToolsAvailable": true, "create": "ok", "list": "ok", "get": "ok", "update": "ok", "evidence": "verification/raw/06-team.json"},
   "failures": [],
   "sessionLabel": "<如果你能从界面/上下文看到自己的预设标签，写在这里，否则 null>"
 }
