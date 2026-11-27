@@ -15,7 +15,7 @@
 - insert:
     # ── lead: the shipped standard composition + a preset-selectable spawn tool ──
     - id: preset-lead
-      name: '@deepseek-ai/dsh-agent-preset'
+      name: '@local/dsh-subagent-preset-select/lead'
       config:
         id: lead
         name: Lead
@@ -162,7 +162,7 @@
 
     # ── worker: writable teammate, no delegation of its own ────────────────────
     - id: preset-worker
-      name: '@deepseek-ai/dsh-agent-preset'
+      name: '@local/dsh-subagent-preset-select/worker'
       config:
         id: worker
         name: Worker
@@ -218,7 +218,7 @@
 
     # ── reader: read-only investigator, no delegation of its own ───────────────
     - id: preset-reader
-      name: '@deepseek-ai/dsh-agent-preset'
+      name: '@local/dsh-subagent-preset-select/reader'
       config:
         id: reader
         name: Reader

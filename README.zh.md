@@ -1,9 +1,10 @@
-[<kbd>English</kbd>](../README.md)
+[<kbd>English</kbd>](README.md)
 
-# @local/dsh-subagent-preset-select
+# subagent-preset-select
 
-适用于 **DSH 0.2.2-rc.5 Desktop** 的纯配置 workspace bundle：它让主智能体（lead）在派生每个
-子智能体时可以选择不同的 Agent preset（智能体预设）。
+这是一个用于 **DSH 0.2.2-rc.5 Desktop** 的纯配置 bundle：它让主智能体（lead）在调用
+`subagent` 时传 `agent_preset`，从而让子智能体使用与父智能体不同的 Agent preset
+（`worker`、`reader`、`cordis`）。
 
 ## 它新增了什么
 
@@ -38,9 +39,10 @@ shipped 的 `standard` 声明、`agent-preset-registry` 行以及所有其他官
 
 ## 安装
 
-在工作区里用插件管理器安装（`install_bundle`，目标为本目录），然后在
+用插件管理器安装（`install_bundle`，target 指向本仓库根目录），然后在
 **设置 → 通用 → 智能体预设** 中把 **Lead** 选为新会话的默认预设。此后新会话从 `lead` preset
-启动；已有会话保持它们启动时的 preset。
+启动；已有会话保持它们启动时的 preset。profile 里记录的是 `link:` 依赖，所以移动或重命名本目录后
+需要重新安装一次。
 
 ## 回滚
 
@@ -48,6 +50,30 @@ shipped 的 `standard` 声明、`agent-preset-registry` 行以及所有其他官
 - 在插件管理器中移除或禁用本 bundle。
 
 `standard` 本身从未被覆盖，因此不需要恢复任何 shipped 定义。
+
+## 仓库结构
+
+| 路径 | 用途 |
+|---|---|
+| `cordis.patch.yml` | bundle 补丁：三条 preset 声明 |
+| `lead/`、`worker/`、`reader/` | 每个 preset 一个 subpath plugin（`@local/dsh-subagent-preset-select/lead` 等），各自带 `locale/`，因此 Plugins 页里三行的标题与简介互不相同 |
+| `locale/{en,zh}.json` | bundle 卡片的文案，以及按界面语言选择的 `meta.detail` |
+| `scripts/validate-patch.cjs` | 补丁的离线结构检查 |
+| `scripts/scan-sessions.cjs` | 从 DSH 会话日志解码出主机侧验收证据 |
+| `docs/verification.md` | 验收报告 |
+| `docs/acceptance/` | 新会话验收的 runbook 与机器可读报告 |
+| `AGENTS.md` | 给编码智能体的说明 |
+
+## 开发
+
+```sh
+npm install
+npm run validate
+```
+
+`npm run validate` 用 `js-yaml` 解析补丁并编译每个 `!!js` 表达式；CI 在每次 push 和 PR 时运行它。
+要重新生成主机侧验收证据，运行 `node scripts/scan-sessions.cjs <encoded-workspace-dir>`；它会写入
+`verification/raw/`，该目录已被 git 忽略。
 
 ## 要求与限制
 
@@ -57,3 +83,5 @@ shipped 的 `standard` 声明、`agent-preset-registry` 行以及所有其他官
   且不会启动子智能体。
 - preset 不是安全沙箱；它们决定组合出来的工具与提示词。
 - 修改 preset 声明只影响之后创建的智能体；已有会话在首轮之后无法切换 preset。
+- 每一行都是一个 re-export `@deepseek-ai/dsh-agent-preset` 的 subpath plugin；包声明了该 peer，
+  因此 linked 安装时会从 DSH 安装目录解析这个 import。

@@ -6,10 +6,10 @@
 
 ## 0. 环境与纪律
 
-工作区应为本仓库：`E:\DSH some plugin\subagent-preset-select`。
+工作区应为本仓库：`<repo>`。
 
 ```powershell
-New-Item -ItemType Directory -Force 'E:\DSH some plugin\subagent-preset-select\verification\raw' | Out-Null
+New-Item -ItemType Directory -Force '<repo>\verification\raw' | Out-Null
 ```
 
 - 只写 `verification/` 下的文件；**不要**改仓库源码，**不要** `git` 操作。
@@ -49,7 +49,7 @@ New-Item -ItemType Directory -Force 'E:\DSH some plugin\subagent-preset-select\v
   "description": "Probe worker preset",
   "name": "wprobe",
   "agent_preset": "worker",
-  "prompt": "你被用来验证 worker preset 是否生效。请只做一件事：调用 cordis_inspect_query（platform=host, provider=Tool, method=listTools）拿到你自己可见的全部工具，然后把结果写成 JSON 文件 E:\\DSH some plugin\\subagent-preset-select\\verification\\raw\\02-wprobe.json，内容形如 {\"toolNames\":[...],\"hasWrite\":true,\"hasEdit\":true,\"hasSubagent\":false,\"hasSendMessage\":true,\"hasListAgents\":true,\"hasWaitAgent\":true,\"personaFirstLine\":\"<你自己的系统提示第一句原文>\"}。hasXxx 按工具名精确判断。写完后回复 PROBE-WORKER-DONE。"
+  "prompt": "你被用来验证 worker preset 是否生效。请只做一件事：调用 cordis_inspect_query（platform=host, provider=Tool, method=listTools）拿到你自己可见的全部工具，然后把结果写成 JSON 文件 <repo>\\verification\\raw\\02-wprobe.json，内容形如 {\"toolNames\":[...],\"hasWrite\":true,\"hasEdit\":true,\"hasSubagent\":false,\"hasSendMessage\":true,\"hasListAgents\":true,\"hasWaitAgent\":true,\"personaFirstLine\":\"<你自己的系统提示第一句原文>\"}。hasXxx 按工具名精确判断。写完后回复 PROBE-WORKER-DONE。"
 }
 ```
 
@@ -67,7 +67,7 @@ New-Item -ItemType Directory -Force 'E:\DSH some plugin\subagent-preset-select\v
 {
   "description": "Probe inherited preset",
   "name": "inher",
-  "prompt": "你被用来验证子智能体是否继承父会话的 preset。请调用 cordis_inspect_query（platform=host, provider=Tool, method=listTools）拿到自己的工具，把结果写成 E:\\DSH some plugin\\subagent-preset-select\\verification\\raw\\03-inherit.json，内容形如 {\"toolNames\":[...],\"subagentHasAgentPreset\":true,\"subagentAgentPresetEnum\":[\"worker\",\"reader\",\"cordis\"],\"personaFirstLine\":\"<你自己的系统提示第一句原文>\"}。subagentHasAgentPreset 表示你自己的工具列表里 subagent 工具的参数是否含 agent_preset。写完后回复 PROBE-INHERIT-DONE。"
+  "prompt": "你被用来验证子智能体是否继承父会话的 preset。请调用 cordis_inspect_query（platform=host, provider=Tool, method=listTools）拿到自己的工具，把结果写成 <repo>\\verification\\raw\\03-inherit.json，内容形如 {\"toolNames\":[...],\"subagentHasAgentPreset\":true,\"subagentAgentPresetEnum\":[\"worker\",\"reader\",\"cordis\"],\"personaFirstLine\":\"<你自己的系统提示第一句原文>\"}。subagentHasAgentPreset 表示你自己的工具列表里 subagent 工具的参数是否含 agent_preset。写完后回复 PROBE-INHERIT-DONE。"
 }
 ```
 
@@ -83,7 +83,7 @@ New-Item -ItemType Directory -Force 'E:\DSH some plugin\subagent-preset-select\v
   "description": "Probe reader preset",
   "name": "rprobe",
   "agent_preset": "reader",
-  "prompt": "你被用来验证 reader preset 是否生效。请调用 cordis_inspect_query（platform=host, provider=Tool, method=listTools），把工具名与判定写成 E:\\DSH some plugin\\subagent-preset-select\\verification\\raw\\04-rprobe.json，形如 {\"toolNames\":[...],\"hasWrite\":false,\"hasEdit\":false,\"hasRead\":true,\"hasSendMessage\":true,\"hasListAgents\":true,\"hasWaitAgent\":true,\"personaFirstLine\":\"...\"}。写完后回复 PROBE-READER-DONE。注意：read 工具写文件时若被拒绝，说明 reader 只读生效，直接在你的最终回答里报告这一点即可。"
+  "prompt": "你被用来验证 reader preset 是否生效。请调用 cordis_inspect_query（platform=host, provider=Tool, method=listTools），把工具名与判定写成 <repo>\\verification\\raw\\04-rprobe.json，形如 {\"toolNames\":[...],\"hasWrite\":false,\"hasEdit\":false,\"hasRead\":true,\"hasSendMessage\":true,\"hasListAgents\":true,\"hasWaitAgent\":true,\"personaFirstLine\":\"...\"}。写完后回复 PROBE-READER-DONE。注意：read 工具写文件时若被拒绝，说明 reader 只读生效，直接在你的最终回答里报告这一点即可。"
 }
 ```
 
@@ -100,7 +100,7 @@ New-Item -ItemType Directory -Force 'E:\DSH some plugin\subagent-preset-select\v
   "description": "Probe cordis preset",
   "name": "cprobe",
   "agent_preset": "cordis",
-  "prompt": "你被用来验证 cordis preset 是否可作为子智能体 preset。请调用 cordis_inspect_query（platform=host, provider=Tool, method=listTools），把工具名与你的人设第一句写成 E:\\DSH some plugin\\subagent-preset-select\\verification\\raw\\05-cprobe.json，形如 {\"toolNames\":[...],\"hasSendMessage\":true,\"hasListAgents\":true,\"hasWaitAgent\":true,\"personaFirstLine\":\"...\"}。写完后回复 PROBE-CORDIS-DONE。"
+  "prompt": "你被用来验证 cordis preset 是否可作为子智能体 preset。请调用 cordis_inspect_query（platform=host, provider=Tool, method=listTools），把工具名与你的人设第一句写成 <repo>\\verification\\raw\\05-cprobe.json，形如 {\"toolNames\":[...],\"hasSendMessage\":true,\"hasListAgents\":true,\"hasWaitAgent\":true,\"personaFirstLine\":\"...\"}。写完后回复 PROBE-CORDIS-DONE。"
 }
 ```
 

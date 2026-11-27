@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * Host-side evidence scan for the subagent-preset-select acceptance run.
+ * Host-side evidence scan for the acceptance run.
  *
- * Reads the zstd-compressed session logs of ONE workspace under
- * `$DSH_HOME/sessions/` and writes a compact JSON report:
+ * Decodes the zstd-compressed session logs of ONE DSH workspace and writes a
+ * compact JSON report into `verification/raw/` (git-ignored):
  *   - every session's header (recorded agentPreset, delegation depth, parent),
  *   - the tool list and the `subagent` tool schema from its first request,
  *   - every `subagent`, `list_agents`, and `team_task_*` call with arguments,
@@ -11,7 +11,10 @@
  *
  * Read-only: it never writes into the session store.
  *
- *   node scripts/scan-sessions.cjs [workspace-dir-name]
+ *   node scripts/scan-sessions.cjs <encoded-workspace-dir>
+ *
+ * The encoded directory name is the one under `<dshHome>/sessions/`; DSH encodes
+ * the workspace path (for example `--E-DSH~0020some~0020plugin-...--`).
  */
 'use strict'
 
@@ -19,9 +22,21 @@ const fs = require('node:fs')
 const path = require('node:path')
 const zlib = require('node:zlib')
 
-const workspaceDirName = process.argv[2] ?? '--E-DSH~0020some~0020plugin-subagent-preset-select--'
-const sessionsRoot = path.join(process.env.DSH_HOME ?? path.join(process.env.USERPROFILE, '.dsh'), 'sessions', workspaceDirName)
+const workspaceDirName = process.argv[2]
+const sessionsRoot = path.join(process.env.DSH_HOME ?? path.join(process.env.USERPROFILE ?? process.env.HOME ?? '.', '.dsh'), 'sessions')
+
+if (workspaceDirName === undefined) {
+  const available = fs.existsSync(sessionsRoot)
+    ? fs.readdirSync(sessionsRoot).filter((name) => fs.existsSync(path.join(sessionsRoot, name)))
+    : []
+  console.error('usage: node scripts/scan-sessions.cjs <encoded-workspace-dir>')
+  console.error(`available under ${sessionsRoot}:`)
+  for (const name of available) console.error(`  ${name}`)
+  process.exit(2)
+}
+
 const outFile = path.resolve(__dirname, '..', 'verification', 'raw', 'host-session-scan.json')
+const sessionRoot = path.join(sessionsRoot, workspaceDirName)
 
 const ZSTD_MAGIC = Buffer.from([0x28, 0xb5, 0x2f, 0xfd])
 
@@ -54,13 +69,13 @@ function resultText(event) {
 
 const report = { workspace: workspaceDirName, scannedAt: new Date().toISOString(), sessions: [] }
 
-const sessionDirs = fs.readdirSync(sessionsRoot).filter((name) => {
-  const candidate = path.join(sessionsRoot, name, 'session.v4.jsonl.zstd')
+const sessionDirs = fs.readdirSync(sessionRoot).filter((name) => {
+  const candidate = path.join(sessionRoot, name, 'session.v4.jsonl.zstd')
   return fs.existsSync(candidate)
 })
 
 for (const dir of sessionDirs) {
-  const file = path.join(sessionsRoot, dir, 'session.v4.jsonl.zstd')
+  const file = path.join(sessionRoot, dir, 'session.v4.jsonl.zstd')
   const events = decodeSessionLog(file).map((line) => {
     try { return JSON.parse(line) } catch { return null }
   }).filter(Boolean)
@@ -74,7 +89,10 @@ for (const dir of sessionDirs) {
   const toolCalls = events.filter((event) => event.type === 'tool/call')
   const results = new Map()
   for (const event of events) {
-    if (event.type === 'tool/result') { const id = event.data?.toolCallId ?? event.data?.message?.toolCallId; if (id !== undefined) results.set(id, event) }
+    if (event.type === 'tool/result') {
+      const id = event.data?.toolCallId ?? event.data?.message?.toolCallId
+      if (id !== undefined) results.set(id, event)
+    }
   }
   const interesting = toolCalls.filter((call) =>
     call.data?.name === 'subagent' || call.data?.name === 'list_agents' || String(call.data?.name).startsWith('team_task_'))

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Offline structural check for `subagent-preset-select/cordis.patch.yml`.
+ * Offline structural check for `cordis.patch.yml`.
  *
  * The Loader gives the file its own `!!js` scalar tag, which a plain YAML
  * parser does not know. Every expression in this bundle is single-line, so the
@@ -8,7 +8,9 @@
  * compiles the original expressions as JavaScript. It then asserts the three
  * declarations and the one intended deviation this bundle claims.
  *
- * Run with the profile's js-yaml:
+ * `js-yaml` resolves from this package's own `node_modules` (run `npm install`),
+ * and falls back to the DSH profile's copy inside a DSH-launched shell.
+ *
  *   node scripts/validate-patch.cjs
  */
 'use strict'
@@ -16,13 +18,22 @@
 const fs = require('node:fs')
 const path = require('node:path')
 
-const profileDir = process.env.DSH_PROFILE_DIR
-if (!profileDir) throw new Error('DSH_PROFILE_DIR is not set')
+function loadYaml() {
+  try {
+    return require('js-yaml')
+  } catch {
+    const profileDir = process.env.DSH_PROFILE_DIR
+    if (!profileDir) {
+      throw new Error('js-yaml not found: run `npm install` here, or run inside a DSH shell that sets DSH_PROFILE_DIR')
+    }
+    return require(path.join(profileDir, 'node_modules', 'js-yaml'))
+  }
+}
 
-const yaml = require(path.join(profileDir, 'node_modules', 'js-yaml'))
-
-const patchPath = path.resolve(__dirname, '..', 'subagent-preset-select', 'cordis.patch.yml')
-const source = fs.readFileSync(patchPath, 'utf8')
+const yaml = loadYaml()
+const patchPath = path.resolve(__dirname, '..', 'cordis.patch.yml')
+// Normalize CRLF so the single-line !!js scan below is line-ending independent.
+const source = fs.readFileSync(patchPath, 'utf8').replace(/\r\n/g, '\n')
 
 const problems = []
 const notes = []
@@ -59,23 +70,26 @@ const entry = Array.isArray(document) ? document[0] : undefined
 if (!entry || !Array.isArray(entry.insert)) fail('first patch entry has no `insert` list')
 const rows = entry && Array.isArray(entry.insert) ? entry.insert : []
 
-const expectedIds = ['preset-lead', 'preset-worker', 'preset-reader']
-const gotIds = rows.map((row) => row.id)
-if (JSON.stringify(gotIds) !== JSON.stringify(expectedIds)) {
-  fail(`insert ids are ${JSON.stringify(gotIds)}, expected ${JSON.stringify(expectedIds)}`)
+const expected = [
+  { row: 'preset-lead', module: '@local/dsh-subagent-preset-select/lead', preset: 'lead' },
+  { row: 'preset-worker', module: '@local/dsh-subagent-preset-select/worker', preset: 'worker' },
+  { row: 'preset-reader', module: '@local/dsh-subagent-preset-select/reader', preset: 'reader' },
+]
+if (JSON.stringify(rows.map((row) => row.id)) !== JSON.stringify(expected.map((item) => item.row))) {
+  fail(`insert ids are ${JSON.stringify(rows.map((row) => row.id))}`)
+}
+for (const item of expected) {
+  const row = rows.find((candidate) => candidate.id === item.row)
+  if (row === undefined) continue
+  if (row.name !== item.module) fail(`${item.row}: name is ${JSON.stringify(row.name)}`)
+  if (row.config?.id !== item.preset) fail(`${item.row}: config.id is ${JSON.stringify(row.config?.id)}`)
+  if (!Array.isArray(row.config?.plugins) || row.config.plugins.length === 0) {
+    fail(`${item.row}: config.plugins is not a non-empty list`)
+  }
 }
 
-// ── every row is a preset declaration ─────────────────────────────────────────
-const presets = new Map()
-for (const row of rows) {
-  if (row.name !== '@deepseek-ai/dsh-agent-preset') fail(`${row.id}: name is ${JSON.stringify(row.name)}`)
-  const config = row.config || {}
-  if (typeof config.id !== 'string' || config.id.length === 0) fail(`${row.id}: config.id missing`)
-  if (!Array.isArray(config.plugins) || config.plugins.length === 0) fail(`${row.id}: config.plugins is not a non-empty list`)
-  presets.set(config.id, { row, config })
-}
-
-// ── lead: the one intended deviation ──────────────────────────────────────────
+// ── per-preset checks ─────────────────────────────────────────────────────────
+const presets = new Map(rows.map((row) => [row.config?.id, row]))
 const lead = presets.get('lead')
 if (!lead) fail('lead preset is missing')
 else {
@@ -94,13 +108,9 @@ else {
     if (spawn.config.agentPreset !== undefined) fail('lead: agentPreset must stay unset so omission inherits the parent')
     notes.push(`lead: ${plugins.length} rows, spawn tool exposes agent_preset ${JSON.stringify(allowed)}`)
   }
-  for (const id of ['worker', 'reader']) {
-    if (!presets.has(id)) fail(`lead: allowed preset "${id}" has no declaration in this patch`)
-  }
   if (plugins.length < 20) fail('lead: plugin list looks truncated')
 }
 
-// ── teammate presets keep the control tools ──────────────────────────────────
 for (const id of ['worker', 'reader']) {
   const preset = presets.get(id)
   if (!preset) continue
@@ -118,8 +128,8 @@ for (const id of ['worker', 'reader']) {
 }
 
 // ── row ids are unique per preset ─────────────────────────────────────────────
-for (const [id, { config }] of presets) {
-  const ids = config.plugins.map((plugin) => plugin.id)
+for (const [id, preset] of presets) {
+  const ids = preset.config.plugins.map((plugin) => plugin.id)
   const duplicates = ids.filter((value, index) => ids.indexOf(value) !== index)
   if (duplicates.length > 0) fail(`${id}: duplicate row ids ${JSON.stringify([...new Set(duplicates)])}`)
 }

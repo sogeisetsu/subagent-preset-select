@@ -1,0 +1,57 @@
+{
+  "name": "@local/dsh-subagent-preset-select",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Exposes an explicit agent_preset choice on the lead agent's subagent tool, with worker and reader presets for spawned teammates.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sogeisetsu/subagent-preset-select.git"
+  },
+  "homepage": "https://github.com/sogeisetsu/subagent-preset-select#readme",
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "agent-preset",
+    "subagent"
+  ],
+  "exports": {
+    "./lead": "./lead/index.js",
+    "./worker": "./worker/index.js",
+    "./reader": "./reader/index.js",
+    "./lead/locale/*.json": "./lead/locale/*.json",
+    "./worker/locale/*.json": "./worker/locale/*.json",
+    "./reader/locale/*.json": "./reader/locale/*.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "cordis.patch.yml",
+    "README.md",
+    "README.zh.md",
+    "docs",
+    "lead",
+    "worker",
+    "reader",
+    "locale/*.json",
+    "icon.svg"
+  ],
+  "scripts": {
+    "validate": "node scripts/validate-patch.cjs"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-agent-preset": ">=0.2.2-rc.5 <0.3.0"
+  },
+  "engines": {
+    "dsh": ">=0.2.2-rc.5 <0.3.0"
+  },
+  "devDependencies": {
+    "js-yaml": "^4.1.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

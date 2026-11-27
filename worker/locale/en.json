@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Worker preset declaration",
+    "description": "Declares the worker teammate preset: writable file tools, search, a shell, and the subagent control tools."
+  }
+}

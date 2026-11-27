@@ -1,8 +1,10 @@
-# 主机侧验收报告（lead 会话 + 子会话日志取证）
+# 主机侧验收报告（中文详细版）
+
+> 英文摘要见 [verification.md](verification.md)。原始证据（会话日志扫描、探针输出）位于仓库根目录的 `verification/raw/`，已被 `.gitignore` 忽略，不在版本库中。
 
 环境：DSH `0.2.2-rc.5` Desktop，profile `desktop`。
 取证方式：`scripts/scan-sessions.cjs` 解压
-`~/.dsh/sessions/--E-DSH~0020some~0020plugin-subagent-preset-select--/` 下每个会话的
+`~/.dsh/sessions/<encoded-workspace-dir>/` 下每个会话的
 zstd JSONL（`session.v4.jsonl.zstd`），读取 session header 的 `agentPreset`、首个
 `request/header` 的完整 tools 数组、以及每次 `tool/call` 的参数与 `tool/result` 原文。
 产物：`verification/raw/host-session-scan.json`（机读全量）+ 本文。
@@ -114,9 +116,9 @@ reader 只读来自工具面缺失（无 `write`/`edit`/`pwsh`），不是沙箱
    skill-filesystem 告警并跳过该根，不会让 preset 加载失败。教训：不能用外部 shell 的 env
    推断 Loader 表达式上下文。其余插件列表与原 standard 行逐项一致。
 
-## 会话内自查报告（`verification/lead-report.json`）
+## 会话内自查报告（`docs/acceptance/lead-report.json`）
 
-lead 会话自己也写了一份汇总 `verification/lead-report.json`（22:27 完成，`failures: []`），
+lead 会话自己也写了一份汇总 `docs/acceptance/lead-report.json`（22:27 完成，`failures: []`），
 与本主机侧报告逐项一致；它额外记录了 3 条"与脚本预期不符、但结论不受影响"的偏差：
 
 1. `lead` preset 没有挂 `cordis_inspect_*`（只有 `cordis` preset 有），脚本 §1 的采集命令无法由

@@ -1,1 +1,30 @@
+# Dependencies installed by `npm install` (the validator's `js-yaml`).
+node_modules/
+.pnpm-store/
+
+# Local acceptance evidence: `scripts/scan-sessions.cjs` writes decoded session
+# logs here. It contains machine-specific paths and session ids, so it stays out
+# of the published repository; the curated report lives in docs/verification.md.
+verification/
+
+# Local DSH / browser-skill state created while verifying the plugin.
 .bsk-home/
+.dsh/
+
+# Editor and OS noise.
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+
+# Logs, caches, temporary files.
+*.log
+npm-debug.log*
+.npm/
+.cache/
+coverage/
+*.tmp
+*.bak

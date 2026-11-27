@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Reader preset declaration",
+    "description": "Declares the read-only reader teammate preset: read and search tools without any write or shell tool."
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Reader 预设声明",
+    "description": "声明只读的 reader 队友预设：只有读取与搜索工具，没有任何写入或 shell 工具。"
+  }
+}
