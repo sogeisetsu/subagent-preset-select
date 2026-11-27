@@ -98,7 +98,7 @@ reader 只读来自工具面缺失（无 `write`/`edit`/`pwsh`），不是沙箱
   `preset-reader` 同样 active；总行数 233 → **236**。
 - 回滚：新会话默认仍是 `standard`（profile patch `selectedDefault: standard`，且本次 lead 根会话
   的创建时 header 也记录 `standard`），因此"不用 lead"只需在新会话不选它；若要彻底移除，
-  用 `plugin_manager remove_bundle` 卸载 `@local/dsh-subagent-preset-select`。**通过**。
+  用 `plugin_manager remove_bundle` 卸载 `dsh-subagent-preset-select`。**通过**。
 
 ## 证据中的两点偏差（已解释，不是失败）
 

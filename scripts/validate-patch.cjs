@@ -70,11 +70,12 @@ const entry = Array.isArray(document) ? document[0] : undefined
 if (!entry || !Array.isArray(entry.insert)) fail('first patch entry has no `insert` list')
 const rows = entry && Array.isArray(entry.insert) ? entry.insert : []
 
-const expected = [
-  { row: 'preset-lead', module: '@local/dsh-subagent-preset-select/lead', preset: 'lead' },
-  { row: 'preset-worker', module: '@local/dsh-subagent-preset-select/worker', preset: 'worker' },
-  { row: 'preset-reader', module: '@local/dsh-subagent-preset-select/reader', preset: 'reader' },
-]
+const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', 'package.json'), 'utf8'))
+const expected = ['lead', 'worker', 'reader'].map((preset) => ({
+  row: `preset-${preset}`,
+  module: `${manifest.name}/${preset}`,
+  preset,
+}))
 if (JSON.stringify(rows.map((row) => row.id)) !== JSON.stringify(expected.map((item) => item.row))) {
   fail(`insert ids are ${JSON.stringify(rows.map((row) => row.id))}`)
 }

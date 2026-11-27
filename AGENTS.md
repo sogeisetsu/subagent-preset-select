@@ -40,7 +40,7 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
   - `worker` / `reader` — minimal teammate presets; `reader` mounts `tool-fs`
     with `write: false, edit: false`. Neither mounts a delegation tool, both
     mount `tool-subagent-control`.
-- Each row names its own **subpath plugin** (`@local/dsh-subagent-preset-select/lead`,
+- Each row names its own **subpath plugin** (`dsh-subagent-preset-select/lead`,
   `/worker`, `/reader`) instead of the shared `@deepseek-ai/dsh-agent-preset`
   specifier. The Plugins page derives a component row's title and description from
   the row's module specifier alone, so the subpaths (each with its own

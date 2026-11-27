@@ -56,7 +56,7 @@ shipped 的 `standard` 声明、`agent-preset-registry` 行以及所有其他官
 | 路径 | 用途 |
 |---|---|
 | `cordis.patch.yml` | bundle 补丁：三条 preset 声明 |
-| `lead/`、`worker/`、`reader/` | 每个 preset 一个 subpath plugin（`@local/dsh-subagent-preset-select/lead` 等），各自带 `locale/`，因此 Plugins 页里三行的标题与简介互不相同 |
+| `lead/`、`worker/`、`reader/` | 每个 preset 一个 subpath plugin（`dsh-subagent-preset-select/lead` 等），各自带 `locale/`，因此 Plugins 页里三行的标题与简介互不相同 |
 | `locale/{en,zh}.json` | bundle 卡片的文案，以及按界面语言选择的 `meta.detail` |
 | `scripts/validate-patch.cjs` | 补丁的离线结构检查 |
 | `scripts/scan-sessions.cjs` | 从 DSH 会话日志解码出主机侧验收证据 |
