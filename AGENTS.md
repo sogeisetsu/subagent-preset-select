@@ -57,10 +57,26 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
 - `verification/raw/` is regenerated evidence and is git-ignored; it contains
   machine-specific paths and session ids, so it must not be committed.
 
+## Git workflow
+
+- **Never develop on `main`.** Before the first edit of a change, create a topic
+  branch from `main` (`git switch -c <type>/<slug>`, for example
+  `docs/agents-git-workflow`) and make every edit and commit there. `main` only
+  receives finished, verified work through a merge.
+- **Commit once per small section, not once per task.** Finish and commit one
+  coherent slice at a time — a single config block, one subpath plugin, one
+  script change, one README/doc section — then start the next slice. Do not hold
+  several sections in one working tree waiting for the whole task to be done, and
+  do not split a section into a chain of micro-commits.
+- **Merge, then push.** When the branch is complete and verified, merge it into
+  `main` (a `--no-ff` merge commit keeps the branch and its section commits
+  visible), and push `main` only after that merge. Do not push unfinished branch
+  work to `main` and do not force-push.
+
 ## Conventions
 
 - Commits: `type(scope): summary`, e.g. `feat(subagent-preset): add lead preset`;
-  work on a topic branch, and use the repository's configured Git identity.
+  use the repository's configured Git identity.
 - Evidence first: acceptance claims cite real tool output; the curated summary
   goes to `docs/verification.md`, the runbook to `docs/acceptance/`.
 - Keep the patch insert-only and keep `lead` a faithful copy of the shipped
