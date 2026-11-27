@@ -54,11 +54,12 @@
           - id: skill-filesystem
             name: '@deepseek-ai/dsh-skill-filesystem'
             config:
-              # The shipped standard row resolves this package from its own patch
-              # baseUrl, which a profile-installed bundle cannot do; resolve from
-              # the dsh installation instead and fall back to its package layout.
+              # Same resolution as the shipped standard row: the Loader evaluates
+              # this against the declaring patch's baseUrl, from which the shipped
+              # package resolves. Wrapped so a future resolution failure degrades to
+              # a harmless relative root instead of breaking the whole preset.
               customSkillDirs:
-                - !!js "(() => { const p = process.getBuiltinModule('node:path'); const m = process.getBuiltinModule('node:module'); const i = process.env.DSH_INSTALL_DIR; try { return p.join(p.dirname(m.createRequire(p.join(i, 'package.json')).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills') } catch (e) {} return p.join(p.dirname(i), 'dsh-agent-preset', 'skills') })()"
+                - !!js "(() => { const p = process.getBuiltinModule('node:path'); const m = process.getBuiltinModule('node:module'); try { return p.join(p.dirname(m.createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills') } catch (e) { return 'skills' } })()"
           - id: tool-skill
             name: '@deepseek-ai/dsh-tool-skill'
           - id: command-goal

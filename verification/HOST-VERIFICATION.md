@@ -103,11 +103,16 @@ reader 只读来自工具面缺失（无 `write`/`edit`/`pwsh`），不是沙箱
 1. `lead` preset 不挂 `tool-cordis`（它照抄 standard 的插件列表），所以 lead 会话自身没有
    `cordis_inspect_query`；本次 lead 会话通过 cordis 子智能体（`scout`/`scout2`）完成了工具注册表
    取证。验收 1 的 schema 由 Host 请求头与 lead 自查文件双向确认。
-2. `lead` 的 `skill-filesystem.customSkillDirs` 里那条 `!!js` 没有照抄 standard 的
-   `createRequire(baseUrl)`：profile 安装的 bundle 无法从自身 baseUrl 解析
-   `@deepseek-ai/dsh-agent-preset`（已用真实 Electron/asar 运行时实测：从 profile patch 解析报
-   `Cannot find module`，从 `DSH_INSTALL_DIR` 解析成功）。因此改为从 dsh 安装目录解析并保留
-   包布局回退路径。其余插件列表与原 standard 行逐项一致。
+2. `lead` 的 `skill-filesystem.customSkillDirs` 最初把 `!!js` 改成从
+   `process.env.DSH_INSTALL_DIR` 解析（当时用外部 Electron 运行时测过从 profile patch 的
+   `baseUrl` 解析会 `Cannot find module`）。这个改动**后来被证伪并回滚**：Loader 的 `!!js`
+   求值上下文里 `process.env.DSH_INSTALL_DIR` 不可用，表达式落到回退分支时收到 `undefined`，
+   preset 加载失败，界面报
+   `skill-filesystem (@deepseek-ai/dsh-skill-filesystem): The "path" argument must be of type string. Received undefined`。
+   最终恢复为与 shipped `standard` 相同的 `createRequire(baseUrl)` 解析（该解析在 preset 子插件
+   上下文里可用），只额外包一层不抛错的兜底：解析失败时返回相对目录 `skills`，由
+   skill-filesystem 告警并跳过该根，不会让 preset 加载失败。教训：不能用外部 shell 的 env
+   推断 Loader 表达式上下文。其余插件列表与原 standard 行逐项一致。
 
 ## 会话内自查报告（`verification/lead-report.json`）
 

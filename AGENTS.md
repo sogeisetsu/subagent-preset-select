@@ -36,7 +36,7 @@ node scripts/scan-sessions.cjs [encoded-workspace-dir]   # default matches this 
   - `lead` — a copy of the shipped `standard` plugin list (23 rows); its only
     intended change is `allowedAgentPresets: [worker, reader, cordis]` on the
     spawn `tool-subagent` row, which becomes the model-visible `agent_preset`
-    enum. The `skill-filesystem` path expression also differs (see Conventions).
+    enum.
   - `worker` / `reader` — minimal teammate presets; `reader` mounts `tool-fs`
     with `write: false, edit: false`. Neither mounts a delegation tool, both
     mount `tool-subagent-control`.
@@ -56,13 +56,18 @@ node scripts/scan-sessions.cjs [encoded-workspace-dir]   # default matches this 
   session-produced and host-side evidence land in `verification/raw/`.
 - Keep the patch insert-only and keep `lead` a faithful copy of the shipped
   `standard` row; the only intentional config change is `allowedAgentPresets`
-  (plus the documented `skill-filesystem` path resolution).
-- `!!js` values are evaluated against the loading plugin's context. Because this
-  bundle is installed from the profile, it cannot resolve shipped packages with
-  `createRequire(baseUrl)`; resolve them from `process.env.DSH_INSTALL_DIR`
-  (see the `skill-filesystem` row).
+  (the `skill-filesystem` expression keeps the shipped resolution and only adds a
+  non-throwing fallback).
+- `!!js` values are evaluated against the loading plugin's context, where
+  `baseUrl` is the declaring patch's base and `process.env` is not a reliable
+  source. Resolve shipped packages with `createRequire(baseUrl)` exactly like the
+  shipped presets, and keep a non-throwing fallback so a resolution failure
+  cannot break the preset (see the `skill-filesystem` row).
 - Display metadata lives in `locale/en.json` + `locale/zh.json`
-  (`meta.title`, `meta.description`).
+  (`meta.title`, `meta.description`, `meta.detail`). `meta.detail` points at the
+  README for that UI language: `README.md` (en) or `docs/README-ZH.md` (zh), so
+  Plugin Manager picks the document from the Harness UI language. The two READMEs
+  cross-link with the `<kbd>English</kbd>` / `<kbd>中文</kbd>` switch at the top.
 
 ## Environment and gotchas
 
