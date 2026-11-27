@@ -21,6 +21,12 @@ New-Item -ItemType Directory -Force 'E:\DSH some plugin\subagent-preset-select\v
 
 ## 1. 验收 1：自己（lead）的工具定义里有 `agent_preset`
 
+> 实测修正（2026-11-27）：`lead` preset 照抄 standard 的插件列表，**没有** `cordis_inspect_query`
+> （只有 `cordis` preset 挂它），所以下面这条调用在 lead 里会失败。lead 的 `subagent` schema 请直接
+> 从自己的工具定义抄写，并用"省略参数创建的子智能体（继承 lead）自报"交叉核对；Host 侧可用
+> `scripts/scan-sessions.cjs` 从会话日志的 `request/header` 复核。`cordis` 子智能体只能看到它自己
+> 作用域的工具，不能代为查询 lead 作用域。
+
 调用：
 
 ```json

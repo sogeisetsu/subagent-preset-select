@@ -109,10 +109,40 @@ reader 只读来自工具面缺失（无 `write`/`edit`/`pwsh`），不是沙箱
    `Cannot find module`，从 `DSH_INSTALL_DIR` 解析成功）。因此改为从 dsh 安装目录解析并保留
    包布局回退路径。其余插件列表与原 standard 行逐项一致。
 
+## 会话内自查报告（`verification/lead-report.json`）
+
+lead 会话自己也写了一份汇总 `verification/lead-report.json`（22:27 完成，`failures: []`），
+与本主机侧报告逐项一致；它额外记录了 3 条"与脚本预期不符、但结论不受影响"的偏差：
+
+1. `lead` preset 没有挂 `cordis_inspect_*`（只有 `cordis` preset 有），脚本 §1 的采集命令无法由
+   lead 执行 → 改用"lead 实际收到的工具定义 + 继承 lead 的 `inher` 77 项逐项比对 + 会话存储扫描"
+   三条独立来源互证，见 `verification/raw/01-evidence-routes.json`。
+2. 系统提示第一行是公共基础句 `You are an AI agent powered by DeepSeek Harness.`，preset 人设在
+   第 2 行（worker/reader/lead 的人设行原文都已记录，存在性成立）。
+3. Team 的 `update` 不能直接 `complete` 一个 pending 任务，须先 `claim`（Team 状态机约束）。
+
+最终 `list_agents`（会话结束时，见 `verification/raw/05-list-agents.json`）：
+
+```
+lead [running] — root agent
+scout [inactive] — Probe cordis inspect tool
+inher [inactive] — Probe inherited preset
+wprobe [inactive] — Probe worker preset
+cprobe [inactive] — Probe cordis preset
+rprobe [inactive] — Probe reader preset
+scout2 [inactive] — Dump cordis inspect providers
+scout3 [inactive] — Dump live config entries
+```
+
+`scout`/`scout2`/`scout3` 是为取证额外建的诊断探针（cordis preset），`scout3` 在完成
+`host-session-scan.json` 后、执行可选加证前异常结束（已记入 lead 报告的 `auxProbes`），
+不属于 §1–§6 任何一步。
+
 ## 未验证 / 限制
 
 - 未在真实浏览器里自动点击 GUI：本会话的 Windows 沙箱令牌无法连接 browser-skill 的守护进程
   （`bsk` 报 named pipe access denied），GUI 操作（新会话、preset 选择、Team 开关）由用户完成；
   本报告用的是 Host 侧会话日志，不是界面截图。
-- `selectedDefault` 从未被改成 `lead`（保持 `standard`）；"把 lead 设为新会话默认"需要在
-  Settings → 通用 → 智能体预设 点一次，等价回滚也是点一次 Standard。
+- `selectedDefault` 从未被改成 `lead`（保持 `standard`）；lead 根会话是"新会话创建后用预设选择器
+  在空会话上切到 lead"（`agent-preset/selected` 事件序列 lead, standard, lead）。"把 lead 设为
+  新会话默认"需要在 Settings → 通用 → 智能体预设 点一次，等价回滚也是点一次 Standard。
