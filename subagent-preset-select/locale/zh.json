@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "子智能体预设选择",
+    "description": "新增 lead、worker、reader 三个预设，让主智能体为每个派生的子智能体指定不同的预设。"
+  }
+}
