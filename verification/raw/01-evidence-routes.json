@@ -1,0 +1,35 @@
+{
+  "purpose": "LEAD-VERIFY §1 要求由 lead 自己调用 cordis_inspect_query(platform=host, provider=Tool, method=listTools)。该调用在 lead preset 下不可执行，本文件记录三条候选证据路线及其原始失败/结果，以及最终采用的替代证据。",
+  "routeA_leadCallsCordisInspect": {
+    "result": "unavailable",
+    "detail": "lead 会话的工具定义里没有 cordis_inspect_query。机器证据：verification/raw/host-session-scan.json 中 session-f94767bc-5bf3-421b-92a3-90a6cb8c5de1 的 toolNames 共 77 项，不含 cordis_inspect_query / cordis_inspect_list；同样 77 项见 verification/raw/01-tool-names.json 与 03-inherit.json。",
+    "conclusion": "lead preset 未挂载 @deepseek-ai 的 cordis inspector 工具；该工具只在 cordis preset 可见（05-cprobe.json: cordisInspectQueryAvailable=true）。"
+  },
+  "routeB_cordisChildScopedQuery": {
+    "result": "not supported by schema",
+    "detail": "cordis 子智能体 scout2 调 cordis_inspect_list(host) 得到 Tool provider 仅 1 个方法 listTools，其 inputSchema 原文为 {\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}；provider 描述为 'Tools visible to the requesting Agent, including scoped and dynamic registrations'。作用域由调用方身份隐式决定，不能传 agent/session 参数。",
+    "rawErrors": [
+      "Host Cordis inspect Tool.listTools rejected input: \"input\" must be an object"
+    ],
+    "evidence": "verification/raw/00b-cordis-inspect-list.json",
+    "conclusion": "无法用 cordis 子智能体代为取得 lead 作用域的 listTools 结果。"
+  },
+  "routeC_cliDumpConfig": {
+    "result": "blocked",
+    "command": "dsh --profile desktop --dump-config",
+    "rawError": "error: profile \"desktop\" is managed exclusively by the Electron application",
+    "conclusion": "桌面 profile 由 Electron 应用独占，CLI 不能 dump 其合成配置。"
+  },
+  "routeD_sessionStoreScan": {
+    "result": "ok",
+    "detail": "scout3 以只读方式扫描 $DSH_HOME/sessions 下本工作区的会话存储，导出每个会话的 recordedPresetAtCreation / presetSelections / delegationDepth / teamMode / toolNames。当前根会话（session-f94767bc-5bf3-421b-92a3-90a6cb8c5de1）记录：recordedPresetAtCreation=standard、presetSelections=[lead, standard, lead]、toolNames=77 项且含 subagent、不含 cordis_inspect_query。",
+    "evidence": "verification/raw/host-session-scan.json",
+    "caveat": "scout3 在完成本文件后、执行其被指派的 Config.listConfigs 查询前异常结束（失败信息见 lead-report.json 的 auxProbes），本文件内容为其已完成部分；Config 投影 schema 未能取得。"
+  },
+  "adoptedEvidenceForAcceptance1": {
+    "toolObject": "verification/raw/01-subagent-tool.json",
+    "toolNames": "verification/raw/01-tool-names.json",
+    "source": "lead 会话本轮实际收到的工具定义（运行时投递）；工具名清单与继承 lead preset 的子智能体 inher 自报的 77 项逐项一致（03-inherit.json），并与会话存储记录一致（host-session-scan.json，77 项）。",
+    "functionalProof": "lead 用该参数真实创建了 worker / reader / cordis / 省略四种情况下的子智能体，并各自呈现对应 preset 的人设与工具面：02-wprobe.json、03-inherit.json、04-rprobe.json、05-cprobe.json。"
+  }
+}

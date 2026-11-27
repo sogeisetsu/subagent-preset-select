@@ -1,6 +1,7 @@
 {
   "meta": {
     "title": "Subagent preset select",
-    "description": "Adds lead, worker, and reader presets so the lead agent can pick a different preset for each spawned subagent."
+    "description": "Adds lead, worker, and reader Agent presets so the lead agent can choose a different preset for each spawned subagent.",
+    "detail": "README.md"
   }
 }

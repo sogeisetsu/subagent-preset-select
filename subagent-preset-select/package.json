@@ -11,6 +11,7 @@
   "files": [
     "cordis.patch.yml",
     "README.md",
+    "docs",
     "locale/*.json",
     "icon.svg"
   ],

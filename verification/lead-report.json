@@ -1,0 +1,90 @@
+{
+  "acceptance1": {
+    "agentPresetParam": true,
+    "enum": ["worker", "reader", "cordis"],
+    "description": "Agent preset for this child. Omit to inherit the parent agent's current preset.",
+    "evidence": "verification/raw/01-subagent-tool.json",
+    "toolNamesEvidence": "verification/raw/01-tool-names.json",
+    "leadToolCount": 77,
+    "notes": "LEAD-VERIFY §1 指定的 cordis_inspect_query(platform=host, provider=Tool, method=listTools) 在 lead preset 下不存在，无法由 lead 自身执行；改以 lead 会话实际收到的工具定义为准，并与 inher（继承 lead preset，77 项工具名逐项一致）及会话存储扫描（host-session-scan.json，77 项、含 subagent、不含 cordis_inspect_query）交叉核对。详见 verification/raw/01-evidence-routes.json。"
+  },
+  "acceptance2a": {
+    "started": "started subagent wprobe",
+    "childHasWrite": true,
+    "childHasEdit": true,
+    "childHasSubagent": false,
+    "childHasSendMessage": true,
+    "childHasListAgents": true,
+    "childHasWaitAgent": true,
+    "childToolCount": 56,
+    "personaFirstLine": "You are an AI agent powered by DeepSeek Harness.",
+    "workerPersonaPresent": true,
+    "workerPersonaLine": "You are a worker subagent powered by the deepseek-v4.1-flash model. The lead agent delegated one self-contained task to you.",
+    "evidence": "verification/raw/02-wprobe.json",
+    "notes": "判定点主体成立：worker 有 write/edit 与三个 control 工具、没有 subagent。personaFirstLine 与脚本预期不一致——系统提示第 1 行是公共基础句 'You are an AI agent powered by DeepSeek Harness.'，worker 人设在第 2 行；按'人设存在且为 worker'判定通过，按'第一句字面匹配'则不成立。"
+  },
+  "acceptance2b": {
+    "inheritedAgentPresetParam": true,
+    "subagentAgentPresetEnum": ["worker", "reader", "cordis"],
+    "childToolCount": 77,
+    "personaFirstLine": "You are an AI agent powered by DeepSeek Harness.",
+    "leadPersonaLine": "You are a coding agent powered by the deepseek-v4.1-flash model.",
+    "evidence": "verification/raw/03-inherit.json",
+    "notes": "继承成立（subagent 工具上 agent_preset 参数与 3 个 enum 均存在，工具面 77 项等于 lead）。personaFirstLine 同样受公共基础句占位影响，lead 人设在第 2 行。"
+  },
+  "acceptance3": {
+    "listAgentsRows": ["lead", "wprobe", "inher", "rprobe", "cprobe"],
+    "allRowsSeen": ["lead", "scout", "inher", "wprobe", "cprobe", "rprobe", "scout2", "scout3"],
+    "workerHasControls": true,
+    "readerHasControls": true,
+    "cordisHasControls": true,
+    "workerSameDepth": "depth 1, no delegation tool (hasSubagent=false)",
+    "readerToolCount": 53,
+    "cordisToolCount": 80,
+    "cordisHasSubagent": true,
+    "evidence": [
+      "verification/raw/05-list-agents.json",
+      "verification/raw/02-wprobe.json",
+      "verification/raw/04-rprobe.json",
+      "verification/raw/05-cprobe.json"
+    ],
+    "notes": "reader 无任何写工具（hasWrite/hasEdit/hasPwsh 均 false），因此 04-rprobe.json 无法由其自己写入，按脚本要求以其最终回答原文落盘（fileWritten=false，工具面里不存在写入手段，非沙箱拒绝）。cordis preset 作为子智能体可用，且它比 worker/reader 多一个 subagent 工具（delegation depth 结算 remaining 0，实际不可再派生）。"
+  },
+  "acceptance4": {
+    "teamToolsAvailable": true,
+    "create": "ok",
+    "list": "ok",
+    "get": "ok",
+    "update": "ok",
+    "taskId": "task-1",
+    "evidence": "verification/raw/06-team.json",
+    "notes": "四个工具全部可用且操作成功。但脚本给的顺序 create->list->get->update(complete) 直接执行会失败：对 pending 任务直接 complete 返回 'Error: only an in-progress task can complete'（原文已落盘）。补一次 claim(rev1) 后 complete(rev2) 成功，最终 revision=3、status=completed。"
+  },
+  "failures": [],
+  "deviations": [
+    {
+      "step": "§1",
+      "issue": "cordis_inspect_query 未挂载在 lead preset，脚本指定的采集命令无法由 lead 执行。",
+      "resolution": "改用 lead 会话实际工具定义 + inher 交叉核对 + 会话存储扫描三重证据；另由 cordis 子智能体取得 host Tool.listTools 原始输出（00-cordis-inspect-tools.json，82 项，是其自身作用域，不是 lead 作用域）。"
+    },
+    {
+      "step": "§2/§3",
+      "issue": "脚本预期 personaFirstLine 直接等于 preset 人设首句，实际系统提示首行是公共基础句 'You are an AI agent powered by DeepSeek Harness.'，preset 人设在第 2 行。",
+      "resolution": "在验收项中同时记录 personaFirstLine（实际）与人设行（workerPersonaLine / leadPersonaLine），按人设存在判定。"
+    },
+    {
+      "step": "§6",
+      "issue": "update(complete) 不能直接作用于 pending 任务，需先 claim。",
+      "resolution": "补 claim 后完成，四工具可用性结论不变。"
+    }
+  ],
+  "auxProbes": [
+    {"name": "scout", "preset": "cordis", "purpose": "取 cordis_inspect_query 原始输出", "result": "ok", "evidence": "verification/raw/00-cordis-inspect-tools.json（82 项工具原文）"},
+    {"name": "scout2", "preset": "cordis", "purpose": "确认 cordis_inspect_query 是否支持按 agent 作用域查询", "result": "ok（结论：不支持，listTools inputSchema 为 properties:{} + additionalProperties:false）", "evidence": "verification/raw/00b-cordis-inspect-list.json"},
+    {"name": "scout3", "preset": "cordis", "purpose": "用 Config.listConfigs 取 lead preset / subagent 工具投影 config（可选加证）", "result": "failed-before-finishing", "detail": "已写出 host-session-scan.json（会话存储扫描，含本会话 presetSelections=[lead,standard,lead]、77 项工具名）后在执行 Config.listConfigs 查询前异常结束，其收尾消息停在 'agent-preset-registry entry 就在实际的桌面 patch 里。我现在读取它以及相关条目。'。该可选加证最终未取得，不影响 §1-§6 判定。"}
+  ],
+  "sessionLabel": "lead",
+  "sessionLabelEvidence": "verification/raw/host-session-scan.json：本会话 session-f94767bc-5bf3-421b-92a3-90a6cb8c5de1 的 presetSelections 末项为 lead（recordedPresetAtCreation=standard，presetSelections=[lead, standard, lead]），delegationDepth=0，teamMode=true。",
+  "generatedAt": "2026-11-27T22:31:00+08:00",
+  "rawDir": "verification/raw/"
+}
