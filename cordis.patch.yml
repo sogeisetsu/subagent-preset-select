@@ -19,7 +19,7 @@
       config:
         id: lead
         name: Lead
-        description: The standard toolset, plus an explicit agent preset choice when spawning subagents.
+        description: The standard toolset, plus an explicit child preset choice on the subagent tool（标准工具集，并让 subagent 工具可显式选择子智能体预设）
         order: 2
         plugins:
           - id: persona
@@ -166,7 +166,7 @@
       config:
         id: worker
         name: Worker
-        description: A writable teammate for delegated implementation, review, or research work.
+        description: A writable teammate for delegated implementation, review, or research（可写队友：用于被指派的实现、审查或调研）
         order: 10
         plugins:
           - id: persona
@@ -222,7 +222,7 @@
       config:
         id: reader
         name: Reader
-        description: A read-only investigator for delegated code reading and research.
+        description: A read-only investigator for delegated code reading and research（只读调查者：用于被指派的代码阅读与调研）
         order: 11
         plugins:
           - id: persona
