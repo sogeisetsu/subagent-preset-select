@@ -1,3 +1,5 @@
+[<kbd>中文</kbd>](docs/README-ZH.md)
+
 # @local/dsh-subagent-preset-select
 
 A configuration-only workspace bundle for **DSH 0.2.2-rc.5 Desktop**: it lets the
