@@ -11,8 +11,7 @@
 ## 特性
 
 - 子智能体的预设按需指定，不再只能继承父级。
-- `worker` 与 `reader` 开箱即用；需要 Cordis 相关工作时可用 `cordis`。
-- 队友可以被联系、也能回传结果（`send_message` / `wait_agent`）。
+- `worker` 与 `reader` 开箱即用；需要 Cordis 相关工作时可用 `cordis`（创造模式）。
 
 ## Lead 与 `standard` 的对比
 
@@ -31,15 +30,14 @@
 | `reader` | 不能 | 不能 | 只读调查与汇报 |
 | `cordis` | 能 | 能 | 需要 Cordis 检查工具的子智能体 |
 
-预设必须出现在 Lead 的 `allowedAgentPresets` 里才能被指派；如果希望子智能体能回复 lead，还需要挂载 `tool-subagent-control`。
+预设必须出现在 Lead 的 `allowedAgentPresets` 里才能被指派。
 
 ## 自定义预设
 
 只要预设 id 出现在 Lead 的 `allowedAgentPresets` 里，它就能被指派。要加入自己的预设：
 
 1. 记下预设的 `id`。
-2. 如果希望子智能体能回复 lead，在预设里挂载 `tool-subagent-control`。
-3. 把这个 id 加到 `lead/preset.patch.yml` 的派生工具那一行（spawn 行）：
+2. 把这个 id 加到 `lead/preset.patch.yml` 的派生工具那一行（spawn 行）：
 
    ```yaml
    - id: tool-subagent
@@ -51,9 +49,7 @@
        allowedAgentPresets: [worker, reader, cordis, my-reviewer]
    ```
 
-4. 在 **插件** 页重新加载 bundle，然后新开一个会话。
-
-如果安装的是发布包，就用一个 profile 级补丁覆盖 `preset-lead` 行来做同样的改动。覆盖会替换整份 config，所以要把整个插件列表都复制过去，只改那一行。
+3. 在 **插件** 页重新加载 bundle，然后新开一个会话。
 
 ## 安装
 
@@ -101,9 +97,6 @@ lead 会调用 `subagent` 并带上 `agent_preset`：
 
 省略 `agent_preset` 时，子智能体继承父级预设。
 
-### 按团队方式协作
-
-队友保留 `send_message`、`list_agents`、`wait_agent`：lead 可以联系正在运行的子智能体、等它完成并接收汇报。`worker` 与 `reader` 没有挂载委派工具；默认委派深度也会阻止 `cordis` 子智能体继续派生。
 
 ## 回滚
 
