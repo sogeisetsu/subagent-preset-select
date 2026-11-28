@@ -4,22 +4,50 @@
 
 [![npm version](https://img.shields.io/npm/v/dsh-subagent-preset-select.svg)](https://www.npmjs.com/package/dsh-subagent-preset-select) [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
 
-新增 **Lead** 预设。现在子智能体只会继承父级预设，连写权限一起继承。当会话使用 **Lead** 预设时，它的 `subagent` 工具接受 `agent_preset` 参数：一个子智能体可以是可写的 **Worker**，另一个可以是只读的 **Reader**。
+这个插件新增 **Lead** 预设：它打破了「子智能体只会继承父级预设」的限制——`subagent` 工具上的 `agent_preset` 参数可以为每个子智能体指定不同的预设。另外附带两个现成的队友预设：可写的 **Worker** 与只读的 **Reader**。
 
 这是一个面向 **DSH 0.2.2-rc.5 Desktop**（DeepSeek Harness）的纯配置插件包。
 
-## 你得到什么
+## Lead 与 `standard` 的对比
 
-| 预设 | 能改文件 | 能跑命令 | 能派生子智能体 | 适用场景 |
-|---|---|---|---|---|
-| `lead` | 能 | 能 | 能，需指定 `agent_preset` | 负责派活的根会话 |
-| `worker` | 能 | 能 | 不能 | 被指派的实现、测试与审查 |
-| `reader` | 不能 | 不能 | 不能 | 只读调查与汇报 |
+| | `standard`（内置） | `lead`（本插件） |
+|---|---|---|
+| `subagent` 工具 | 子智能体继承父级预设 | 接受 `agent_preset`，按指定预设启动子智能体 |
+| `agent_preset` 取值 | — | `worker`、`reader`、`cordis` |
+| 其余工具集 | 标准组合 | 与 `standard` 完全相同 |
+| 适用场景 | 默认会话 | 需要为子智能体挑选预设的会话 |
 
-子智能体需要 Cordis 检查工具时，也可以选 DSH 自带的 `cordis` 预设。
+## Lead 能把子智能体指定为哪些预设
 
-`lead` 就是内置 `standard` 预设加上派生工具那一行（spawn 行）上的 `allowedAgentPresets`——这份白名单会成为模型可见的 `agent_preset` 枚举。只有挂载了 `tool-subagent-control` 的预设才会被列入：子智能体只能使用自己预设里声明的工具，缺了这一行它既联系不上也回不了话。内置 `standard` 声明与其他官方层都没有被改动。细节见
-[CONTRIBUTING.md](https://github.com/sogeisetsu/subagent-preset-select/blob/main/CONTRIBUTING.md)。
+| 预设 | 能改文件 | 能跑命令 | 适用场景 |
+|---|---|---|---|
+| `worker` | 能 | 能 | 被指派的实现、测试与审查 |
+| `reader` | 不能 | 不能 | 只读调查与汇报 |
+| `cordis` | 能 | 能 | 需要 Cordis 检查工具的子智能体 |
+
+另外，被列入白名单的预设必须挂载 `tool-subagent-control`：子智能体只能使用自己预设里声明的工具，缺了这一行它既联系不上也回不了话。
+
+## 让自定义预设也能被 Lead 指派
+
+只要预设 id 出现在 `lead` 的 `allowedAgentPresets` 里，它就能被指派。
+
+1. 创建预设（或选一个现成的），记下它的 `id`。
+2. 如果希望子智能体能回复 lead，在预设里挂载 `tool-subagent-control`。
+3. 把这个 id 加到 `lead/preset.patch.yml` 的派生工具那一行（spawn 行）：
+
+   ```yaml
+   - id: tool-subagent
+     config:
+       provider: spawn
+       toolName: subagent
+       modelSelection: true
+       modelDiscovery: true
+       allowedAgentPresets: [worker, reader, cordis, my-reviewer]
+   ```
+
+4. 重新加载 bundle——在 **插件** 页把它关掉再打开——然后新开一个会话。`my-reviewer` 现在就是可选值了。
+
+从本仓库安装时，改这个文件再重载即可。安装的是发布包时，需要用一个 profile 级补丁（或你自己的 bundle）覆盖 `preset-lead` 行，把扩展后的列表写进去；覆盖会替换整份 config，所以要把整个插件列表都复制过去，只改这一行。
 
 ## 要求
 
@@ -83,15 +111,11 @@ lead 会调用 `subagent` 并带上 `agent_preset`：
 { "prompt": "……", "agent_preset": "worker" }
 ```
 
-省略 `agent_preset` 时，子智能体继承父级预设。子智能体需要 Cordis 检查工具时可选 `cordis`。
+省略 `agent_preset` 时，子智能体继承父级预设。
 
 ### 3. 按团队方式协作
 
 队友保留 `send_message`、`list_agents`、`wait_agent`：lead 可以联系正在运行的子智能体、等它完成并接收汇报。`worker` 与 `reader` 没有挂载委派工具；默认委派深度也会阻止 `cordis` 子智能体继续派生。
-
-### 4. 选对预设
-
-用上面的表。预设 id 不存在或无法加载时，工具返回错误结果，并且不会启动子智能体。
 
 ## 验证与排查
 
@@ -100,13 +124,6 @@ lead 会调用 `subagent` 并带上 `agent_preset`：
 3. 检查两点：lead 的 `subagent` 调用带 `agent_preset: "reader"`；子智能体汇报了文件路径，且没有改动文件。
 4. 调用里没有 `agent_preset` → 当前会话不在 `lead` 上；切换预设并新建会话。
 5. 预设列表里没有 **Lead** → 在 **插件** 页把本 bundle 关掉再打开。
-
-## 限制
-
-- 自定义预设卡片没有 **模式说明 / 如何使用** 帮助对话框；DSH 只为内置预设提供它们。
-- 预设卡片文案是中英双语：DSH 不对用户编写的预设元数据做本地化，所以每张卡片都显示两种语言。
-- `reader` 没有 shell：不能运行测试或任何命令。
-- 预设不是安全沙箱——它选择工具与提示词，不选择权限。
 
 ## 回滚
 

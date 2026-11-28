@@ -4,31 +4,60 @@
 
 [![npm version](https://img.shields.io/npm/v/dsh-subagent-preset-select.svg)](https://www.npmjs.com/package/dsh-subagent-preset-select) [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
 
-Adds the **Lead** preset. Today a child just inherits its parent's preset — write
-access included. On **Lead**, the `subagent` tool takes an `agent_preset`
-parameter, so one child can be a writable **Worker** and another a read-only
-**Reader**.
+This bundle adds the **Lead** preset. In DSH a child normally inherits its
+parent's preset — **Lead** lifts that restriction: its `subagent` tool takes an
+`agent_preset` parameter, so each child can run a different preset. Two teammate
+presets, **Worker** (writable) and **Reader** (read-only), ship along as
+ready-to-use options.
 
 It is a configuration-only bundle for **DSH 0.2.2-rc.5 Desktop** (DeepSeek Harness).
 
-## What you get
+## Lead vs `standard`
 
-| Preset | Edits files | Runs commands | Spawns children | Use it for |
-|---|---|---|---|---|
-| `lead` | yes | yes | yes, with a chosen `agent_preset` | the root session that delegates |
-| `worker` | yes | yes | no | delegated implementation, tests, and reviews |
-| `reader` | no | no | no | read-only investigation and reporting |
+| | `standard` (built-in) | `lead` (this bundle) |
+|---|---|---|
+| `subagent` tool | the child inherits the parent's preset | takes `agent_preset` and starts the child on that preset |
+| `agent_preset` values | — | `worker`, `reader`, `cordis` |
+| rest of the toolset | the standard composition | identical to `standard` |
+| when to use | default sessions | sessions where you want to choose the child's preset |
 
-DSH's own `cordis` preset is also selectable when a child needs the Cordis
-inspection tools.
+## Presets Lead can assign
 
-`lead` is the built-in `standard` preset plus `allowedAgentPresets` on its spawn
-row — that allowlist becomes the `agent_preset` enum. Only presets that mount
-`tool-subagent-control` are eligible: a child can use only the tools its own
-preset declares, so a preset without it could neither be reached nor answer. The
-built-in `standard` declaration and every other official layer are left
-untouched. Details:
-[CONTRIBUTING.md](https://github.com/sogeisetsu/subagent-preset-select/blob/main/CONTRIBUTING.md).
+| Preset | Edits files | Runs commands | Use it for |
+|---|---|---|---|
+| `worker` | yes | yes | delegated implementation, tests, and reviews |
+| `reader` | no | no | read-only investigation and reporting |
+| `cordis` | yes | yes | a child that needs the Cordis inspection tools |
+
+A preset must also mount `tool-subagent-control` to be eligible: a child can use
+only the tools its own preset declares, and without that row it could neither be
+reached nor answer.
+
+## Assign your own preset
+
+Any preset id listed in `lead`'s `allowedAgentPresets` becomes selectable.
+
+1. Create the preset (or pick an existing one) and note its `id`.
+2. If the child should answer the lead, mount `tool-subagent-control` in it.
+3. Add that id to the spawn row in `lead/preset.patch.yml`:
+
+   ```yaml
+   - id: tool-subagent
+     config:
+       provider: spawn
+       toolName: subagent
+       modelSelection: true
+       modelDiscovery: true
+       allowedAgentPresets: [worker, reader, cordis, my-reviewer]
+   ```
+
+4. Reload the bundle — toggle it off and on in **Plugins** — and start a new
+   conversation. `my-reviewer` is now an allowed value.
+
+When you install from this repository, edit the file and reload. When you install
+the published package, ship a profile-level patch (or your own bundle) that
+overrides the `preset-lead` row with the extended list. An override replaces the
+complete config, so copy the whole plugin list and change only that line.
 
 ## Requirements
 
@@ -102,8 +131,7 @@ The lead calls `subagent` with `agent_preset`:
 { "prompt": "…", "agent_preset": "worker" }
 ```
 
-Omit `agent_preset` and the child inherits the parent's preset. `cordis` is
-available when a child needs the Cordis inspection tools.
+Omit `agent_preset` and the child inherits the parent's preset.
 
 ### 3. Work as a team
 
@@ -111,11 +139,6 @@ Teammates keep `send_message`, `list_agents`, and `wait_agent`, so the lead can
 reach a running child, wait for it, and receive its report. `worker` and `reader`
 do not mount a delegation tool; the default delegation depth also stops a
 `cordis` child from delegating further.
-
-### 4. Pick the right preset
-
-Use the table above. A missing or unloadable preset id returns an errored tool
-result and starts no child.
 
 ## Verify and troubleshoot
 
@@ -128,16 +151,6 @@ result and starts no child.
    preset and start a new conversation.
 5. **Lead** missing from the preset roster → toggle the bundle off and on in
    **Plugins**.
-
-## Limitations
-
-- Custom preset cards have no **模式说明 / 如何使用** help dialogs; DSH ships those
-  only for its built-in presets.
-- Preset card text is bilingual: DSH does not localize user-authored preset
-  metadata, so every card shows both languages.
-- `reader` has no shell: it cannot run tests or any command.
-- Presets are not security sandboxes — they choose tools and prompts, not
-  permissions.
 
 ## Rollback
 
