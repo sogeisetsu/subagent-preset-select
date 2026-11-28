@@ -40,8 +40,9 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
     spawn `tool-subagent` row, which becomes the model-visible `agent_preset`
     enum.
   - `worker` / `reader` — minimal teammate presets; `reader` mounts `tool-fs`
-    with `write: false, edit: false`. Neither mounts a delegation tool, both
-    mount `tool-subagent-control`.
+    with `write: false, edit: false`. Both mount `skill-filesystem` + `tool-skill`
+    (project and user skill roots; the shipped `dsh-doc` directory is lead-only),
+    and both mount `tool-subagent-control`. Neither mounts a delegation tool.
 - `allowedAgentPresets` lists only presets that mount `tool-subagent-control`. A
   child can use only the tools its own preset declares, so a preset without that
   row gives the teammate no `send_message`, `list_agents`, or `wait_agent`: inside

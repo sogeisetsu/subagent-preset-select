@@ -14,8 +14,8 @@ Three Agent presets, declared as `@deepseek-ai/dsh-agent-preset` rows:
 | Preset id | Composition | Purpose |
 |---|---|---|
 | `lead` | the shipped `standard` plugin list, verbatim, with one change | the root agent: it keeps the full standard toolset and its `subagent` tool exposes an `agent_preset` parameter with `worker`, `reader`, and `cordis` in the enum |
-| `worker` | persona, instructions, shell, `tool-fs` (writable), `tool-fs-search`, `tool-subagent-control`, compaction | writable teammate for delegated implementation, review, or research |
-| `reader` | persona, instructions, `tool-fs` (`write: false`, `edit: false`), `tool-fs-search`, `tool-subagent-control`, compaction | read-only investigator |
+| `worker` | persona, instructions, shell, `tool-fs` (writable), `tool-fs-search`, `skill-filesystem` + `tool-skill`, `tool-subagent-control`, compaction | writable teammate for delegated implementation, review, or research |
+| `reader` | persona, instructions, `tool-fs` (`write: false`, `edit: false`), `tool-fs-search`, `skill-filesystem` + `tool-skill`, `tool-subagent-control`, compaction | read-only investigator |
 
 The only difference from a shipped `standard` composition is the spawn delegation
 row:

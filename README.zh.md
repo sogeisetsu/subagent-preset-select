@@ -11,8 +11,8 @@
 | preset id | 组成 | 用途 |
 |---|---|---|
 | `lead` | 照搬 shipped `standard` 的插件列表，只有一处改动 | 根智能体：保留完整的 standard 工具集，其 `subagent` 工具暴露 `agent_preset` 参数，枚举包含 `worker`、`reader`、`cordis` |
-| `worker` | persona、指令、shell、`tool-fs`（可写）、`tool-fs-search`、`tool-subagent-control`、compaction | 可写的队友，用于被指派的实现、审查或调研工作 |
-| `reader` | persona、指令、`tool-fs`（`write: false`、`edit: false`）、`tool-fs-search`、`tool-subagent-control`、compaction | 只读的调查者 |
+| `worker` | persona、指令、shell、`tool-fs`（可写）、`tool-fs-search`、`skill-filesystem` + `tool-skill`、`tool-subagent-control`、compaction | 可写的队友，用于被指派的实现、审查或调研工作 |
+| `reader` | persona、指令、`tool-fs`（`write: false`、`edit: false`）、`tool-fs-search`、`skill-filesystem` + `tool-skill`、`tool-subagent-control`、compaction | 只读的调查者 |
 
 与 shipped `standard` 的组合相比，唯一差别在 spawn 委派那一行：
 
