@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Lead 预设声明",
-    "description": "声明 lead 智能体预设：标准工具集，并让 subagent 工具可以显式选择子智能体的预设。"
+    "description": "声明 lead 智能体预设：相当于标准模式，另外可以让 subagent 工具为每个子智能体指定不同的预设。"
   }
 }

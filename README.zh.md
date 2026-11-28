@@ -16,7 +16,7 @@
 | `worker` | persona、shell、可写 `tool-fs`、搜索、技能、`tool-subagent-control`、compaction | 可写的队友：适合被指派的实现、审查或调研 |
 | `reader` | persona、只读 `tool-fs`（`write: false`、`edit: false`）、搜索、技能、`tool-subagent-control`、compaction | 只读调查者：不能创建、修改或删除文件 |
 
-与 shipped `standard` 的唯一差异是 spawn 那一行：
+`lead` 与 shipped `standard` 的唯一差异是 spawn 那一行：
 
 ```yaml
 - id: tool-subagent

@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Lead preset declaration",
-    "description": "Declares the lead Agent preset: the standard toolset plus an explicit child preset choice on the subagent tool."
+    "description": "Declares the lead Agent preset: the standard mode plus a per-subagent preset choice on the subagent tool."
   }
 }

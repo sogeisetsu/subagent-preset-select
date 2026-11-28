@@ -12,7 +12,7 @@
       config:
         id: lead
         name: Lead
-        description: The standard toolset, plus an explicit child preset choice on the subagent tool（标准工具集，并让 subagent 工具可显式选择子智能体预设）
+        description: The standard mode, plus a per-subagent preset choice（相当于标准模式，另外可以给派生的每个子智能体指定不同的预设）
         order: 2
         plugins:
           - id: persona

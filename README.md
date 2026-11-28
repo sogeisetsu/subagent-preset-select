@@ -19,7 +19,7 @@ Three Agent presets declared as `@deepseek-ai/dsh-agent-preset` rows:
 | `worker` | persona, shell, writable `tool-fs`, search, skills, `tool-subagent-control`, compaction | a writable teammate for delegated implementation, review, or research |
 | `reader` | persona, read-only `tool-fs` (`write: false`, `edit: false`), search, skills, `tool-subagent-control`, compaction | a read-only investigator; it cannot create, modify, or delete files |
 
-The only difference from the shipped `standard` composition is the spawn row:
+The only difference between `lead` and the shipped `standard` composition is the spawn row:
 
 ```yaml
 - id: tool-subagent
