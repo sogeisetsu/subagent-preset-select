@@ -38,6 +38,8 @@
 
 ### 文档
 
+- Release-note 模板与规则补充：安装说明必须写详细，先写 DeepSeek Harness UI 的装法（Plugins → Add plugin → 粘贴 npm 包名 → 在 Settings 里选 Lead），再列 CLI / Release `.tgz` / Git / 本地仓库方式；`CONTRIBUTING.md` 与 `AGENTS.md` 同步该要求。
+- README（中英）开头改成先讲「能给每个子智能体指定不同 preset」的收益，把「configuration-only bundle for DSH … Desktop」这类技术定位句挪到第二段。
 - CONTRIBUTING / AGENTS 记录 Trusted Publishing 的正确配置方式与三个坑：必须用 npm 网页 UI + 2FA 配置（`npm trust` 对 bypass-2FA token 返回 403）、`setup-node` 不能带 `registry-url`（会注入 `github.token` 盖掉 OIDC）、workflow 固定 npm `11.21.3`（npm 12 不触发 OIDC）。
 - README（中英）写明「`lead` 与 shipped `standard` 的唯一差异是 spawn 那一行」，不再省略主语。
 - 新增 `docs/releases/TEMPLATE.md`，并定义 release-note 范围：只写安装包用户可感知的改动，必须附实际 tarball 的深度 1–2 文件树（每条带用途注释）；仓库内部文档、CI、scripts 等变更不进 release notes，留在 `## [未发布]` 等下一个用户可见版本。`AGENTS.md` 与 `CONTRIBUTING.md` 同步该规则。

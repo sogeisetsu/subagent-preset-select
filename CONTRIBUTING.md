@@ -197,6 +197,12 @@ directories compressed with `{a,b}` so the tree stays within two levels. Generat
 it from `npm pack --dry-run --json` or `tar -tzf` on the built archive; never write
 it by hand.
 
+Install instructions must be explicit, not a bare list of package names. Spell out
+the DeepSeek Harness UI path first — **Plugins → Add plugin**, paste the npm package
+name (`dsh-subagent-preset-select@<version>`), enable it, then choose **Lead** in
+**Settings → General → Agent preset** — followed by the CLI, release tarball, Git,
+and local-checkout alternatives.
+
 ### npm authentication
 
 - **Bootstrap (done, v1.2.2 only)**: a granular npm token published the first
