@@ -122,6 +122,19 @@ for (const item of expected) {
   if (!Array.isArray(row.config?.plugins) || row.config.plugins.length === 0) {
     fail(`${item.row}: config.plugins is not a non-empty list`)
   }
+  const iconExport = manifest.exports?.[`./${item.preset}/icon`]
+  if (iconExport !== `./${item.preset}/icon.svg`) {
+    fail(`${item.preset}: exports ./${item.preset}/icon must point at ./${item.preset}/icon.svg`)
+  }
+  const iconPath = path.join(root, `${item.preset}/icon.svg`)
+  if (!fs.existsSync(iconPath)) {
+    fail(`${item.preset}: missing ${item.preset}/icon.svg`)
+  } else {
+    const icon = fs.readFileSync(iconPath, "utf8")
+    if (!/^<svg[\s>]/.test(icon.trim())) fail(`${item.preset}: icon.svg is not an SVG`)
+    if (/<text|<image|<style|script|foreignObject/.test(icon)) fail(`${item.preset}: icon.svg uses a forbidden element`)
+    if (Buffer.byteLength(icon) > 256 * 1024) fail(`${item.preset}: icon.svg exceeds 256 KiB`)
+  }
 }
 
 // ── per-preset checks ─────────────────────────────────────────────────────────

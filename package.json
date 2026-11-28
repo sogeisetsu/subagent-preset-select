@@ -23,7 +23,10 @@
     "./worker/locale/*.json": "./worker/locale/*.json",
     "./reader/locale/*.json": "./reader/locale/*.json",
     "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg"
+    "./icon": "./icon.svg",
+    "./lead/icon": "./lead/icon.svg",
+    "./worker/icon": "./worker/icon.svg",
+    "./reader/icon": "./reader/icon.svg"
   },
   "files": [
     "README.md",

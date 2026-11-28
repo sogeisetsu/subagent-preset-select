@@ -34,9 +34,9 @@
 
 ## 自定义预设
 
-只要预设 id 出现在 Lead 的 `allowedAgentPresets` 里，它就能被指派。要加入自己的预设：
+预设是一个 `@deepseek-ai/dsh-agent-preset` 声明，其 `config` 里 **`id` 和 `plugins` 是必填字段**（`id` 只能用小写字母、数字与连字符），`name`、`description`、`order` 可选。要让它能被 Lead 指派：
 
-1. 记下预设的 `id`。
+1. 确认预设已按上述字段声明，并记下它的 `config.id`。
 2. 把这个 id 加到 `lead/preset.patch.yml` 的派生工具那一行（spawn 行）：
 
    ```yaml
@@ -68,7 +68,7 @@
 dsh plugin --profile desktop add dsh-subagent-preset-select
 ```
 
-`--profile` 是必填参数；Desktop 的 profile 叫 `desktop`。需要固定版本时在包名后加 `@1.3.0`——`1.3.0` 只是示例，以 npm / Release 页面上的当前版本为准。CLI 只负责把包加进 profile；安装后到 **插件** 页启用或确认该 bundle 行。
+`--profile` 是必填参数；Desktop 启动的就是 `desktop` profile（`~/.dsh/profiles/desktop`，与 `web` 并列的普通 profile）。需要固定版本时在包名后加 `@1.3.0`——`1.3.0` 只是示例，以 npm / Release 页面上的当前版本为准。CLI 只负责把包加进 profile；安装后到 **插件** 页启用或确认该 bundle 行。
 
 ## 使用
 

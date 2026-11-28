@@ -13,7 +13,28 @@
 
 ## [未发布]
 
-（暂无）
+### 新增
+
+- 三个 preset 各自的图标：`lead/icon.svg`（分支/委派）、`worker/icon.svg`（蓝铅笔 + 琥珀笔尖）、`reader/icon.svg`（开卷书），通过 `./<id>/icon` 导出；Plugins 页的三个组件行不再共用同一个图标。
+
+### 变更
+- npm `1.3.0` 通过 Trusted Publishing（OIDC）发布成功：`_npmUser` 为 GitHub Actions，带 2 个 provenance attestation；`latest` 指向 `1.3.0`。同时删除了 `NPM_TOKEN` secret 并吊销 bootstrap token。
+- 内部：移除发布工作流里的 OIDC 探测步骤（确认配置后不再需要）。
+- 内部：修复 npm 发布工作流——`actions/setup-node` 默认把 `github.token` 注入 `NODE_AUTH_TOKEN`，导致 npm 用 GitHub token 而不是 OIDC，发布返回 404；去掉 `registry-url` 后 npm 使用默认 registry 并走 Trusted Publishing。
+
+### 文档
+
+- README（中英）自定义预设补充前置条件：预设必须是 `@deepseek-ai/dsh-agent-preset` 声明，`config` 的 `id` 与 `plugins` 必填（`id` 限小写字母/数字/连字符），再谈加入 `allowedAgentPresets`；命令行安装补充说明 Desktop 使用的是普通 `desktop` profile（与 `web` 并列）。
+- CONTRIBUTING / AGENTS 的 unit 说明补充 `icon.svg` 与 `./<id>/icon` 导出约定；`scripts/validate-patch.cjs` 增加图标存在性与导出校验。
+- README（中英）按最终反馈清理：`cordis` 第一次出现时标注「创造模式 / Creator mode」；删除所有智能体团队协作内容（特性条目、使用章节的团队小节、`tool-subagent-control` 相关说明）；自定义预设删掉「发布包用 profile 级补丁覆盖」那段绕口的说明，只保留三步操作。
+- README（中英）重构为标准用户文档结构：开头按「新增 Lead 预设 + 它打破了子智能体只会继承父级预设的限制 + Lead 可为每个子智能体指定不同预设」；把「限制」「验证与排查」两节删除；订阅/特性/对比表/可指派预设/自定义预设/安装/使用/回滚/贡献/许可证；安装精简为「界面（推荐，粘 npm 包名或 GitHub 地址）」+「命令行」两块；使用章节写清两种选 Lead 的方式（在设置里设为以后新对话的默认预设，或新开对话时在输入框上方选择），并说明已运行的会话保持原预设。
+- README（中英）再按你的要求重构：开头改回「新增 **Lead** 预设 + 打破子智能体继承限制」；新增 **Lead 与 `standard` 对比表**；新增「Lead 能把子智能体指定为哪些预设」（worker/reader/cordis）与「让自定义预设也能被 Lead 指派」的操作步骤（改 `allowedAgentPresets`、重载 bundle、发布包用 profile 级补丁覆盖 `preset-lead`）；**删除整个「限制」章节**。
+- README 最终评审修正：本地仓库安装改为「插件 → 添加插件 填绝对路径」（`install_bundle` 是 agent 工具，不是 UI 按钮）；中文措辞（「新建新会话」→「新开一个会话」、Lead 预设的主语、spawn 行的说法）；去掉 Usage 与 Limitations 重复的沙箱提示；Node 要求指向 CONTRIBUTING。
+- README（中英）按独立评审重写：开头改为「Lead 预设 + 子智能体继承父级预设」的收益/问题切入；预设表改成用户能理解的列（能改文件 / 能跑命令 / 能派生）；安装拆成 UI（插件 → 添加插件，粘贴 npm 包名或 GitHub 地址，不需要填 profile）、CLI（`--profile desktop` 必填、附版本示例）、Release `.tgz`、本地仓库四种；新增「验证与排查」「限制」两节；回滚顺序改为先切回 Standard 再卸载；删除内部 YAML 与 Development/仓库结构（改为链接 CONTRIBUTING）；`shipped` 统一改为「内置 / built-in」；`docs/releases/TEMPLATE.md` 的安装路径同步修正（设置 → Agent 预设）并补充新会话与 CLI 启用说明。
+- README（中英）开头进一步收紧为三句话：先讲「新增 Lead 预设」，再讲「Lead 作为根智能体时可给每个 subagent 指定不同 preset」，最后点出随附的 Worker 与 Reader；技术定位句放在其后。
+- Release-note 模板与规则补充：安装说明必须写详细，先写 DeepSeek Harness UI 的装法（Plugins → Add plugin → 粘贴 npm 包名 → 在 Settings 里选 Lead），再列 CLI / Release `.tgz` / Git / 本地仓库方式；`CONTRIBUTING.md` 与 `AGENTS.md` 同步该要求。
+- README（中英）开头改成先讲「能给每个子智能体指定不同 preset」的收益，把「configuration-only bundle for DSH … Desktop」这类技术定位句挪到第二段。
+- CONTRIBUTING / AGENTS 记录 Trusted Publishing 的正确配置方式与三个坑：必须用 npm 网页 UI + 2FA 配置（`npm trust` 对 bypass-2FA token 返回 403）、`setup-node` 不能带 `registry-url`（会注入 `github.token` 盖掉 OIDC）、workflow 固定 npm `11.21.3`（npm 12 不触发 OIDC）。
 
 ## [1.3.0] - 2026-11-28
 
@@ -27,9 +48,6 @@
 
 ### 变更
 
-- npm `1.3.0` 通过 Trusted Publishing（OIDC）发布成功：`_npmUser` 为 GitHub Actions，带 2 个 provenance attestation；`latest` 指向 `1.3.0`。同时删除了 `NPM_TOKEN` secret 并吊销 bootstrap token。
-- 内部：移除发布工作流里的 OIDC 探测步骤（确认配置后不再需要）。
-- 内部：修复 npm 发布工作流——`actions/setup-node` 默认把 `github.token` 注入 `NODE_AUTH_TOKEN`，导致 npm 用 GitHub token 而不是 OIDC，发布返回 404；去掉 `registry-url` 后 npm 使用默认 registry 并走 Trusted Publishing。
 - `lead` 的 preset 卡片简介改为「相当于标准模式，另外可以给派生的每个子智能体指定不同的预设」；Plugins 页该行的简介同步。
 - 再画插件图标：透明背景、36×36 画布；父节点 → 两个形状与颜色都不同的子节点（品牌蓝实心圆角方 + 琥珀色菱形），体现「同一个父智能体可以给不同子智能体指定不同 preset」。
 - 插件简介改写：明确「`Lead` 作为根智能体运行时，它的 `subagent` 工具通过 `agent_preset` 为派生的每个子智能体指定不同的 Agent preset；`Worker` 与 `Reader` 是同时附带的两个队友预设」。`locale/en.json`、`locale/zh.json`、`package.json` 描述与两份 README 同步。
@@ -38,15 +56,6 @@
 
 ### 文档
 
-- README（中英）按最终反馈清理：`cordis` 第一次出现时标注「创造模式 / Creator mode」；删除所有智能体团队协作内容（特性条目、使用章节的团队小节、`tool-subagent-control` 相关说明）；自定义预设删掉「发布包用 profile 级补丁覆盖」那段绕口的说明，只保留三步操作。
-- README（中英）重构为标准用户文档结构：开头按「新增 Lead 预设 + 它打破了子智能体只会继承父级预设的限制 + Lead 可为每个子智能体指定不同预设」；把「限制」「验证与排查」两节删除；订阅/特性/对比表/可指派预设/自定义预设/安装/使用/回滚/贡献/许可证；安装精简为「界面（推荐，粘 npm 包名或 GitHub 地址）」+「命令行」两块；使用章节写清两种选 Lead 的方式（在设置里设为以后新对话的默认预设，或新开对话时在输入框上方选择），并说明已运行的会话保持原预设。
-- README（中英）再按你的要求重构：开头改回「新增 **Lead** 预设 + 打破子智能体继承限制」；新增 **Lead 与 `standard` 对比表**；新增「Lead 能把子智能体指定为哪些预设」（worker/reader/cordis）与「让自定义预设也能被 Lead 指派」的操作步骤（改 `allowedAgentPresets`、重载 bundle、发布包用 profile 级补丁覆盖 `preset-lead`）；**删除整个「限制」章节**。
-- README 最终评审修正：本地仓库安装改为「插件 → 添加插件 填绝对路径」（`install_bundle` 是 agent 工具，不是 UI 按钮）；中文措辞（「新建新会话」→「新开一个会话」、Lead 预设的主语、spawn 行的说法）；去掉 Usage 与 Limitations 重复的沙箱提示；Node 要求指向 CONTRIBUTING。
-- README（中英）按独立评审重写：开头改为「Lead 预设 + 子智能体继承父级预设」的收益/问题切入；预设表改成用户能理解的列（能改文件 / 能跑命令 / 能派生）；安装拆成 UI（插件 → 添加插件，粘贴 npm 包名或 GitHub 地址，不需要填 profile）、CLI（`--profile desktop` 必填、附版本示例）、Release `.tgz`、本地仓库四种；新增「验证与排查」「限制」两节；回滚顺序改为先切回 Standard 再卸载；删除内部 YAML 与 Development/仓库结构（改为链接 CONTRIBUTING）；`shipped` 统一改为「内置 / built-in」；`docs/releases/TEMPLATE.md` 的安装路径同步修正（设置 → Agent 预设）并补充新会话与 CLI 启用说明。
-- README（中英）开头进一步收紧为三句话：先讲「新增 Lead 预设」，再讲「Lead 作为根智能体时可给每个 subagent 指定不同 preset」，最后点出随附的 Worker 与 Reader；技术定位句放在其后。
-- Release-note 模板与规则补充：安装说明必须写详细，先写 DeepSeek Harness UI 的装法（Plugins → Add plugin → 粘贴 npm 包名 → 在 Settings 里选 Lead），再列 CLI / Release `.tgz` / Git / 本地仓库方式；`CONTRIBUTING.md` 与 `AGENTS.md` 同步该要求。
-- README（中英）开头改成先讲「能给每个子智能体指定不同 preset」的收益，把「configuration-only bundle for DSH … Desktop」这类技术定位句挪到第二段。
-- CONTRIBUTING / AGENTS 记录 Trusted Publishing 的正确配置方式与三个坑：必须用 npm 网页 UI + 2FA 配置（`npm trust` 对 bypass-2FA token 返回 403）、`setup-node` 不能带 `registry-url`（会注入 `github.token` 盖掉 OIDC）、workflow 固定 npm `11.21.3`（npm 12 不触发 OIDC）。
 - README（中英）写明「`lead` 与 shipped `standard` 的唯一差异是 spawn 那一行」，不再省略主语。
 - 新增 `docs/releases/TEMPLATE.md`，并定义 release-note 范围：只写安装包用户可感知的改动，必须附实际 tarball 的深度 1–2 文件树（每条带用途注释）；仓库内部文档、CI、scripts 等变更不进 release notes，留在 `## [未发布]` 等下一个用户可见版本。`AGENTS.md` 与 `CONTRIBUTING.md` 同步该规则。
 - CONTRIBUTING 的 unit 约定补充「preset 单元不需要 README」的依据：subpath plugin 不读 `package.json`，行元数据来自 `<unit>/locale/*.json`，详情页由包级 `meta.detail`（或包 README）提供。

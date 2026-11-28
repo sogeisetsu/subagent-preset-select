@@ -25,7 +25,7 @@ the Agent presets, their localized docs, and the verification scripts.
 
 | Path | Purpose |
 | --- | --- |
-| `lead/`, `worker/`, `reader/` | one capability unit per preset: its subpath plugin, its `locale/`, and its `preset.patch.yml` declaration |
+| `lead/`, `worker/`, `reader/` | one capability unit per preset: its subpath plugin, its `locale/`, its `preset.patch.yml` declaration, and its `icon.svg` |
 | `locale/{en,zh}.json` | bundle card text and the per-language `meta.detail` |
 | `scripts/validate-patch.cjs` | offline structural check of the patch |
 | `scripts/scan-sessions.cjs` | host-side acceptance evidence from DSH session logs |
@@ -83,7 +83,7 @@ repository root:
 
 | Unit folder | Contains | Declared by |
 | --- | --- | --- |
-| `lead/`, `worker/`, `reader/` | `index.js` (the subpath plugin), `locale/{en,zh}.json`, `preset.patch.yml` | the preset row in that `preset.patch.yml` |
+| `lead/`, `worker/`, `reader/` | `index.js` (the subpath plugin), `locale/{en,zh}.json`, `preset.patch.yml`, `icon.svg` | the preset row in that `preset.patch.yml` |
 | a future host/tool unit, e.g. `foo/` | its plugin module, `locale/` if the row has a Plugins entry, `cordis.patch.yml` for non-preset rows | that `cordis.patch.yml` |
 
 - A unit needs **no README**: a subpath plugin is not a package and never reads a
@@ -102,6 +102,10 @@ repository root:
   `@deepseek-ai/dsh-agent-preset`. Rows that must resemble a shipped preset are
   copied deliberately and validated; they are never coupled to another unit by a
   relative path.
+- Every preset unit exports its own icon: add `"./<id>/icon": "./<id>/icon.svg"` to
+  `exports` and keep the SVG transparent, 36×36, and free of text/scripts. The
+  Plugins page draws that icon on the component row, so the three rows stay
+  distinguishable; `scripts/validate-patch.cjs` fails when one is missing.
 - `!!js` expressions must be **position-independent**: do not resolve anything
   relative to the patch file. Ask `pluginPackages` by package name instead (see
   above), and keep the fallback a valid config value.
