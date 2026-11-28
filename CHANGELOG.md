@@ -20,11 +20,12 @@
 ### 变更
 
 - 插件简介改写：明确「`Lead` 作为根智能体运行时，它的 `subagent` 工具通过 `agent_preset` 为派生的每个子智能体指定不同的 Agent preset；`Worker` 与 `Reader` 是同时附带的两个队友预设」。`locale/en.json`、`locale/zh.json`、`package.json` 描述与两份 README 同步。
-- preset 声明按 DSH 官方布局拆分：`worker/preset.patch.yml`、`reader/preset.patch.yml` 与人设、subpath plugin、locale 放在同一目录；根 `cordis.patch.yml` 只保留 `lead`。`package.json` 的 `dsh.bundle.patch` 改为按顺序列出三个文件，`scripts/validate-patch.cjs` 改为从 manifest 读取并逐一校验、且检查每个声明出现在预期文件。`lead` 的 patch 暂留根目录：它的 `skill-filesystem` `!!js` 依赖 `baseUrl` 解析随 DSH 分发的技能目录，移动位置需要单独验证。
+- preset 声明按 DSH 官方布局拆分：`lead/preset.patch.yml`、`worker/preset.patch.yml`、`reader/preset.patch.yml` 与各自的人设、subpath plugin、locale 放在同一目录；根 `cordis.patch.yml` 删除，bundle 不再有跨 preset 的主补丁。`package.json` 的 `dsh.bundle.patch` 按顺序列出三个文件（`lead` → `worker` → `reader`），`files` 去掉 `cordis.patch.yml`；`scripts/validate-patch.cjs` 从 manifest 读取、逐一校验，并检查每个声明出现在它自己的 unit 目录。
 
 ### 文档
 
-- `AGENTS.md`、`cordis.patch.yml` 注释与两份 README 补充「白名单为什么只收挂载 `tool-subagent-control` 的 preset」：子智能体只能使用自己 preset 里声明的工具，缺这一行就没有 `send_message` / `list_agents` / `wait_agent`，在团队里既联系不上也无法回复；官方 `minimal` 正因此被排除。
+- 两份 README 的「仓库结构」改为三个 preset 各自的 unit 目录（每个目录含 subpath plugin、`locale/`、`preset.patch.yml`），安装段落不再写会随布局变化的固定文件数；`AGENTS.md` 与 `CONTRIBUTING.md` 的布局说明同步。
+- `AGENTS.md`、`lead/preset.patch.yml` 注释与两份 README 补充「白名单为什么只收挂载 `tool-subagent-control` 的 preset」：子智能体只能使用自己 preset 里声明的工具，缺这一行就没有 `send_message` / `list_agents` / `wait_agent`，在团队里既联系不上也无法回复；官方 `minimal` 正因此被排除。
 - 新增本日志的维护约定：每次提交更新 `## [未发布]`，发版时才改名为版本节。
 
 ## [1.2.2] - 2026-11-28

@@ -35,8 +35,8 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
 
 - The patch files listed in `package.json` `dsh.bundle.patch` insert exactly three
   `@deepseek-ai/dsh-agent-preset`-shaped declarations and patch nothing else:
-  `cordis.patch.yml` declares `lead`; `worker/preset.patch.yml` and
-  `reader/preset.patch.yml` declare the teammates beside their subpath plugins.
+  `lead/preset.patch.yml`, `worker/preset.patch.yml`, and
+  `reader/preset.patch.yml` each declare one preset beside its subpath plugin.
   - `lead` — a copy of the shipped `standard` plugin list (23 rows); its only
     intended change is `allowedAgentPresets: [worker, reader, cordis]` on the
     spawn `tool-subagent` row, which becomes the model-visible `agent_preset`

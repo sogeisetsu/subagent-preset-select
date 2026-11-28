@@ -1,12 +1,10 @@
-# The lead agent preset: one `@deepseek-ai/dsh-agent-preset`-shaped declaration.
-# Its plugin list is the shipped `standard` composition with one intended change:
-# `allowedAgentPresets` on the spawn `tool-subagent` row.
+# The lead agent preset: one `@deepseek-ai/dsh-agent-preset`-shaped declaration for
+# the `dsh-subagent-preset-select/lead` subpath plugin beside this file.
 #
-# The worker and reader declarations live in their own patch files
-# (`worker/preset.patch.yml`, `reader/preset.patch.yml`), listed after this file in
-# `package.json` `dsh.bundle.patch`. Each declaration sits beside its subpath
-# plugin and the locale directory that names its Plugins-page row.
-
+# Keeping the declaration here puts the plugin list, the subpath module, and the
+# row's locale metadata in one folder. `package.json` lists this file first in
+# `dsh.bundle.patch`, ahead of `worker/preset.patch.yml` and
+# `reader/preset.patch.yml`, which preserves the preset order 2 / 10 / 11.
 - insert:
     # ── lead: the shipped standard composition + a preset-selectable spawn tool ──
     - id: preset-lead

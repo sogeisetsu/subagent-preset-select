@@ -27,7 +27,6 @@
     "./icon": "./icon.svg"
   },
   "files": [
-    "cordis.patch.yml",
     "README.md",
     "README.zh.md",
     "lead",
@@ -51,7 +50,7 @@
   "dsh": {
     "bundle": {
       "patch": [
-        "./cordis.patch.yml",
+        "./lead/preset.patch.yml",
         "./worker/preset.patch.yml",
         "./reader/preset.patch.yml"
       ]

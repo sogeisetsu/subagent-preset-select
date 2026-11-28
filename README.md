@@ -54,7 +54,7 @@ a `link:` dependency, so moving or renaming this directory requires reinstalling
 the bundle. To install a released version, download the `.tgz` attached to the GitHub
 release (`dsh-subagent-preset-select-<version>.tgz`) and add it with `dsh plugin --profile <profile> add <file>.tgz` (or Plugins → Add plugin).
 
-From GitHub, add the repository itself as a Git dependency: `dsh plugin --profile <profile> add github:sogeisetsu/subagent-preset-select#v1.2.2` (pin a tag; the full `git+https://github.com/sogeisetsu/subagent-preset-select.git#v1.2.2` spec works too), or paste either address into Plugins → Add plugin. Both paths install the same lean package: the tarball and a Git install are packed with `package.json` `files` (17 runtime files); a Git install additionally clones the repository on the installing machine.
+From GitHub, add the repository itself as a Git dependency: `dsh plugin --profile <profile> add github:sogeisetsu/subagent-preset-select#v1.2.2` (pin a tag; the full `git+https://github.com/sogeisetsu/subagent-preset-select.git#v1.2.2` spec works too), or paste either address into Plugins → Add plugin. Both paths install the same lean package: the tarball and a Git install are packed with `package.json` `files` (runtime files only); a Git install additionally clones the repository on the installing machine.
 
 ## Rollback
 
@@ -69,8 +69,7 @@ restored.
 
 | Path | Purpose |
 |---|---|
-| `cordis.patch.yml` | the bundle's main patch: the `lead` declaration |
-| `lead/`, `worker/`, `reader/` | one subpath plugin per preset (`dsh-subagent-preset-select/lead`, …) with its own `locale/`; `worker/` and `reader/` also hold their `preset.patch.yml` |
+| `lead/`, `worker/`, `reader/` | one capability unit per preset: its subpath plugin (`dsh-subagent-preset-select/<preset>`), its `locale/`, and its `preset.patch.yml` declaration |
 | `locale/{en,zh}.json` | the bundle card text and `meta.detail` per UI language |
 | `scripts/validate-patch.cjs` | offline structural check of the patch |
 | `scripts/scan-sessions.cjs` | host-side acceptance evidence decoded from DSH session logs |
