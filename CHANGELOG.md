@@ -38,6 +38,8 @@
 
 ### 文档
 
+- README 最终评审修正：本地仓库安装改为「插件 → 添加插件 填绝对路径」（`install_bundle` 是 agent 工具，不是 UI 按钮）；中文措辞（「新建新会话」→「新开一个会话」、Lead 预设的主语、spawn 行的说法）；去掉 Usage 与 Limitations 重复的沙箱提示；Node 要求指向 CONTRIBUTING。
+- README（中英）按独立评审重写：开头改为「Lead 预设 + 子智能体继承父级预设」的收益/问题切入；预设表改成用户能理解的列（能改文件 / 能跑命令 / 能派生）；安装拆成 UI（插件 → 添加插件，粘贴 npm 包名或 GitHub 地址，不需要填 profile）、CLI（`--profile desktop` 必填、附版本示例）、Release `.tgz`、本地仓库四种；新增「验证与排查」「限制」两节；回滚顺序改为先切回 Standard 再卸载；删除内部 YAML 与 Development/仓库结构（改为链接 CONTRIBUTING）；`shipped` 统一改为「内置 / built-in」；`docs/releases/TEMPLATE.md` 的安装路径同步修正（设置 → Agent 预设）并补充新会话与 CLI 启用说明。
 - README（中英）开头进一步收紧为三句话：先讲「新增 Lead 预设」，再讲「Lead 作为根智能体时可给每个 subagent 指定不同 preset」，最后点出随附的 Worker 与 Reader；技术定位句放在其后。
 - Release-note 模板与规则补充：安装说明必须写详细，先写 DeepSeek Harness UI 的装法（Plugins → Add plugin → 粘贴 npm 包名 → 在 Settings 里选 Lead），再列 CLI / Release `.tgz` / Git / 本地仓库方式；`CONTRIBUTING.md` 与 `AGENTS.md` 同步该要求。
 - README（中英）开头改成先讲「能给每个子智能体指定不同 preset」的收益，把「configuration-only bundle for DSH … Desktop」这类技术定位句挪到第二段。
