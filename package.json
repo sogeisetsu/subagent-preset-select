@@ -3,7 +3,7 @@
   "version": "1.1.0",
   "private": true,
   "type": "module",
-  "description": "Exposes an explicit agent_preset choice on the lead agent's subagent tool, with worker and reader presets for spawned teammates.",
+  "description": "Adds a Lead Agent preset that lets the main agent assign a different preset to each subagent it spawns, plus two teammate presets, Worker and Reader.",
   "license": "MIT",
   "repository": {
     "type": "git",

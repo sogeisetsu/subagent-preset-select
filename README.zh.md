@@ -2,9 +2,9 @@
 
 # subagent-preset-select
 
-这是一个用于 **DSH 0.2.2-rc.5 Desktop** 的纯配置 bundle：它让主智能体（lead）在调用
-`subagent` 时传 `agent_preset`，从而让子智能体使用与父智能体不同的 Agent preset
-（`worker`、`reader`、`cordis`）。
+这是一个用于 **DSH 0.2.2-rc.5 Desktop** 的纯配置 bundle。它新增一个名为 **Lead** 的智能体
+预设，让主智能体为它派生的每个子智能体指定不同的预设；同时新增两个队友预设
+**Worker** 与 **Reader**。
 
 ## 它新增了什么
 
@@ -42,7 +42,7 @@ shipped 的 `standard` 声明、`agent-preset-registry` 行以及所有其他官
 用插件管理器安装（`install_bundle`，target 指向本仓库根目录），然后在
 **设置 → 通用 → 智能体预设** 中把 **Lead** 选为新会话的默认预设。此后新会话从 `lead` preset
 启动；已有会话保持它们启动时的 preset。profile 里记录的是 `link:` 依赖，所以移动或重命名本目录后
-需要重新安装一次。
+需要重新安装一次。也可以从 GitHub Release 下载 `.tgz`，用 `dsh plugin --profile <profile> add <file>.tgz` 安装（或 Plugins > Add plugin）。
 
 ## 回滚
 

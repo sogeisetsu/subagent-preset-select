@@ -2,9 +2,9 @@
 
 # subagent-preset-select
 
-A configuration-only bundle for **DSH 0.2.2-rc.5 Desktop**: it lets the lead agent
-pass `agent_preset` when calling `subagent`, so a child can run a different Agent
-preset (`worker`, `reader`, `cordis`) than its parent.
+A configuration-only bundle for **DSH 0.2.2-rc.5 Desktop**. It adds a **Lead** Agent
+preset that lets the main agent assign a different preset to each subagent it
+spawns, plus two teammate presets, **Worker** and **Reader**.
 
 ## What it adds
 
@@ -47,7 +47,8 @@ Install it with the Plugin Manager (`install_bundle` with this repository root a
 **Settings → General → Agent preset**. New sessions then start with the `lead`
 preset; existing sessions keep the preset they started with. The profile records
 a `link:` dependency, so moving or renaming this directory requires reinstalling
-the bundle.
+the bundle. To install a released version, download the `.tgz` attached to the GitHub
+release (`dsh-subagent-preset-select-<version>.tgz`) and add it with `dsh plugin --profile <profile> add <file>.tgz` (or Plugins → Add plugin).
 
 ## Rollback
 
