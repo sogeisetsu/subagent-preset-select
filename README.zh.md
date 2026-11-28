@@ -15,26 +15,26 @@
 
 ## Lead 与 `standard` 的对比
 
-**`lead` 就是在 `standard` 预设上改了一个地方**：它的 `subagent` 工具可以为每个子智能体指定不同的预设。其余部分——人设、指令、工具、技能与市场——都和 `standard` 完全一样。
+**`lead` 就是在 `standard` 预设上改了一个地方**：它的 `subagent` 工具可以为每个子智能体指定不同的预设。其余部分——人设、指令、工具、技能与市场——都和 `standard` 完全一样。它可以看作是一个**在调用子智能体时能给每个子智能体指定不同预设的 `standard` 加强版**。
 
-| | `standard`（内置） | `lead`（本插件） |
-|---|---|---|
-| 子智能体的预设 | 继承父级预设 | 通过 `agent_preset` 按子智能体指定 |
-| `agent_preset` 取值 | — | `worker`、`reader`、`cordis`（可扩展） |
-| 其余部分 | 标准组合 | 与 `standard` 完全相同 |
-| 适用场景 | 默认会话 | 需要为子智能体挑选预设的会话 |
+|                   | `standard`（内置） | `lead`（本插件）                     |
+| ----------------- | -------------- | ------------------------------- |
+| 子智能体的预设           | 继承父级预设         | 通过 `agent_preset` 按子智能体指定       |
+| `agent_preset` 取值 | —              | `worker`、`reader`、`cordis`（可扩展） |
+| 其余部分              | 标准组合           | 与 `standard` 完全相同               |
+| 适用场景              | 默认会话           | 需要为子智能体挑选预设的会话                  |
 
-## 可指派的预设
+## 可指派的预设池
 
-| 预设 | 能改文件 | 能跑命令 | 适用场景 |
-|---|---|---|---|
-| `worker` | 能 | 能 | 被指派的实现、测试与审查 |
-| `reader` | 不能 | 不能 | 只读调查与汇报 |
-| `cordis` | 能 | 能 | 需要 Cordis 检查工具的子智能体 |
+| 预设       | 能改文件 | 能跑命令 | 适用场景                |
+| -------- | ---- | ---- | ------------------- |
+| `worker` | 能    | 能    | 被指派的实现、测试与审查        |
+| `reader` | 不能   | 不能   | 只读调查与汇报             |
+| `cordis` | 能    | 能    | 需要 Cordis 检查工具的子智能体 |
 
-这份列表来自 `lead` 声明里的 `allowedAgentPresets` 字段；预设必须出现在其中才能被指派。
+这份列表来自 `lead` 声明里的 `allowedAgentPresets` 字段；预设必须出现在其中才能被指派。增删这个列表即可自定义可被指派的预设池。
 
-## 自定义预设
+## 增加自定义预设
 
 预设是一个 `@deepseek-ai/dsh-agent-preset` 声明。它的 `config` 里 **`id`（小写字母、数字与连字符）和 `plugins` 是必填字段**（`plugins` 可以为空），`name`、`description`、`order` 可选。最小声明示例：
 
@@ -60,12 +60,35 @@
     allowedAgentPresets: [worker, reader, cordis, my-reviewer]
 ```
 
-然后在 **插件** 页重新加载 bundle，再新开一个会话。
+然后在 **插件** 页重新加载 bundle。
 
-具体怎么改，取决于你的安装方式：
+为 `lead` 增加可指派的预设池，**建议通过写一个 bundle 来覆盖 `lead` 声明**，而不是直接改安装目录里的文件。示例：
 
-- **从仓库安装（推荐）：** 克隆本仓库，改 `lead/preset.patch.yml`，然后在 **插件 → 添加插件** 里填这个目录路径来安装，并把你的 fork 作为唯一来源维护。
-- **从已发布包安装：** 用一个 profile 级补丁覆盖 `preset-lead` 行。覆盖会替换整份 `config`，所以要把完整插件列表复制过去、只加你的 id；不要直接改 `node_modules` 里的副本，更新会覆盖它。
+```text
+my-lead-extended/
+├── package.json
+└── cordis.patch.yml   # 复制 dsh-subagent-preset-select/lead/preset.patch.yml 后改一行
+```
+
+`package.json`：
+
+```json
+{
+  "name": "@you/lead-extended",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
+}
+```
+
+`cordis.patch.yml` 保留原来 `preset-lead` 的完整声明，只改白名单这一行：
+
+```yaml
+allowedAgentPresets: [worker, reader, cordis, my-reviewer]
+```
+
+然后在 **插件 → 添加插件** 里填这个 bundle 目录的路径。同 id 的声明会覆盖本插件的 `preset-lead`，所以安装后新开会话即生效。
 
 ## 安装
 
@@ -74,8 +97,7 @@
 1. 点击左侧边栏的 **插件**，再点 **添加插件**。
 2. 粘贴下面任意一项并确认：
    - npm：`dsh-subagent-preset-select@latest`——也可以钉版本，例如
-     `dsh-subagent-preset-select@1.3.0`。这个非 scoped 包名在 npm 上全局唯一，不需要发布者前缀；如果是 scoped 的 fork，用
-     `@你的名字/dsh-subagent-preset-select`。
+     `dsh-subagent-preset-select@1.3.0`。
    - GitHub：`https://github.com/sogeisetsu/subagent-preset-select`。
    - 本地仓库目录路径。
 3. 等 bundle 行出现并处于启用状态。
@@ -88,8 +110,7 @@
 dsh plugin --profile desktop add dsh-subagent-preset-select@latest
 ```
 
-`--profile` 是必填参数；Desktop 启动的就是 `desktop` profile
-（`~/.dsh/profiles/desktop`，与 `web` 并列的普通 profile）。CLI 只负责把包加进 profile；安装后到 **插件** 页启用或确认该 bundle 行。
+`--profile` 是必填参数；Desktop 使用 `desktop` profile，也可以指定其他 profile（如 `web`）。CLI 只负责把包加进 profile；安装后到 **插件** 页启用或确认该 bundle 行。
 
 ## 使用
 
@@ -117,13 +138,6 @@ lead 会调用 `subagent` 并带上 `agent_preset`：
 ```
 
 省略 `agent_preset` 时，子智能体继承父级预设。
-
-## 回滚
-
-1. 在 **设置 → Agent 预设** 里把新会话默认值切回 **Standard**。
-2. **然后**在 **插件** 页禁用或卸载本 bundle。
-
-内置 `standard` 声明从未被覆盖。
 
 ## 参与贡献
 
