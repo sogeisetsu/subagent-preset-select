@@ -15,6 +15,7 @@
 
 ### 新增
 
+- 项目级 skill `.agents/skills/bilingual-sync/SKILL.md`：同步两组中英文文档（`README.md` ↔ `README.zh.md`，`AGENTS.md` → `docs/Agents-zh.md`），含 drift 检查、翻译规则与自检清单。
 - 新增 GitHub Actions 发布工作流 `.github/workflows/publish.yml`：Release 发布后（或在 Actions 里手动指定 tag）自动校验并发布到 npm；bootstrap 阶段用 `NPM_TOKEN` secret，之后切换为 npm Trusted Publishing（OIDC，不再需要长期 token）。
 - npm 发布改用 Trusted Publishing（OIDC）：workflow 申请 `id-token: write` 并在 job 内安装 npm ≥ 11.5.1，不再引用 `NPM_TOKEN`；`v1.2.2` 已通过 bootstrap 流程发布到 npm（`latest` → `1.2.2`）。
 - 发布到 npm：包不再标记 `private`，声明 `publishConfig.access: public`，并新增 `prepublishOnly` 校验；发布流程见 `.github/workflows/publish.yml`。
@@ -28,6 +29,9 @@
 
 ### 文档
 
+- 新增 `docs/Agents-zh.md`：`AGENTS.md` 的中文镜像，随 `.gitignore` 只保留在本地（不入库），由 `bilingual-sync` skill 维护。
+- AGENTS 与 CONTRIBUTING 写明中英文同步规则：README 两侧都入库，AGENTS 中文侧是 gitignore 的本地镜像。
+- README（中英）顶部加 powered-by-dsh badge（官方样式，链接到 DSH 仓库）。
 - README（中英）顶部加 npm 版本 badge，链接到 npm 包页面。
 - README（中英）补充 npm 安装方式；CONTRIBUTING 增加 npm 发布与 Trusted Publishing 的引导步骤；AGENTS 记录发布流程。
 - 两份 README 的「仓库结构」改为三个 preset 各自的 unit 目录（每个目录含 subpath plugin、`locale/`、`preset.patch.yml`），安装段落不再写会随布局变化的固定文件数；`AGENTS.md` 与 `CONTRIBUTING.md` 的布局说明同步。
