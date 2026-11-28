@@ -23,13 +23,15 @@
 
 ### 变更
 
-- 重画插件图标：透明背景、36×36 画布，父节点 → 两个子节点的层级图形（取代旧的深色底、64×64 图标）；不再自带底色块，交给 Plugins 页的容器绘制。
+- `lead` 的 preset 卡片简介改为「相当于标准模式，另外可以给派生的每个子智能体指定不同的预设」；Plugins 页该行的简介同步。
+- 再画插件图标：透明背景、36×36 画布；父节点 → 两个形状不同的子节点（实心圆角方 + 浅色菱形），用来体现「同一个父智能体可以给不同子智能体指定不同 preset」。
 - 插件简介改写：明确「`Lead` 作为根智能体运行时，它的 `subagent` 工具通过 `agent_preset` 为派生的每个子智能体指定不同的 Agent preset；`Worker` 与 `Reader` 是同时附带的两个队友预设」。`locale/en.json`、`locale/zh.json`、`package.json` 描述与两份 README 同步。
 - preset 声明按 DSH 官方布局拆分：`lead/preset.patch.yml`、`worker/preset.patch.yml`、`reader/preset.patch.yml` 与各自的人设、subpath plugin、locale 放在同一目录；根 `cordis.patch.yml` 删除，bundle 不再有跨 preset 的主补丁。`package.json` 的 `dsh.bundle.patch` 按顺序列出三个文件（`lead` → `worker` → `reader`），`files` 去掉 `cordis.patch.yml`；`scripts/validate-patch.cjs` 从 manifest 读取、逐一校验，并检查每个声明出现在它自己的 unit 目录。
 - 内部：`lead` 的 `skill-filesystem` `customSkillDirs` 改为先通过 Host 的 `pluginPackages` 服务按包名解析随 DSH 分发的 `skills/` 目录（`ctx.get('pluginPackages').packageOf('@deepseek-ai/dsh-agent-preset', baseUrl)?.dir`），`createRequire(baseUrl)` 保留为次选；两者都失败时回退为空列表，不再回退到 `cwd` 相对目录 `skills`。解析结果由包名决定，与声明该行的 patch 文件位置无关，且查找失败不会让 preset 加载失败。
 
 ### 文档
 
+- README（中英）写明「`lead` 与 shipped `standard` 的唯一差异是 spawn 那一行」，不再省略主语。
 - 新增 `docs/releases/TEMPLATE.md`，并定义 release-note 范围：只写安装包用户可感知的改动，必须附实际 tarball 的深度 1–2 文件树（每条带用途注释）；仓库内部文档、CI、scripts 等变更不进 release notes，留在 `## [未发布]` 等下一个用户可见版本。`AGENTS.md` 与 `CONTRIBUTING.md` 同步该规则。
 - CONTRIBUTING 的 unit 约定补充「preset 单元不需要 README」的依据：subpath plugin 不读 `package.json`，行元数据来自 `<unit>/locale/*.json`，详情页由包级 `meta.detail`（或包 README）提供。
 - README（中英）按「你得到什么 / 要求 / 安装 / 使用 / 回滚 / 仓库结构 / 开发 / 许可证」重构：新增 Usage（把新会话切到 Lead、用 `agent_preset` 派活的示例、团队协作、如何选 preset）与 License 章节；安装方式与限制重写。
