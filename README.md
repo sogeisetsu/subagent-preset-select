@@ -37,7 +37,10 @@ revision, so inheritance still works. The shipped `standard` declaration, the
 patched: this bundle only inserts new declarations.
 
 Both teammate presets mount `@deepseek-ai/dsh-tool-subagent-control`, so a child
-started with them keeps `send_message`, `list_agents`, and `wait_agent`.
+started with them keeps `send_message`, `list_agents`, and `wait_agent`. Only presets with that control row are offered in
+`allowedAgentPresets`: a child sees only its own preset's tools, so a preset without
+`tool-subagent-control` could neither be reached nor reply inside a team — the shipped
+`minimal` preset is excluded for that reason.
 Neither mounts a delegation tool, so the default delegation depth of 1 remains
 the effective cap.
 

@@ -42,6 +42,12 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
   - `worker` / `reader` — minimal teammate presets; `reader` mounts `tool-fs`
     with `write: false, edit: false`. Neither mounts a delegation tool, both
     mount `tool-subagent-control`.
+- `allowedAgentPresets` lists only presets that mount `tool-subagent-control`. A
+  child can use only the tools its own preset declares, so a preset without that
+  row gives the teammate no `send_message`, `list_agents`, or `wait_agent`: inside
+  a team it could neither be reached nor answer. `worker`, `reader`, and `cordis`
+  all mount it; the shipped `minimal` preset is deliberately excluded for exactly
+  this reason.
 - Each row names its own **subpath plugin** (`dsh-subagent-preset-select/lead`,
   `/worker`, `/reader`) instead of the shared `@deepseek-ai/dsh-agent-preset`
   specifier. The Plugins page derives a component row's title and description from
