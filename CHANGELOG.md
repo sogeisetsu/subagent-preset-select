@@ -24,6 +24,9 @@
 
 ### 文档
 
+- README（中英）Lead vs `standard` 对比改为明确表述「`lead` 只是在 `standard` 上改了一个地方，其余人设/指令/工具/技能/市场完全一样」，可看作「能按子智能体指定预设的 standard 加强版」。
+- README（中英）安装的 npm 标识改为完整规格 `dsh-subagent-preset-select@latest`（可钉版本），并说明非 scoped 包名全局唯一、scoped fork 用 `@作者/名字`；同时列出界面支持的三种来源（npm 包名 / GitHub 地址 / 本地目录）。
+- README（中英）自定义预设重写：补最小声明示例（`id` 与 `plugins` 必填）、说明白名单在 `lead/preset.patch.yml` 的 spawn 行，并按安装方式区分可操作路径（fork 仓库安装 vs 发布包用 profile 级补丁覆盖 `preset-lead`，不要改 `node_modules`）。
 - README（中英）自定义预设补充前置条件：预设必须是 `@deepseek-ai/dsh-agent-preset` 声明，`config` 的 `id` 与 `plugins` 必填（`id` 限小写字母/数字/连字符），再谈加入 `allowedAgentPresets`；命令行安装补充说明 Desktop 使用的是普通 `desktop` profile（与 `web` 并列）。
 - CONTRIBUTING / AGENTS 的 unit 说明补充 `icon.svg` 与 `./<id>/icon` 导出约定；`scripts/validate-patch.cjs` 增加图标存在性与导出校验。
 - README（中英）按最终反馈清理：`cordis` 第一次出现时标注「创造模式 / Creator mode」；删除所有智能体团队协作内容（特性条目、使用章节的团队小节、`tool-subagent-control` 相关说明）；自定义预设删掉「发布包用 profile 级补丁覆盖」那段绕口的说明，只保留三步操作。
