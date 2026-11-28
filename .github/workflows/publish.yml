@@ -81,4 +81,4 @@ jobs:
             echo "already published: $NAME@$VERSION — nothing to do"
             exit 0
           fi
-          npm publish --access public
+          npm publish --access public --provenance
