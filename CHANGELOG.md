@@ -24,6 +24,7 @@
 
 ### 文档
 
+- README 中文版许可证改为更自然的中文写法「本项目采用 [MIT](LICENSE) 许可证」，不再直译英文的「MIT——见 LICENSE」。
 - README（中英）自定义预设补充「写一个 bundle 覆盖 `lead` 声明」的完整示例（目录结构、package.json、只改 `allowedAgentPresets` 一行、安装说明）；英文版与中文版逐节对齐，并修正中文里重复的「创造模式」、`profile ` 反引号多余空格、重复的「加强版」表述与许可证换行。
 - README（中英）Lead vs `standard` 对比改为明确表述「`lead` 只是在 `standard` 上改了一个地方，其余人设/指令/工具/技能/市场完全一样」，可看作「能按子智能体指定预设的 standard 加强版」。
 - README（中英）安装的 npm 标识改为完整规格 `dsh-subagent-preset-select@latest`（可钉版本），并说明非 scoped 包名全局唯一、scoped fork 用 `@作者/名字`；同时列出界面支持的三种来源（npm 包名 / GitHub 地址 / 本地目录）。
