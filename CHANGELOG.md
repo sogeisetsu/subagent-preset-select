@@ -4,6 +4,13 @@
 
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.2.2] - 2026-11-28
+
+### 修复
+
+- 更正文档中的错误说法：Git 地址安装与 Release `.tgz` 安装得到的是同一个精简包（都按 `package.json` 的 `files` 打包，17 个运行时文件）；Git 安装只是额外在本机克隆仓库。已用 `pnpm add github:sogeisetsu/subagent-preset-select#v1.2.1` 实测确认：安装目录为 17 个文件、约 29 KB。
+- `README.md`、`README.zh.md`、`CONTRIBUTING.md` 与 Release 说明同步更正；Git 安装示例钉到 `v1.2.2`。
+
 ## [1.2.1] - 2026-11-28
 
 ### 变更
