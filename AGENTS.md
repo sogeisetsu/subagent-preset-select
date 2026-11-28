@@ -124,7 +124,9 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
   text, `files`/packaging, `engines`, and install steps; exclude repo-internal
   docs, `scripts/`, CI, and git layout. Every release note carries a commented
   depth-1–2 tree of the actual tarball. A change with no shipped effect stays in
-  `## [未发布]` until a version with user-visible changes ships.
+  `## [未发布]` until a version with user-visible changes ships. Its install section
+  must spell out the Harness UI path first (Plugins → Add plugin → paste the npm
+  package name), then the CLI, tarball, and Git alternatives.
 - Display metadata: `meta.title` / `meta.description` / `meta.detail` in
   `locale/<language>.json`; subpath rows read `<subpath>/locale/<language>.json`.
   Keep `meta.detail` naming the README of that language (`README.md`,

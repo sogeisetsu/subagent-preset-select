@@ -42,7 +42,19 @@ dsh-subagent-preset-select-<version>.tgz
 
 ### 安装
 
-- 与上一版相同：Release `.tgz` / Git 地址 / npm / 本地仓库，四种方式装到同一个精简包。
+**通过 DeepSeek Harness 界面安装（推荐）：**
+
+1. 打开 **Plugins**（插件）页，点 **Add plugin**（添加插件）。
+2. 粘贴 npm 包名：`dsh-subagent-preset-select@<version>`。
+3. 确认安装，等插件出现在列表里并处于启用状态。
+4. 打开 **Settings → General → Agent preset**（设置 → 通用 → 智能体预设），选择 **Lead**；此后新会话从 `lead` 启动。
+
+其它方式（装到的都是同一个精简包）：
+
+- npm CLI：`dsh plugin --profile <profile> add dsh-subagent-preset-select@<version>`
+- Release 压缩包：下载 `dsh-subagent-preset-select-<version>.tgz`，执行 `dsh plugin --profile <profile> add <文件>.tgz`
+- Git 地址：`dsh plugin --profile <profile> add github:sogeisetsu/subagent-preset-select#v<version>`
+- 本地仓库：在 Plugins → Add plugin 里填仓库根目录的绝对路径
 
 ### 要求
 
@@ -88,8 +100,19 @@ dsh-subagent-preset-select-<version>.tgz
 
 ### Install
 
-- Same as the previous release: release `.tgz` / Git address / npm / local checkout —
-  every path installs the same lean package.
+**Install through the DeepSeek Harness UI (recommended):**
+
+1. Open **Plugins**, then click **Add plugin**.
+2. Paste the npm package name: `dsh-subagent-preset-select@<version>`.
+3. Confirm, and wait until the plugin appears in the list and is enabled.
+4. Open **Settings → General → Agent preset** and choose **Lead**; new sessions then start with `lead`.
+
+Other paths (all install the same lean package):
+
+- npm CLI: `dsh plugin --profile <profile> add dsh-subagent-preset-select@<version>`
+- Release tarball: download `dsh-subagent-preset-select-<version>.tgz`, then `dsh plugin --profile <profile> add <file>.tgz`
+- Git address: `dsh plugin --profile <profile> add github:sogeisetsu/subagent-preset-select#v<version>`
+- Local checkout: give the repository root's absolute path in Plugins → Add plugin
 
 ### Requirements
 
