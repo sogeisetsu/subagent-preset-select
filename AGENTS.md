@@ -29,7 +29,10 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
 - Publishing runs on GitHub Actions: `.github/workflows/publish.yml` publishes a
   release tag to npm (`gh workflow run publish.yml -f tag=v<version>` for a manual
   run). Publishing uses npm Trusted Publishing (OIDC): the job needs `id-token: write`
-  and no token secret; do not re-add `NPM_TOKEN`. Keep the package publishable: no
+  and no token secret; do not re-add `NPM_TOKEN`. The Trusted Publisher is configured
+  on npmjs.com (web UI + 2FA; the `npm trust` CLI is rejected for 2FA-bypass tokens),
+  the workflow pins npm 11 and must not pass `registry-url` to `actions/setup-node`
+  (it injects `github.token` and shadows OIDC). Keep the package publishable: no
   `private`, `publishConfig.access` public.
 - Install and reload are Plugin Manager operations, not shell steps:
   `install_bundle` with **this repository root** as the target, and after editing
