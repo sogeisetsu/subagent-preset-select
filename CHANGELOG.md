@@ -28,6 +28,7 @@
 
 ### 文档
 
+- README（中英）顶部加 npm 版本 badge，链接到 npm 包页面。
 - README（中英）补充 npm 安装方式；CONTRIBUTING 增加 npm 发布与 Trusted Publishing 的引导步骤；AGENTS 记录发布流程。
 - 两份 README 的「仓库结构」改为三个 preset 各自的 unit 目录（每个目录含 subpath plugin、`locale/`、`preset.patch.yml`），安装段落不再写会随布局变化的固定文件数；`AGENTS.md` 与 `CONTRIBUTING.md` 的布局说明同步。
 - `AGENTS.md` 与 `CONTRIBUTING.md` 的 `!!js` 约定改写：`baseUrl` 是根 Include 的 base（bundle patch 插入的行取 profile 目录，不是声明该行的 patch 文件目录）；定位已安装的 DSH 包改用 `pluginPackages` 服务，并要求兜底值本身是合法配置值。`docs/verification.md` 的对应说明补一句「后续修订」的解析方式。
