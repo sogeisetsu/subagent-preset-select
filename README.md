@@ -4,23 +4,22 @@
 
 [![npm version](https://img.shields.io/npm/v/dsh-subagent-preset-select.svg)](https://www.npmjs.com/package/dsh-subagent-preset-select) [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
 
-A configuration-only bundle for **DSH 0.2.2-rc.5 Desktop**. It adds the **Lead** Agent
-preset: when Lead runs as the root agent, its `subagent` tool takes an `agent_preset`
-parameter, so each spawned subagent can run a different Agent preset (`worker`,
-`reader`, `cordis`). Two teammate presets, **Worker** and **Reader**, ship alongside it.
+A configuration-only bundle for **DSH 0.2.2-rc.5 Desktop**. It adds the **Lead**
+Agent preset, whose `subagent` tool takes an `agent_preset` parameter, so the root
+agent can run each child it spawns on a different Agent preset. Two teammate
+presets, **Worker** and **Reader**, ship alongside it.
 
-## What it adds
+## What you get
 
-Three Agent presets, declared as `@deepseek-ai/dsh-agent-preset` rows:
+Three Agent presets declared as `@deepseek-ai/dsh-agent-preset` rows:
 
-| Preset id | Composition | Purpose |
+| Preset id | Tools | Use it for |
 |---|---|---|
-| `lead` | the shipped `standard` plugin list, verbatim, with one change | the root agent: it keeps the full standard toolset and its `subagent` tool exposes an `agent_preset` parameter with `worker`, `reader`, and `cordis` in the enum |
-| `worker` | persona, instructions, shell, `tool-fs` (writable), `tool-fs-search`, `skill-filesystem` + `tool-skill`, `tool-subagent-control`, compaction | writable teammate for delegated implementation, review, or research |
-| `reader` | persona, instructions, `tool-fs` (`write: false`, `edit: false`), `tool-fs-search`, `skill-filesystem` + `tool-skill`, `tool-subagent-control`, compaction | read-only investigator |
+| `lead` | the shipped `standard` toolset; its `subagent` tool exposes `agent_preset` with `worker`, `reader`, and `cordis` in the enum | the root agent: it plans, delegates, and keeps the full standard capabilities |
+| `worker` | persona, shell, writable `tool-fs`, search, skills, `tool-subagent-control`, compaction | a writable teammate for delegated implementation, review, or research |
+| `reader` | persona, read-only `tool-fs` (`write: false`, `edit: false`), search, skills, `tool-subagent-control`, compaction | a read-only investigator; it cannot create, modify, or delete files |
 
-The only difference from a shipped `standard` composition is the spawn delegation
-row:
+The only difference from the shipped `standard` composition is the spawn row:
 
 ```yaml
 - id: tool-subagent
@@ -34,37 +33,94 @@ row:
 
 `allowedAgentPresets` is the deployment-owned allowlist that
 `@deepseek-ai/dsh-tool-subagent` turns into the model-visible `agent_preset`
-enum. Omitting the parameter keeps the child on the parent's current preset
-revision, so inheritance still works. The shipped `standard` declaration, the
-`agent-preset-registry` row, and every other official bundle layer are not
-patched: this bundle only inserts new declarations.
+enum. Omitting the parameter keeps the child on the parent's preset revision, so
+inheritance still works.
 
-Both teammate presets mount `@deepseek-ai/dsh-tool-subagent-control`, so a child
-started with them keeps `send_message`, `list_agents`, and `wait_agent`. Only presets with that control row are offered in
-`allowedAgentPresets`: a child sees only its own preset's tools, so a preset without
-`tool-subagent-control` could neither be reached nor reply inside a team — the shipped
-`minimal` preset is excluded for that reason.
-Neither mounts a delegation tool, so the default delegation depth of 1 remains
-the effective cap.
+Only presets that mount `tool-subagent-control` are offered: a child can use only
+the tools its own preset declares, so a preset without that row would have no
+`send_message`, `list_agents`, or `wait_agent` — inside a team it could neither be
+reached nor answer. The shipped `minimal` preset is excluded for that reason. The
+shipped `standard` declaration and every other official layer are not patched:
+this bundle only inserts new declarations.
+
+## Requirements
+
+- DSH `0.2.2-rc.5` Desktop (`engines.dsh`: `>=0.2.2-rc.5 <0.3.0`).
+- Node.js >= 22.15 only for the local validation script; installing and running
+  the bundle needs no Node.
 
 ## Install
 
-Install it with the Plugin Manager (`install_bundle` with this repository root as the target), then choose **Lead** as the new-session default in
-**Settings → General → Agent preset**. New sessions then start with the `lead`
-preset; existing sessions keep the preset they started with. The profile records
-a `link:` dependency, so moving or renaming this directory requires reinstalling
-the bundle. To install a released version, download the `.tgz` attached to the GitHub
-release (`dsh-subagent-preset-select-<version>.tgz`) and add it with `dsh plugin --profile <profile> add <file>.tgz` (or Plugins → Add plugin).
+Pick one path; all of them install the same lean package, packed with
+`package.json` `files`.
 
-From GitHub, add the repository itself as a Git dependency: `dsh plugin --profile <profile> add github:sogeisetsu/subagent-preset-select#v1.2.2` (pin a tag; the full `git+https://github.com/sogeisetsu/subagent-preset-select.git#v1.2.2` spec works too), or paste either address into Plugins → Add plugin.
+1. **Release tarball** — download `dsh-subagent-preset-select-<version>.tgz` from
+   the GitHub release and run
+   `dsh plugin --profile <profile> add <downloads>/dsh-subagent-preset-select-<version>.tgz`,
+   or give its absolute path in **Plugins → Add plugin**.
+2. **Git address** —
+   `dsh plugin --profile <profile> add github:sogeisetsu/subagent-preset-select#v<version>`
+   (pin a tag; the full `git+https://github.com/sogeisetsu/subagent-preset-select.git#v<version>`
+   form works too), or paste either address into **Plugins → Add plugin**.
+3. **npm** —
+   `dsh plugin --profile <profile> add dsh-subagent-preset-select@<version>`,
+   or paste the package name into **Plugins → Add plugin**.
+4. **Local checkout** — install this repository root with the Plugin Manager
+   (`install_bundle`); the profile records a `link:` dependency, so moving or
+   renaming the directory requires reinstalling.
 
-From npm: `dsh plugin --profile <profile> add dsh-subagent-preset-select@<version>` (or paste the package name into Plugins → Add plugin).
+Then select the preset (see Usage).
 
-All three install paths yield the same lean package: the tarball, a Git install, and the npm package are packed with `package.json` `files` (runtime files only); a Git install additionally clones the repository on the installing machine.
+## Usage
+
+### 1. Start new sessions on `lead`
+
+Open **Settings → General → Agent preset** and choose **Lead**. New sessions then
+start with the `lead` preset. This choice is per session and is bound at start:
+an existing session keeps the preset it started with and cannot switch mid-way.
+
+Only the `lead` session has the `agent_preset` parameter — sessions started on the
+shipped `standard` preset keep the plain `subagent` schema.
+
+### 2. Let the lead delegate with a preset
+
+Just tell the lead what kind of teammate you want, for example:
+
+- “Use a `worker` subagent to implement X and run the tests.”
+- “Use a `reader` subagent to investigate Y and report back.”
+- “Spawn one `worker` for the fix and one `reader` to review it.”
+
+The model calls the `subagent` tool with `agent_preset`; the payload shape is:
+
+```json
+{ "prompt": "…", "agent_preset": "worker" }
+```
+
+Omit `agent_preset` and the child inherits the parent's preset revision. `cordis`
+is also selectable when the child needs the Cordis inspection tools.
+
+### 3. Work as a team
+
+The teammate presets mount `tool-subagent-control`, so the lead can reach a
+running child with `send_message` and wait for it with `wait_agent`, and the child
+can report back to the lead. `worker` and `reader` mount no delegation tool, so
+the default delegation depth of 1 keeps them from spawning further subagents.
+
+### 4. Pick the right preset
+
+| You want… | Use |
+|---|---|
+| a child that can edit files and run tests | `worker` |
+| a child that only reads and reports | `reader` |
+| a child that inspects the running Host or Cordis registry | `cordis` |
+
+Presets are not security sandboxes: they decide composed tools and prompts, not
+permissions. A missing or unloadable preset id returns an errored tool result and
+starts no child.
 
 ## Rollback
 
-- set the new-session default back to **Standard** in **Settings → General →
+- Set the new-session default back to **Standard** in **Settings → General →
   Agent preset**, and
 - remove or disable this bundle in the Plugin Manager.
 
@@ -75,13 +131,11 @@ restored.
 
 | Path | Purpose |
 |---|---|
-| `lead/`, `worker/`, `reader/` | one capability unit per preset: its subpath plugin (`dsh-subagent-preset-select/<preset>`), its `locale/`, and its `preset.patch.yml` declaration |
+| `lead/`, `worker/`, `reader/` | one capability unit per preset: its subpath plugin, `locale/`, and `preset.patch.yml` declaration |
 | `locale/{en,zh}.json` | the bundle card text and `meta.detail` per UI language |
-| `scripts/validate-patch.cjs` | offline structural check of the patch |
+| `scripts/validate-patch.cjs` | offline structural check of the patch files |
 | `scripts/scan-sessions.cjs` | host-side acceptance evidence decoded from DSH session logs |
-| `docs/verification.md` | acceptance report |
-| `docs/acceptance/` | the new-session runbook and the machine report |
-| `AGENTS.md` | instructions for coding agents |
+| `docs/` | acceptance report, this release's notes, and the capability-unit conventions |
 
 ## Development
 
@@ -90,21 +144,12 @@ npm install
 npm run validate
 ```
 
-`npm run validate` parses the patch with `js-yaml` and compiles every `!!js`
-expression; CI runs it on every push and pull request. To regenerate the host-side
-acceptance evidence, run `node scripts/scan-sessions.cjs <encoded-workspace-dir>`;
-it writes `verification/raw/`, which is git-ignored.
+`npm run validate` parses every patch file with `js-yaml` and compiles each
+`!!js` expression; CI runs it on every push and pull request. To regenerate the
+host-side acceptance evidence, run
+`node scripts/scan-sessions.cjs <encoded-workspace-dir>`; it writes
+`verification/raw/`, which is git-ignored.
 
-## Requirements and limits
+## License
 
-- The `agent_preset` parameter exists only when a preset mounted this tool with
-  `allowedAgentPresets`; sessions started on the shipped `standard` preset keep
-  the plain `subagent` schema.
-- Preset selection happens when a child starts. A missing or unloadable preset id
-  returns an errored tool result and starts no child.
-- Presets are not security sandboxes; they decide composed tools and prompts.
-- Changing a preset's declaration takes effect for agents created afterwards; an
-  existing session cannot switch preset after its first turn.
-- Each row is a subpath plugin that re-exports `@deepseek-ai/dsh-agent-preset`;
-  the package declares that peer so a linked install resolves the import from the
-  DSH installation.
+MIT — see [LICENSE](LICENSE). © 2026 sogeisetsu
