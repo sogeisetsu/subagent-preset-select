@@ -79,6 +79,11 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
   script change, one README/doc section — then start the next slice. Do not hold
   several sections in one working tree waiting for the whole task to be done, and
   do not split a section into a chain of micro-commits.
+- **Keep `CHANGELOG.md` current with every commit.** Each commit adds or updates
+  an entry under `## [未发布]` — user-visible changes under 新增/变更/修复/文档,
+  purely internal ones as `内部：…`. An entry with no Release Tag stays there
+  labelled 未发布; cutting a release renames that section to `[x.y.z] - YYYY-MM-DD`
+  and bumps `package.json` `version`.
 - **Merge, then push.** When the branch is complete and verified, merge it into
   `main` (a `--no-ff` merge commit keeps the branch and its section commits
   visible), and push `main` only after that merge. Do not push unfinished branch
