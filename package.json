@@ -1,6 +1,6 @@
 {
   "name": "dsh-subagent-preset-select",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "type": "module",
   "description": "Adds a Lead Agent preset that lets the main agent assign a different preset to each subagent it spawns, plus two teammate presets, Worker and Reader.",
