@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Subagent preset select",
-    "description": "Adds a Lead Agent preset that lets the main agent assign a different preset to each subagent it spawns, plus two teammate presets, Worker and Reader.",
+    "description": "Adds the Lead preset: when Lead runs as the root agent, its subagent tool takes an agent_preset parameter, so each spawned child can run a different Agent preset. Worker and Reader ship as teammate presets.",
     "detail": "README.md"
   }
 }

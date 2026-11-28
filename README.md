@@ -2,9 +2,10 @@
 
 # subagent-preset-select
 
-A configuration-only bundle for **DSH 0.2.2-rc.5 Desktop**. It adds a **Lead** Agent
-preset that lets the main agent assign a different preset to each subagent it
-spawns, plus two teammate presets, **Worker** and **Reader**.
+A configuration-only bundle for **DSH 0.2.2-rc.5 Desktop**. It adds the **Lead** Agent
+preset: when Lead runs as the root agent, its `subagent` tool takes an `agent_preset`
+parameter, so each spawned subagent can run a different Agent preset (`worker`,
+`reader`, `cordis`). Two teammate presets, **Worker** and **Reader**, ship alongside it.
 
 ## What it adds
 
