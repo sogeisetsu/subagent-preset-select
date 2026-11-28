@@ -2,6 +2,8 @@
 
 # subagent-preset-select
 
+[![npm version](https://img.shields.io/npm/v/dsh-subagent-preset-select.svg)](https://www.npmjs.com/package/dsh-subagent-preset-select)
+
 A configuration-only bundle for **DSH 0.2.2-rc.5 Desktop**. It adds the **Lead** Agent
 preset: when Lead runs as the root agent, its `subagent` tool takes an `agent_preset`
 parameter, so each spawned subagent can run a different Agent preset (`worker`,
