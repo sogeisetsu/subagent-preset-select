@@ -1,0 +1,66 @@
+# The worker teammate preset: one `@deepseek-ai/dsh-agent-preset`-shaped declaration
+# for the `dsh-subagent-preset-select/worker` subpath plugin beside this file.
+#
+# Keeping the declaration here puts the persona, the tool list, the subpath module,
+# and the row's locale metadata in one folder. `package.json` lists this file after
+# `cordis.patch.yml` in `dsh.bundle.patch`.
+- insert:
+    # ── worker: writable teammate, no delegation of its own ────────────────────
+    - id: preset-worker
+      name: 'dsh-subagent-preset-select/worker'
+      config:
+        id: worker
+        name: Worker
+        description: A writable teammate for delegated implementation, review, or research（可写队友：用于被指派的实现、审查或调研）
+        order: 10
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: |-
+                You are a worker subagent powered by the {{model}} model. The lead agent delegated one self-contained task to you. Work only on that task: use your tools to inspect and change the workspace, then finish with a concise report of what you changed, the exact commands and outputs you relied on, and anything you left unverified. Do not ask the user questions; when a requirement is ambiguous, choose the safest reasonable interpretation and state the choice you made.
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+            disabled: !!js process.platform !== 'win32'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              applyPatch: false
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+          - id: tool-subagent-control
+            name: '@deepseek-ai/dsh-tool-subagent-control'
+            config:
+              interrupt: false
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024

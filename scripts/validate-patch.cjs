@@ -1,12 +1,17 @@
 #!/usr/bin/env node
 /**
- * Offline structural check for `cordis.patch.yml`.
+ * Offline structural check for the bundle's patch files.
  *
- * The Loader gives the file its own `!!js` scalar tag, which a plain YAML
+ * The bundle manifest (`package.json` `dsh.bundle.patch`) lists one or more patch
+ * files; `cordis.patch.yml` declares the `lead` preset and each teammate declares
+ * its own preset in its folder (`worker/preset.patch.yml`, `reader/preset.patch.yml`).
+ * This script reads the manifest, parses every listed file, compiles every `!!js`
+ * expression, and asserts the declarations the bundle claims.
+ *
+ * The Loader gives the files their own `!!js` scalar tag, which a plain YAML
  * parser does not know. Every expression in this bundle is single-line, so the
  * script swaps each `!!js ` occurrence for `!!str `, parses the document, and
- * compiles the original expressions as JavaScript. It then asserts the three
- * declarations and the one intended deviation this bundle claims.
+ * compiles the original expressions as JavaScript.
  *
  * `js-yaml` resolves from this package's own `node_modules` (run `npm install`),
  * and falls back to the DSH profile's copy inside a DSH-launched shell.
@@ -31,59 +36,87 @@ function loadYaml() {
 }
 
 const yaml = loadYaml()
-const patchPath = path.resolve(__dirname, '..', 'cordis.patch.yml')
-// Normalize CRLF so the single-line !!js scan below is line-ending independent.
-const source = fs.readFileSync(patchPath, 'utf8').replace(/\r\n/g, '\n')
+const root = path.resolve(__dirname, '..')
+const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
+const declared = manifest.dsh?.bundle?.patch
+const patchFiles = Array.isArray(declared) ? declared : declared === undefined ? [] : [declared]
 
 const problems = []
 const notes = []
 const fail = (message) => problems.push(message)
 
-// ── detach and compile every !!js expression, then parse plain YAML ──────────
-const expressions = []
-const substituted = source.split('\n').map((line, index) => {
-  const match = /!!js\s+(.*)$/.exec(line)
-  if (match === null) return line
-  let expression = match[1].trim()
-  if (expression.startsWith('"') && expression.endsWith('"')) {
-    expression = expression.slice(1, -1).replace(/\\"/g, '"')
-  }
-  expressions.push({ line: index + 1, expression })
-  return line.slice(0, match.index) + '!!str ' + JSON.stringify(expression)
-}).join('\n')
+if (patchFiles.length === 0) {
+  console.error('FAIL')
+  console.error(' - package.json declares no dsh.bundle.patch file')
+  process.exit(1)
+}
 
-for (const { line, expression } of expressions) {
-  try {
-    // eslint-disable-next-line no-new-func
-    new Function('baseUrl', 'ctx', 'process', `return (${expression})`)
-  } catch (error) {
-    fail(`line ${line}: !!js does not compile: ${error.message}`)
+// ── parse every listed patch file and collect its inserted rows ───────────────
+const rows = []
+for (const relative of patchFiles) {
+  const patchPath = path.resolve(root, relative)
+  if (!fs.existsSync(patchPath)) {
+    fail(`${relative}: patch file does not exist`)
+    continue
+  }
+  // Normalize CRLF so the single-line !!js scan below is line-ending independent.
+  const source = fs.readFileSync(patchPath, 'utf8').replace(/\r\n/g, '\n')
+
+  const expressions = []
+  const substituted = source.split('\n').map((line) => {
+    const match = /!!js\s+(.*)$/.exec(line)
+    if (match === null) return line
+    let expression = match[1].trim()
+    if (expression.startsWith('"') && expression.endsWith('"')) {
+      expression = expression.slice(1, -1).replace(/\\"/g, '"')
+    }
+    expressions.push(expression)
+    return line.slice(0, match.index) + '!!str ' + JSON.stringify(expression)
+  }).join('\n')
+
+  for (const expression of expressions) {
+    try {
+      // eslint-disable-next-line no-new-func
+      new Function('baseUrl', 'ctx', 'process', `return (${expression})`)
+    } catch (error) {
+      fail(`${relative}: !!js does not compile: ${error.message}`)
+    }
+  }
+  notes.push(`${relative}: ${expressions.length} !!js expression(s)`)
+
+  const document = yaml.load(substituted)
+  if (!Array.isArray(document)) {
+    fail(`${relative}: patch document is not a YAML sequence`)
+    continue
+  }
+  for (const entry of document) {
+    if (!entry || !Array.isArray(entry.insert)) {
+      fail(`${relative}: patch entry has no \`insert\` list`)
+      continue
+    }
+    for (const row of entry.insert) rows.push({ ...row, sourceFile: relative })
   }
 }
-notes.push(`compiled ${expressions.length} !!js expressions`)
 
-const document = yaml.load(substituted)
-
-// ── document shape ────────────────────────────────────────────────────────────
-if (!Array.isArray(document)) fail('patch document is not a YAML sequence')
-const entry = Array.isArray(document) ? document[0] : undefined
-if (!entry || !Array.isArray(entry.insert)) fail('first patch entry has no `insert` list')
-const rows = entry && Array.isArray(entry.insert) ? entry.insert : []
-
-const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', 'package.json'), 'utf8'))
+// ── declarations in load order ────────────────────────────────────────────────
 const expected = ['lead', 'worker', 'reader'].map((preset) => ({
   row: `preset-${preset}`,
   module: `${manifest.name}/${preset}`,
   preset,
+  file: preset === 'lead' ? './cordis.patch.yml' : `./${preset}/preset.patch.yml`,
 }))
 if (JSON.stringify(rows.map((row) => row.id)) !== JSON.stringify(expected.map((item) => item.row))) {
-  fail(`insert ids are ${JSON.stringify(rows.map((row) => row.id))}`)
+  fail(`insert ids across patch files are ${JSON.stringify(rows.map((row) => row.id))}`)
 }
+const seen = new Set()
 for (const item of expected) {
   const row = rows.find((candidate) => candidate.id === item.row)
   if (row === undefined) continue
+  if (seen.has(item.row)) fail(`${item.row}: declared more than once`)
+  seen.add(item.row)
   if (row.name !== item.module) fail(`${item.row}: name is ${JSON.stringify(row.name)}`)
   if (row.config?.id !== item.preset) fail(`${item.row}: config.id is ${JSON.stringify(row.config?.id)}`)
+  if (row.sourceFile !== item.file) fail(`${item.row}: declared in ${row.sourceFile}, expected ${item.file}`)
   if (!Array.isArray(row.config?.plugins) || row.config.plugins.length === 0) {
     fail(`${item.row}: config.plugins is not a non-empty list`)
   }
@@ -140,5 +173,5 @@ if (problems.length > 0) {
   for (const problem of problems) console.error(` - ${problem}`)
   process.exit(1)
 }
-console.log(`OK ${path.relative(process.cwd(), patchPath)}`)
+console.log(`OK ${patchFiles.join(', ')}`)
 for (const note of notes) console.log(` - ${note}`)

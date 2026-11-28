@@ -25,7 +25,7 @@ the Agent presets, their localized docs, and the verification scripts.
 
 | Path | Purpose |
 | --- | --- |
-| `cordis.patch.yml` | the bundle patch: three Agent-preset declarations |
+| `cordis.patch.yml` | the bundle's main patch: the `lead` declaration; the teammates' declarations live in their own folders |
 | `lead/`, `worker/`, `reader/` | one subpath plugin per preset, each with its own `locale/` |
 | `locale/{en,zh}.json` | bundle card text and the per-language `meta.detail` |
 | `scripts/validate-patch.cjs` | offline structural check of the patch |
