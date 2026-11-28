@@ -14,8 +14,8 @@ Requires **DSH 0.2.2-rc.5 Desktop** (DeepSeek Harness).
 ## Features
 
 - A child preset is chosen per subagent instead of inherited from the parent.
-- `worker` and `reader` are ready to use; `cordis` is available for Cordis work.
-- Teammates can be reached and can report back (`send_message` / `wait_agent`).
+- `worker` and `reader` are ready to use; `cordis` (**Creator mode**) is available
+  for Cordis-related work.
 
 ## Lead vs `standard`
 
@@ -34,8 +34,7 @@ Requires **DSH 0.2.2-rc.5 Desktop** (DeepSeek Harness).
 | `reader` | no | no | read-only investigation and reporting |
 | `cordis` | yes | yes | a child that needs the Cordis inspection tools |
 
-A preset must be listed in Lead's `allowedAgentPresets` to be assignable, and it
-must mount `tool-subagent-control` to be reachable and able to answer.
+A preset must be listed in Lead's `allowedAgentPresets` to be assignable.
 
 ## Custom presets
 
@@ -43,8 +42,7 @@ Any preset id listed in Lead's `allowedAgentPresets` can be assigned. To add you
 own:
 
 1. Note the `id` of your preset.
-2. Mount `tool-subagent-control` in it if the child should answer the lead.
-3. Add the id to the spawn row in `lead/preset.patch.yml`:
+2. Add the id to the spawn row in `lead/preset.patch.yml`:
 
    ```yaml
    - id: tool-subagent
@@ -56,11 +54,7 @@ own:
        allowedAgentPresets: [worker, reader, cordis, my-reviewer]
    ```
 
-4. Reload the bundle from **Plugins** and start a new conversation.
-
-If you installed the published package, apply the same change through a
-profile-level patch that overrides the `preset-lead` row. An override replaces the
-complete config, so copy the full plugin list and change only that line.
+3. Reload the bundle from **Plugins** and start a new conversation.
 
 ## Installation
 
@@ -113,12 +107,6 @@ The lead calls `subagent` with `agent_preset`:
 
 Omit `agent_preset` and the child inherits the parent's preset.
 
-### Work as a team
-
-Teammates keep `send_message`, `list_agents`, and `wait_agent`, so the lead can
-reach a running child, wait for it, and receive its report. `worker` and `reader`
-do not mount a delegation tool; the default delegation depth also stops a
-`cordis` child from delegating further.
 
 ## Rollback
 
