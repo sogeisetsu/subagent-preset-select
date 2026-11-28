@@ -19,9 +19,10 @@ Requires **DSH 0.2.2-rc.5 Desktop** (DeepSeek Harness).
 
 ## Lead vs `standard`
 
-**`lead` is the `standard` preset with one change**: its `subagent` tool can assign
-a different preset to each child. Everything else — persona, instructions, tools,
-skills, and markets — is identical to `standard`.
+**`lead` changes one thing in the `standard` preset**: its `subagent` tool can
+assign a different preset to each child. Everything else — persona, instructions,
+tools, skills, and markets — is identical to `standard`. Think of it as an
+**enhanced `standard` that can pick a preset for every subagent**.
 
 | | `standard` (built-in) | `lead` (this bundle) |
 |---|---|---|
@@ -30,7 +31,7 @@ skills, and markets — is identical to `standard`.
 | everything else | the standard composition | identical to `standard` |
 | use it for | default sessions | sessions that delegate with a chosen preset |
 
-## Assignable presets
+## Assignable preset pool
 
 | Preset | Edits files | Runs commands | Use it for |
 |---|---|---|---|
@@ -38,10 +39,11 @@ skills, and markets — is identical to `standard`.
 | `reader` | no | no | read-only investigation and reporting |
 | `cordis` | yes | yes | a child that needs the Cordis inspection tools |
 
-The list comes from the `allowedAgentPresets` field in the `lead` declaration; a
-preset must appear there to be assignable.
+The pool comes from the `allowedAgentPresets` field in the `lead` declaration; a
+preset must appear there to be assignable. Add or remove entries to customize the
+pool.
 
-## Custom presets
+## Adding a custom preset
 
 A preset is an `@deepseek-ai/dsh-agent-preset` declaration. Its `config` requires
 `id` (lowercase letters, digits, and hyphens) and `plugins` (which may be empty);
@@ -70,17 +72,39 @@ To let Lead assign it, add its `id` to the allowlist on Lead's spawn row in
     allowedAgentPresets: [worker, reader, cordis, my-reviewer]
 ```
 
-Then reload the bundle from **Plugins** and start a new conversation.
+Then reload the bundle from **Plugins**.
 
-How to apply that edit depends on your install:
+To extend Lead's assignable pool, **ship a bundle that overrides the `lead`
+declaration** instead of editing files under the installation directory. Example:
 
-- **From a checkout (recommended):** clone this repository, edit
-  `lead/preset.patch.yml`, install the checkout from **Plugins → Add plugin** with
-  its directory path, and keep your fork as the source of truth.
-- **From the published package:** a profile-level patch can override the
-  `preset-lead` row instead. An override replaces the complete `config`, so copy
-  the whole plugin list and add your id; do not edit the copy under
-  `node_modules`, because an update replaces it.
+```text
+my-lead-extended/
+├── package.json
+└── cordis.patch.yml   # copy dsh-subagent-preset-select/lead/preset.patch.yml and change one line
+```
+
+`package.json`:
+
+```json
+{
+  "name": "@you/lead-extended",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
+}
+```
+
+Keep the full `preset-lead` declaration in `cordis.patch.yml` and change only the
+allowlist line:
+
+```yaml
+allowedAgentPresets: [worker, reader, cordis, my-reviewer]
+```
+
+Then install that bundle directory from **Plugins → Add plugin**. A declaration
+with the same id overrides this bundle's `preset-lead`, so it takes effect in the
+next new conversation.
 
 ## Installation
 
@@ -89,9 +113,7 @@ How to apply that edit depends on your install:
 1. Open **Plugins** in the sidebar and click **Add plugin**.
 2. Paste one of these and confirm:
    - npm: `dsh-subagent-preset-select@latest` — or pin a version, e.g.
-     `dsh-subagent-preset-select@1.3.0`. The unscoped name is globally unique on
-     npm, so no publisher prefix is needed; a scoped fork uses
-     `@your-name/dsh-subagent-preset-select`.
+     `dsh-subagent-preset-select@1.3.0`.
    - GitHub: `https://github.com/sogeisetsu/subagent-preset-select`.
    - A local checkout directory path.
 3. Wait until the bundle row appears and is enabled.
@@ -104,9 +126,9 @@ The UI install needs no profile name.
 dsh plugin --profile desktop add dsh-subagent-preset-select@latest
 ```
 
-`--profile` is required; Desktop boots the `desktop` profile
-(`~/.dsh/profiles/desktop`), a normal profile alongside `web`. The CLI only adds
-the package; enable or confirm the bundle row on **Plugins**.
+`--profile` is required; Desktop uses the `desktop` profile, and another profile
+such as `web` can be named instead. The CLI only adds the package; enable or
+confirm the bundle row on **Plugins**.
 
 ## Usage
 
@@ -135,14 +157,6 @@ The lead calls `subagent` with `agent_preset`:
 ```
 
 Omit `agent_preset` and the child inherits the parent's preset.
-
-## Rollback
-
-1. Set the new-conversation default back to **Standard** in
-   **Settings → Agent preset**.
-2. **Then** disable or remove the bundle in **Plugins**.
-
-The built-in `standard` declaration is never overwritten.
 
 ## Contributing
 
