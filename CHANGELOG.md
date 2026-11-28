@@ -29,6 +29,7 @@
 
 ### 文档
 
+- 新增 `docs/Agents-zh.md`：`AGENTS.md` 的中文镜像，随 `.gitignore` 只保留在本地（不入库），由 `bilingual-sync` skill 维护。
 - AGENTS 与 CONTRIBUTING 写明中英文同步规则：README 两侧都入库，AGENTS 中文侧是 gitignore 的本地镜像。
 - README（中英）顶部加 powered-by-dsh badge（官方样式，链接到 DSH 仓库）。
 - README（中英）顶部加 npm 版本 badge，链接到 npm 包页面。
