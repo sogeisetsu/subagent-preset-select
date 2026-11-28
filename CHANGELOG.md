@@ -13,6 +13,10 @@
 
 ## [未发布]
 
+（暂无）
+
+## [1.3.0] - 2026-11-28
+
 ### 新增
 
 - 项目级 skill `.agents/skills/bilingual-sync/SKILL.md`：同步两组中英文文档（`README.md` ↔ `README.zh.md`，`AGENTS.md` → `docs/Agents-zh.md`），含 drift 检查、翻译规则与自检清单。
@@ -102,6 +106,7 @@
 - 离线校验脚本 `scripts/validate-patch.cjs` 与宿主机取证脚本 `scripts/scan-sessions.cjs`。
 - 首次验收：新会话（根 preset = `lead`）中 `agent_preset` 生效；子会话分别以 `worker`、`reader`、`cordis` 启动，省略参数时继承父 preset；Team 四个任务工具可用；官方 `standard` 未被覆盖。
 
-[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.2.2...HEAD
+[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.2.2...v1.3.0
 [1.2.2]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.2.0...v1.2.1
