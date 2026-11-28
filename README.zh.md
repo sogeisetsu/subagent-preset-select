@@ -34,7 +34,7 @@
 
 用插件管理器安装（`install_bundle`，target 指向本仓库根目录），然后在 **设置 → 通用 → 智能体预设** 中把 **Lead** 选为新会话的默认预设。此后新会话从 `lead` preset 启动；已有会话保持它们启动时的 preset。profile 里记录的是 `link:` 依赖，所以移动或重命名本目录后需要重新安装一次。也可以从 GitHub Release 下载 `.tgz`，用 `dsh plugin --profile <profile> add <file>.tgz` 安装（或 Plugins > Add plugin）。
 
-也可以直接从 GitHub 以 Git 依赖安装：`dsh plugin --profile <profile> add github:sogeisetsu/subagent-preset-select#v1.2.1`（建议钉住 tag；完整的 `git+https://github.com/sogeisetsu/subagent-preset-select.git#v1.2.1` 也可以），或者把地址粘到 Plugins → Add plugin。Git 安装会拉取整个仓库；Release 里的 `.tgz` 才是精简的运行时包。
+也可以直接从 GitHub 以 Git 依赖安装：`dsh plugin --profile <profile> add github:sogeisetsu/subagent-preset-select#v1.2.2`（建议钉住 tag；完整的 `git+https://github.com/sogeisetsu/subagent-preset-select.git#v1.2.2` 也可以），或者把地址粘到 Plugins → Add plugin。两种方式装到的都是同一个精简包：`.tgz` 与 Git 安装都按 `package.json` 的 `files` 打包（17 个运行时文件）；Git 安装只是额外在本机克隆一次仓库。
 
 ## 回滚
 
