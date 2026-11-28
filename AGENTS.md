@@ -97,11 +97,15 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
   goes to `docs/verification.md`, the runbook to `docs/acceptance/`.
 - Keep the patch insert-only and keep `lead` a faithful copy of the shipped
   `standard` row; the only intentional config change is `allowedAgentPresets`.
-- `!!js` values are evaluated against the loading plugin's context, where
-  `baseUrl` is the declaring patch's base and `process.env` is not a reliable
-  source. Resolve shipped packages with `createRequire(baseUrl)` exactly like the
-  shipped presets, and keep a non-throwing fallback so a resolution failure
-  cannot break the preset (see the `skill-filesystem` row).
+- `!!js` values are evaluated against the loading plugin's context
+  (`with (ctx) { return eval(expr) }`), where `baseUrl` is the root Include's base
+  — the profile directory for rows a bundle patch inserts, not the declaring patch
+  file's directory — and `process.env` is not a reliable source. Locate an
+  installed DSH package through the Host `pluginPackages` service
+  (`ctx.get('pluginPackages').packageOf(name, baseUrl)`), which routes an
+  installation package to its installed directory by package name; keep a
+  non-throwing fallback that is itself a valid config value (see the
+  `skill-filesystem` row, which degrades to an empty skill-dir list).
 - Display metadata: `meta.title` / `meta.description` / `meta.detail` in
   `locale/<language>.json`; subpath rows read `<subpath>/locale/<language>.json`.
   Keep `meta.detail` naming the README of that language (`README.md`,

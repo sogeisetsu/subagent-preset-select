@@ -31,7 +31,10 @@ of the repository (see `.gitignore`): `scripts/scan-sessions.cjs` writes them to
   `process.env.DSH_INSTALL_DIR` broke preset activation — the Loader's `!!js`
   context does not expose that variable — so the shipped resolution is kept, with
   a non-throwing fallback that degrades to a missing (and therefore skipped)
-  skill root instead of failing the preset.
+  skill root instead of failing the preset. A later revision of the row resolves
+  the same directory through the Host `pluginPackages` service by package name,
+  with that resolution kept as a fallback, so the row no longer depends on which
+  patch file declares it; this run predates that change.
 
 ## Limits
 

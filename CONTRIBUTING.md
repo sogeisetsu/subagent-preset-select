@@ -69,9 +69,12 @@ checks. CI runs `npm run validate` on every push and pull request.
 - Rows are **subpath plugins** because the Plugins page derives each row's title
   and description from its module specifier; keep the matching
   `<preset>/locale/{en,zh}.json` pair when you add or rename a row.
-- `!!js` expressions are evaluated against the declaring patch's `baseUrl`, not
-  the process environment: resolve shipped packages with `createRequire(baseUrl)`
-  and keep a non-throwing fallback.
+- `!!js` expressions are evaluated against the loading plugin's context, not the
+  process environment. To locate an installed DSH package, ask the Host's
+  `pluginPackages` service (`ctx.get('pluginPackages').packageOf(name, baseUrl)`):
+  it routes an installation package to its installed directory by package name,
+  so moving a patch file cannot change the answer. Keep a non-throwing fallback
+  that is a valid config value.
 
 ### Localization
 
