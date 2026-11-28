@@ -109,6 +109,9 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
   harness (`"input" must be an object`); call provider methods without input.
 - Session logs (`session.v4.jsonl.zstd`) are appended as separate zstd frames;
   decompress frame by frame (the scan script does).
+- Line endings: `.gitattributes` normalizes every text file to LF (`* text=auto
+  eol=lf`); keep edits LF-only. If a file still shows CRLF in the working tree,
+  run `git checkout-index -a -f` to re-materialize it from the index.
 - The preset roster's 「模式说明 / 如何使用」 buttons are hard-coded for the four
   shipped preset ids in `@deepseek-ai/dsh-client-ui-agent-preset`; a custom preset
   cannot get them without patching that shipped package.
