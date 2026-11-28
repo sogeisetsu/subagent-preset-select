@@ -67,6 +67,11 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
   `docs/acceptance/` holds the runbook and the run's machine report.
 - `verification/raw/` is regenerated evidence and is git-ignored; it contains
   machine-specific paths and session ids, so it must not be committed.
+- Capability units are the layout rule: every preset or future tool row lives in
+  its own folder with its plugin, `locale/`, and patch file. Layout, the load
+  order, and how to add a preset / tool row / skill without touching other units
+  are in [`CONTRIBUTING.md`](CONTRIBUTING.md) → "Capability units and patch
+  files".
 
 ## Git workflow
 

@@ -27,6 +27,7 @@
 
 - 两份 README 的「仓库结构」改为三个 preset 各自的 unit 目录（每个目录含 subpath plugin、`locale/`、`preset.patch.yml`），安装段落不再写会随布局变化的固定文件数；`AGENTS.md` 与 `CONTRIBUTING.md` 的布局说明同步。
 - `AGENTS.md` 与 `CONTRIBUTING.md` 的 `!!js` 约定改写：`baseUrl` 是根 Include 的 base（bundle patch 插入的行取 profile 目录，不是声明该行的 patch 文件目录）；定位已安装的 DSH 包改用 `pluginPackages` 服务，并要求兜底值本身是合法配置值。`docs/verification.md` 的对应说明补一句「后续修订」的解析方式。
+- `CONTRIBUTING.md` 新增「Capability units and patch files」：unit 目录约定（plugin + locale + patch）、`dsh.bundle.patch` 的加载顺序、manifest 驱动的校验、preset 不复制也不互相 import，以及新增 preset / tool 行 / skill 时各要改哪些文件；`AGENTS.md` 加一行指向该节。
 - `AGENTS.md`、`lead/preset.patch.yml` 注释与两份 README 补充「白名单为什么只收挂载 `tool-subagent-control` 的 preset」：子智能体只能使用自己 preset 里声明的工具，缺这一行就没有 `send_message` / `list_agents` / `wait_agent`，在团队里既联系不上也无法回复；官方 `minimal` 正因此被排除。
 - 新增本日志的维护约定：每次提交更新 `## [未发布]`，发版时才改名为版本节。
 

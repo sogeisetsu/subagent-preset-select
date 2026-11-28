@@ -76,6 +76,53 @@ checks. CI runs `npm run validate` on every push and pull request.
   so moving a patch file cannot change the answer. Keep a non-throwing fallback
   that is a valid config value.
 
+### Capability units and patch files
+
+Every capability this bundle ships is one **unit folder**, not a row at the
+repository root:
+
+| Unit folder | Contains | Declared by |
+| --- | --- | --- |
+| `lead/`, `worker/`, `reader/` | `index.js` (the subpath plugin), `locale/{en,zh}.json`, `preset.patch.yml` | the preset row in that `preset.patch.yml` |
+| a future host/tool unit, e.g. `foo/` | its plugin module, `locale/` if the row has a Plugins entry, `cordis.patch.yml` for non-preset rows | that `cordis.patch.yml` |
+
+- `package.json` `dsh.bundle.patch` lists **all** patch files in load order, and
+  `files` + `exports` list the unit folders. The array order is the insert order
+  (and matches the presets' `order` values: `lead` 2, `worker` 10, `reader` 11).
+- `scripts/validate-patch.cjs` is **manifest-driven**: it reads that array, parses
+  every listed file, compiles every `!!js` expression, and asserts each
+  declaration appears in its own unit's file. A declaration in the wrong file
+  fails the check by name.
+- Presets are never duplicated or cross-imported: each row names its own subpath
+  plugin (`dsh-subagent-preset-select/<id>`) and each `index.js` re-exports
+  `@deepseek-ai/dsh-agent-preset`. Rows that must resemble a shipped preset are
+  copied deliberately and validated; they are never coupled to another unit by a
+  relative path.
+- `!!js` expressions must be **position-independent**: do not resolve anything
+  relative to the patch file. Ask `pluginPackages` by package name instead (see
+  above), and keep the fallback a valid config value.
+
+To add a **preset**, touch its own unit plus the manifest and the check:
+
+1. `mkdir <id>/` with `index.js` (`export { default } from '@deepseek-ai/dsh-agent-preset'`),
+   `locale/{en,zh}.json`, and `preset.patch.yml` inserting the `preset-<id>` row
+   named `<package>/<id>`.
+2. Add `"./<id>"` and `"./<id>/locale/*.json"` to `exports`, `"<id>"` to `files`,
+   and `"./<id>/preset.patch.yml"` to `dsh.bundle.patch` at its load position.
+3. Add the id to the expected declarations in `scripts/validate-patch.cjs`, and to
+   `allowedAgentPresets` only if it mounts `tool-subagent-control`.
+4. `npm run validate`.
+
+To add a **host/tool row**, create its unit folder with a `cordis.patch.yml`, list
+that file in `dsh.bundle.patch` (and the folder in `files`/`exports` when the row
+names a subpath), and teach `scripts/validate-patch.cjs` the new declaration. Other
+units are not edited.
+
+To add a **skill**, ship a `SKILL.md` directory inside the owning unit and point
+that unit's `skill-filesystem` row at it the same way the `lead` row finds the
+shipped `dsh-doc` skill: by package name through `pluginPackages`, never by a path
+relative to the patch file.
+
 ### Localization
 
 - The plugin name is English in every locale; localize descriptions in
