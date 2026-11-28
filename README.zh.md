@@ -146,4 +146,4 @@ lead 会调用 `subagent` 并带上 `agent_preset`：
 
 ## 许可证
 
-MIT——见 [LICENSE](LICENSE)。© 2026 sogeisetsu
+本项目采用 [MIT](LICENSE) 许可证。© 2026 sogeisetsu
