@@ -122,6 +122,10 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
   `README.zh.md`).
 - `README.md` and `README.zh.md` cross-link with the `<kbd>English</kbd>` /
   `<kbd>中文</kbd>` switch at the top; keep both in sync when behavior changes.
+- Bilingual pairs are synced with the project skill
+  `.agents/skills/bilingual-sync/SKILL.md`: `README.md` ↔ `README.zh.md` are both
+  committed, while `AGENTS.md` → `docs/Agents-zh.md` is a local-only mirror kept
+  out of git by `.gitignore`.
 - Packaging: `package.json` `files` stays runtime-only — the patch, the subpath
   plugins with their locales, `locale/*.json`, the icon, and the two READMEs that
   the plugin page's `meta.detail` names. `AGENTS.md`, `CHANGELOG.md`,

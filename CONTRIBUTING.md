@@ -129,6 +129,10 @@ relative to the patch file.
   `locale/*.json` and `<preset>/locale/*.json`.
 - `meta.detail` names the README of that language (`README.md`,
   `README.zh.md`); keep both READMEs in sync.
+- Keep the bilingual pairs consistent with the project skill
+  `.agents/skills/bilingual-sync/SKILL.md`: `README.md` ↔ `README.zh.md` (both
+  committed) and `AGENTS.md` → `docs/Agents-zh.md` (local reading mirror,
+  git-ignored — never commit it).
 - Preset roster cards show the declaration strings as-is — DSH does not localize
   user-authored preset metadata (upstream discussion
   [#3610](https://github.com/deepseek-ai/deepseek-harness/discussions/3610)), so
