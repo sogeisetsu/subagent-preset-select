@@ -38,6 +38,7 @@
 
 ### 文档
 
+- README（中英）开头进一步收紧为三句话：先讲「新增 Lead 预设」，再讲「Lead 作为根智能体时可给每个 subagent 指定不同 preset」，最后点出随附的 Worker 与 Reader；技术定位句放在其后。
 - Release-note 模板与规则补充：安装说明必须写详细，先写 DeepSeek Harness UI 的装法（Plugins → Add plugin → 粘贴 npm 包名 → 在 Settings 里选 Lead），再列 CLI / Release `.tgz` / Git / 本地仓库方式；`CONTRIBUTING.md` 与 `AGENTS.md` 同步该要求。
 - README（中英）开头改成先讲「能给每个子智能体指定不同 preset」的收益，把「configuration-only bundle for DSH … Desktop」这类技术定位句挪到第二段。
 - CONTRIBUTING / AGENTS 记录 Trusted Publishing 的正确配置方式与三个坑：必须用 npm 网页 UI + 2FA 配置（`npm trust` 对 bypass-2FA token 返回 403）、`setup-node` 不能带 `registry-url`（会注入 `github.token` 盖掉 OIDC）、workflow 固定 npm `11.21.3`（npm 12 不触发 OIDC）。
