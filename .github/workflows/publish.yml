@@ -10,9 +10,6 @@ on:
         required: true
         type: string
 
-permissions:
-  contents: read
-
 concurrency:
   group: npm-publish
   cancel-in-progress: false
@@ -20,6 +17,11 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    # npm Trusted Publishing exchanges a GitHub OIDC token for a short-lived
+    # registry credential; no long-lived NPM_TOKEN secret is used.
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - name: Check out the release tag
         uses: actions/checkout@v4
@@ -32,6 +34,10 @@ jobs:
           node-version: 22
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
+
+      # Trusted Publishing requires npm >= 11.5.1; the runner's bundled npm is older.
+      - name: Install a trusted-publishing capable npm
+        run: npm install --global npm@latest
 
       # Older tags still carry `private: true`; the published package must be
       # public and must not depend on the checked-in state of package.json.
@@ -56,5 +62,3 @@ jobs:
             exit 0
           fi
           npm publish --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

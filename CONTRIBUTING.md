@@ -170,11 +170,13 @@ relative to the patch file.
 - **Bootstrap** (package not on npm yet): create a granular npm token with *Read and
   write* for all packages, add it as the `NPM_TOKEN` Actions secret, and run the
   workflow once. Treat the token as a long-lived credential.
-- **Steady state**: configure npm Trusted Publishing (`npm trust github
-  dsh-subagent-preset-select --file publish.yml --repo <owner>/<repo> --allow-publish`,
-  or the package's Settings → Trusted Publishers on npmjs.com), then switch the
-  workflow to OIDC (`permissions: id-token: write`, no `NODE_AUTH_TOKEN`) and remove
-  the `NPM_TOKEN` secret.
+- **Steady state (current)**: Trusted Publishing is configured for this package and
+  the workflow publishes with GitHub OIDC (`permissions: id-token: write`, npm >= 11.5.1
+  installed in the job). No `NPM_TOKEN` secret is used; keep it deleted so CI never
+  falls back to a long-lived credential.
+- Reconfigure or inspect it with `npm trust github dsh-subagent-preset-select --file
+  publish.yml --repo sogeisetsu/subagent-preset-select --allow-publish` (or the
+  package's Settings → Trusted Publishers on npmjs.com).
 
 ## License
 

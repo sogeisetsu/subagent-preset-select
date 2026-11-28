@@ -28,8 +28,9 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
   (patch, subpath plugins, locale, icon, and the READMEs `meta.detail` names).
 - Publishing runs on GitHub Actions: `.github/workflows/publish.yml` publishes a
   release tag to npm (`gh workflow run publish.yml -f tag=v<version>` for a manual
-  run). `NPM_TOKEN` is bootstrap-only; steady state uses npm Trusted Publishing
-  (OIDC). Keep the package publishable: no `private`, `publishConfig.access` public.
+  run). Publishing uses npm Trusted Publishing (OIDC): the job needs `id-token: write`
+  and no token secret; do not re-add `NPM_TOKEN`. Keep the package publishable: no
+  `private`, `publishConfig.access` public.
 - Install and reload are Plugin Manager operations, not shell steps:
   `install_bundle` with **this repository root** as the target, and after editing
   the patch, manifest, locale files, or subpath modules toggle `set_bundle`
