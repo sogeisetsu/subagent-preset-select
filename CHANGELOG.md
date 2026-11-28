@@ -29,6 +29,7 @@
 
 ### 文档
 
+- 新增 `docs/releases/TEMPLATE.md`，并定义 release-note 范围：只写安装包用户可感知的改动，必须附实际 tarball 的深度 1–2 文件树（每条带用途注释）；仓库内部文档、CI、scripts 等变更不进 release notes，留在 `## [未发布]` 等下一个用户可见版本。`AGENTS.md` 与 `CONTRIBUTING.md` 同步该规则。
 - CONTRIBUTING 的 unit 约定补充「preset 单元不需要 README」的依据：subpath plugin 不读 `package.json`，行元数据来自 `<unit>/locale/*.json`，详情页由包级 `meta.detail`（或包 README）提供。
 - README（中英）按「你得到什么 / 要求 / 安装 / 使用 / 回滚 / 仓库结构 / 开发 / 许可证」重构：新增 Usage（把新会话切到 Lead、用 `agent_preset` 派活的示例、团队协作、如何选 preset）与 License 章节；安装方式与限制重写。
 - 新增 `docs/Agents-zh.md`：`AGENTS.md` 的中文镜像，随 `.gitignore` 只保留在本地（不入库），由 `bilingual-sync` skill 维护。

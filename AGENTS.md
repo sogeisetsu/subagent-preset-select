@@ -116,6 +116,12 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
   installation package to its installed directory by package name; keep a
   non-throwing fallback that is itself a valid config value (see the
   `skill-filesystem` row, which degrades to an empty skill-dir list).
+- Release notes (`docs/releases/<version>.md`) are scoped to the installed package
+  and start from `docs/releases/TEMPLATE.md`: include shipped behavior, locale
+  text, `files`/packaging, `engines`, and install steps; exclude repo-internal
+  docs, `scripts/`, CI, and git layout. Every release note carries a commented
+  depth-1–2 tree of the actual tarball. A change with no shipped effect stays in
+  `## [未发布]` until a version with user-visible changes ships.
 - Display metadata: `meta.title` / `meta.description` / `meta.detail` in
   `locale/<language>.json`; subpath rows read `<subpath>/locale/<language>.json`.
   Keep `meta.detail` naming the README of that language (`README.md`,

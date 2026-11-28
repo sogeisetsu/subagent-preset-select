@@ -1,0 +1,115 @@
+# Release notes template
+
+Copy this file to `docs/releases/<version>.md` and fill it in; the GitHub release
+body uses the same text. `CHANGELOG.md` keeps the complete record — release notes
+carry only what a user of the installed bundle can notice (see
+[`CONTRIBUTING.md`](../CONTRIBUTING.md) → Release-note scope).
+
+Every release note **must** include the bundled-files tree below: generate it from
+the built archive (`tar -tzf dsh-subagent-preset-select-<version>.tgz` or
+`npm pack --dry-run --json`), keep depth 1–2 (compress directories with `{a,b}`),
+and comment every entry with its purpose.
+
+## 中文
+
+### 这个版本在做什么
+
+- <用户可感知的改动 1，例如：`worker` / `reader` 现在也可以使用项目与用户技能>
+- <改动 2>
+
+### 安装包内容
+
+```text
+dsh-subagent-preset-select-<version>.tgz
+├── package.json                # manifest：bundle 补丁列表、files、exports、peer/engines
+├── README.md / README.zh.md    # 双语说明；同时是插件详情页
+├── LICENSE                     # MIT
+├── icon.svg                    # 插件图标（透明背景，36×36）
+├── locale/{en,zh}.json         # bundle 卡片文案 + 按 UI 语言的 meta.detail
+├── lead/                       # lead 单元：根智能体 preset，暴露 agent_preset
+│   ├── index.js                # subpath plugin `dsh-subagent-preset-select/lead`
+│   ├── preset.patch.yml        # 声明：standard 工具列表 + allowedAgentPresets
+│   └── locale/{en,zh}.json     # 该行在 Plugins 页的标题/简介
+├── worker/                     # worker 单元：可写队友 preset
+│   └── index.js, preset.patch.yml, locale/{en,zh}.json
+└── reader/                     # reader 单元：只读队友 preset
+    └── index.js, preset.patch.yml, locale/{en,zh}.json
+```
+
+### 升级注意
+
+- <用户需要做什么；不需要就写：直接升级即可，无需额外操作。>
+
+### 安装
+
+- 与上一版相同：Release `.tgz` / Git 地址 / npm / 本地仓库，四种方式装到同一个精简包。
+
+### 要求
+
+- DSH `0.2.2-rc.5` Desktop（`engines.dsh`: `>=0.2.2-rc.5 <0.3.0`）。
+
+### 回滚
+
+- **Settings → Agent preset** 把新会话默认切回 `Standard`；或在 Plugins 页禁用/卸载。
+
+### 校验和
+
+- 附 `SHA256SUMS.txt`，用 `sha256sum -c SHA256SUMS.txt` 或 Windows `Get-FileHash` 核对。
+
+## English
+
+### What this release changes
+
+- <user-visible change 1, e.g. `worker` / `reader` can now use project and user skills>
+- <change 2>
+
+### Bundled files
+
+```text
+dsh-subagent-preset-select-<version>.tgz
+├── package.json                # manifest: bundle patch list, files, exports, peer/engines
+├── README.md / README.zh.md    # bilingual user docs; also the plugin detail page
+├── LICENSE                     # MIT
+├── icon.svg                    # bundle icon (transparent, 36×36)
+├── locale/{en,zh}.json         # bundle card text + meta.detail per UI language
+├── lead/                       # the lead unit: root-agent preset exposing agent_preset
+│   ├── index.js                # subpath plugin `dsh-subagent-preset-select/lead`
+│   ├── preset.patch.yml        # declaration: standard tool list + allowedAgentPresets
+│   └── locale/{en,zh}.json     # row title/description on the Plugins page
+├── worker/                     # the worker unit: writable teammate preset
+│   └── index.js, preset.patch.yml, locale/{en,zh}.json
+└── reader/                     # the reader unit: read-only teammate preset
+    └── index.js, preset.patch.yml, locale/{en,zh}.json
+```
+
+### Upgrade notes
+
+- <what users must do; otherwise: upgrade in place, no extra steps.>
+
+### Install
+
+- Same as the previous release: release `.tgz` / Git address / npm / local checkout —
+  every path installs the same lean package.
+
+### Requirements
+
+- DSH `0.2.2-rc.5` Desktop (`engines.dsh`: `>=0.2.2-rc.5 <0.3.0`).
+
+### Rollback
+
+- Switch the new-session default back to `Standard` in **Settings → Agent preset**, or
+  disable/uninstall the bundle in Plugins.
+
+### Verification
+
+- `SHA256SUMS.txt` is attached; verify with `sha256sum -c SHA256SUMS.txt` (or `Get-FileHash`).
+
+## Assets
+
+| Asset | Purpose |
+| --- | --- |
+| `dsh-subagent-preset-select-<version>.tgz` | installable runtime package |
+| `dsh-subagent-preset-select-<version>.zip` | the same files, for browsing |
+| `SHA256SUMS.txt` | checksums for both archives |
+
+**Full Changelog**: <https://github.com/sogeisetsu/subagent-preset-select/compare/v<previous>...v<version>>
