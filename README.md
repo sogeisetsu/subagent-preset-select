@@ -19,12 +19,16 @@ Requires **DSH 0.2.2-rc.5 Desktop** (DeepSeek Harness).
 
 ## Lead vs `standard`
 
+**`lead` is the `standard` preset with one change**: its `subagent` tool can assign
+a different preset to each child. Everything else — persona, instructions, tools,
+skills, and markets — is identical to `standard`.
+
 | | `standard` (built-in) | `lead` (this bundle) |
 |---|---|---|
-| `subagent` tool | the child inherits the parent's preset | accepts `agent_preset` and starts the child on that preset |
+| child preset | inherits the parent's preset | chosen per child via `agent_preset` |
 | `agent_preset` values | — | `worker`, `reader`, `cordis` (configurable) |
-| toolset | the standard composition | identical to `standard` |
-| use it for | default sessions | sessions that delegate work with a chosen preset |
+| everything else | the standard composition | identical to `standard` |
+| use it for | default sessions | sessions that delegate with a chosen preset |
 
 ## Assignable presets
 
@@ -34,52 +38,75 @@ Requires **DSH 0.2.2-rc.5 Desktop** (DeepSeek Harness).
 | `reader` | no | no | read-only investigation and reporting |
 | `cordis` | yes | yes | a child that needs the Cordis inspection tools |
 
-A preset must be listed in Lead's `allowedAgentPresets` to be assignable.
+The list comes from the `allowedAgentPresets` field in the `lead` declaration; a
+preset must appear there to be assignable.
 
 ## Custom presets
 
-A preset is an `@deepseek-ai/dsh-agent-preset` declaration whose `config` has the
-required `id` (lowercase letters, digits, and hyphens) and `plugins` fields;
-`name`, `description`, and `order` are optional. To let Lead assign your preset:
+A preset is an `@deepseek-ai/dsh-agent-preset` declaration. Its `config` requires
+`id` (lowercase letters, digits, and hyphens) and `plugins` (which may be empty);
+`name`, `description`, and `order` are optional. A minimal declaration:
 
-1. Make sure the preset is declared with those fields and note its `config.id`.
-2. Add that id to the spawn row in `lead/preset.patch.yml`:
+```yaml
+- insert:
+    - id: preset-my-reviewer
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: my-reviewer
+        name: My reviewer
+        plugins: []
+```
 
-   ```yaml
-   - id: tool-subagent
-     config:
-       provider: spawn
-       toolName: subagent
-       modelSelection: true
-       modelDiscovery: true
-       allowedAgentPresets: [worker, reader, cordis, my-reviewer]
-   ```
+To let Lead assign it, add its `id` to the allowlist on Lead's spawn row in
+`lead/preset.patch.yml`:
 
-3. Reload the bundle from **Plugins** and start a new conversation.
+```yaml
+- id: tool-subagent
+  config:
+    provider: spawn
+    toolName: subagent
+    modelSelection: true
+    modelDiscovery: true
+    allowedAgentPresets: [worker, reader, cordis, my-reviewer]
+```
+
+Then reload the bundle from **Plugins** and start a new conversation.
+
+How to apply that edit depends on your install:
+
+- **From a checkout (recommended):** clone this repository, edit
+  `lead/preset.patch.yml`, install the checkout from **Plugins → Add plugin** with
+  its directory path, and keep your fork as the source of truth.
+- **From the published package:** a profile-level patch can override the
+  `preset-lead` row instead. An override replaces the complete `config`, so copy
+  the whole plugin list and add your id; do not edit the copy under
+  `node_modules`, because an update replaces it.
 
 ## Installation
 
 ### DeepSeek Harness UI (recommended)
 
 1. Open **Plugins** in the sidebar and click **Add plugin**.
-2. Paste the npm package name `dsh-subagent-preset-select` or the GitHub address
-   `https://github.com/sogeisetsu/subagent-preset-select`, then confirm.
+2. Paste one of these and confirm:
+   - npm: `dsh-subagent-preset-select@latest` — or pin a version, e.g.
+     `dsh-subagent-preset-select@1.3.0`. The unscoped name is globally unique on
+     npm, so no publisher prefix is needed; a scoped fork uses
+     `@your-name/dsh-subagent-preset-select`.
+   - GitHub: `https://github.com/sogeisetsu/subagent-preset-select`.
+   - A local checkout directory path.
 3. Wait until the bundle row appears and is enabled.
 
-The UI install needs no profile name. A local checkout installs the same way with
-its directory path.
+The UI install needs no profile name.
 
 ### Command line
 
 ```sh
-dsh plugin --profile desktop add dsh-subagent-preset-select
+dsh plugin --profile desktop add dsh-subagent-preset-select@latest
 ```
 
-`--profile` is required; Desktop boots the `desktop` profile (`~/.dsh/profiles/desktop`),
-a normal profile alongside `web`. Add `@1.3.0` to pin a
-version — `1.3.0` is only an example; use the version shown on npm or the Releases
-page. The CLI only adds the package; enable or confirm the bundle row on
-**Plugins**.
+`--profile` is required; Desktop boots the `desktop` profile
+(`~/.dsh/profiles/desktop`), a normal profile alongside `web`. The CLI only adds
+the package; enable or confirm the bundle row on **Plugins**.
 
 ## Usage
 
@@ -108,7 +135,6 @@ The lead calls `subagent` with `agent_preset`:
 ```
 
 Omit `agent_preset` and the child inherits the parent's preset.
-
 
 ## Rollback
 
