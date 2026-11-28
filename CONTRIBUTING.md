@@ -86,6 +86,10 @@ repository root:
 | `lead/`, `worker/`, `reader/` | `index.js` (the subpath plugin), `locale/{en,zh}.json`, `preset.patch.yml` | the preset row in that `preset.patch.yml` |
 | a future host/tool unit, e.g. `foo/` | its plugin module, `locale/` if the row has a Plugins entry, `cordis.patch.yml` for non-preset rows | that `cordis.patch.yml` |
 
+- A unit needs **no README**: a subpath plugin is not a package and never reads a
+  `package.json`, so its Plugins-row metadata comes from `<unit>/locale/*.json`
+  and the detail page from the bundle's `locale/*.json` `meta.detail` (or the
+  package README fallback). Do not add per-unit README files.
 - `package.json` `dsh.bundle.patch` lists **all** patch files in load order, and
   `files` + `exports` list the unit folders. The array order is the insert order
   (and matches the presets' `order` values: `lead` 2, `worker` 10, `reader` 11).
