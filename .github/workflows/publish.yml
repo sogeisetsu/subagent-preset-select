@@ -1,0 +1,60 @@
+name: publish
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish, for example v1.2.2
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
+
+      - name: Set up Node and the npm registry
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      # Older tags still carry `private: true`; the published package must be
+      # public and must not depend on the checked-in state of package.json.
+      - name: Normalize package metadata for publishing
+        run: |
+          node -e "const fs = require('node:fs'); const p = JSON.parse(fs.readFileSync('package.json', 'utf8')); delete p.private; p.publishConfig = { ...(p.publishConfig || {}), access: 'public' }; fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '\n')"
+
+      # The DSH peer package is not on npm at the required version; peers are
+      # provided by the running DSH installation, so omit them here.
+      - name: Install the validator dependency
+        run: npm install --omit=peer --no-audit --no-fund
+
+      - name: Validate the patch files
+        run: npm run validate
+
+      - name: Publish to npm
+        run: |
+          NAME=$(node -p "require('./package.json').name")
+          VERSION=$(node -p "require('./package.json').version")
+          if npm view "$NAME@$VERSION" version > /dev/null 2>&1; then
+            echo "already published: $NAME@$VERSION — nothing to do"
+            exit 0
+          fi
+          npm publish --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

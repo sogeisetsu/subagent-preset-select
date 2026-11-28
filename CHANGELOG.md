@@ -15,6 +15,7 @@
 
 ### 新增
 
+- 新增 GitHub Actions 发布工作流 `.github/workflows/publish.yml`：Release 发布后（或在 Actions 里手动指定 tag）自动校验并发布到 npm；bootstrap 阶段用 `NPM_TOKEN` secret，之后切换为 npm Trusted Publishing（OIDC，不再需要长期 token）。
 - 发布到 npm：包不再标记 `private`，声明 `publishConfig.access: public`，并新增 `prepublishOnly` 校验；发布流程见 `.github/workflows/publish.yml`。
 - `worker` / `reader` 队友预设挂载 `skill-filesystem` + `tool-skill`，可使用项目（`<project>/.dsh/skills`、`<project>/.agents/skills`）与用户（`~/.dsh/skills`、`~/.agents/skills`）技能目录里的技能；随 DSH 分发的 `dsh-doc` 目录仍只挂在 `lead`。
 
