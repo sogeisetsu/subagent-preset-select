@@ -50,7 +50,11 @@
   },
   "dsh": {
     "bundle": {
-      "patch": "./cordis.patch.yml"
+      "patch": [
+        "./cordis.patch.yml",
+        "./worker/preset.patch.yml",
+        "./reader/preset.patch.yml"
+      ]
     }
   }
 }

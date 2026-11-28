@@ -1,0 +1,62 @@
+# The reader teammate preset: one `@deepseek-ai/dsh-agent-preset`-shaped declaration
+# for the `dsh-subagent-preset-select/reader` subpath plugin beside this file.
+#
+# Keeping the declaration here puts the persona, the tool list, the subpath module,
+# and the row's locale metadata in one folder. `package.json` lists this file after
+# `cordis.patch.yml` in `dsh.bundle.patch`.
+- insert:
+    # ── reader: read-only investigator, no delegation of its own ───────────────
+    - id: preset-reader
+      name: 'dsh-subagent-preset-select/reader'
+      config:
+        id: reader
+        name: Reader
+        description: A read-only investigator for delegated code reading and research（只读调查者：用于被指派的代码阅读与调研）
+        order: 11
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: |-
+                You are a reader subagent powered by the {{model}} model. The lead agent delegated one read-only investigation to you. Read files and search the workspace, but never create, modify, delete, or move files and never run a command that writes. Finish with a concise, evidence-based report that cites the file paths and exact outputs you relied on, and state what you could not verify.
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              write: false
+              edit: false
+              applyPatch: false
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+          - id: tool-subagent-control
+            name: '@deepseek-ai/dsh-tool-subagent-control'
+            config:
+              interrupt: false
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024

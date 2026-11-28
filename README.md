@@ -69,8 +69,8 @@ restored.
 
 | Path | Purpose |
 |---|---|
-| `cordis.patch.yml` | the bundle patch: the three preset declarations |
-| `lead/`, `worker/`, `reader/` | one subpath plugin per preset (`dsh-subagent-preset-select/lead`, …), each with its own `locale/` so the Plugins page shows a distinct row title and description |
+| `cordis.patch.yml` | the bundle's main patch: the `lead` declaration |
+| `lead/`, `worker/`, `reader/` | one subpath plugin per preset (`dsh-subagent-preset-select/lead`, …) with its own `locale/`; `worker/` and `reader/` also hold their `preset.patch.yml` |
 | `locale/{en,zh}.json` | the bundle card text and `meta.detail` per UI language |
 | `scripts/validate-patch.cjs` | offline structural check of the patch |
 | `scripts/scan-sessions.cjs` | host-side acceptance evidence decoded from DSH session logs |
