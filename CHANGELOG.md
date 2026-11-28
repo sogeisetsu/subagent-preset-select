@@ -20,11 +20,15 @@
 ### 变更
 
 - 插件简介改写：明确「`Lead` 作为根智能体运行时，它的 `subagent` 工具通过 `agent_preset` 为派生的每个子智能体指定不同的 Agent preset；`Worker` 与 `Reader` 是同时附带的两个队友预设」。`locale/en.json`、`locale/zh.json`、`package.json` 描述与两份 README 同步。
-- preset 声明按 DSH 官方布局拆分：`worker/preset.patch.yml`、`reader/preset.patch.yml` 与人设、subpath plugin、locale 放在同一目录；根 `cordis.patch.yml` 只保留 `lead`。`package.json` 的 `dsh.bundle.patch` 改为按顺序列出三个文件，`scripts/validate-patch.cjs` 改为从 manifest 读取并逐一校验、且检查每个声明出现在预期文件。`lead` 的 patch 暂留根目录：它的 `skill-filesystem` `!!js` 依赖 `baseUrl` 解析随 DSH 分发的技能目录，移动位置需要单独验证。
+- preset 声明按 DSH 官方布局拆分：`lead/preset.patch.yml`、`worker/preset.patch.yml`、`reader/preset.patch.yml` 与各自的人设、subpath plugin、locale 放在同一目录；根 `cordis.patch.yml` 删除，bundle 不再有跨 preset 的主补丁。`package.json` 的 `dsh.bundle.patch` 按顺序列出三个文件（`lead` → `worker` → `reader`），`files` 去掉 `cordis.patch.yml`；`scripts/validate-patch.cjs` 从 manifest 读取、逐一校验，并检查每个声明出现在它自己的 unit 目录。
+- 内部：`lead` 的 `skill-filesystem` `customSkillDirs` 改为先通过 Host 的 `pluginPackages` 服务按包名解析随 DSH 分发的 `skills/` 目录（`ctx.get('pluginPackages').packageOf('@deepseek-ai/dsh-agent-preset', baseUrl)?.dir`），`createRequire(baseUrl)` 保留为次选；两者都失败时回退为空列表，不再回退到 `cwd` 相对目录 `skills`。解析结果由包名决定，与声明该行的 patch 文件位置无关，且查找失败不会让 preset 加载失败。
 
 ### 文档
 
-- `AGENTS.md`、`cordis.patch.yml` 注释与两份 README 补充「白名单为什么只收挂载 `tool-subagent-control` 的 preset」：子智能体只能使用自己 preset 里声明的工具，缺这一行就没有 `send_message` / `list_agents` / `wait_agent`，在团队里既联系不上也无法回复；官方 `minimal` 正因此被排除。
+- 两份 README 的「仓库结构」改为三个 preset 各自的 unit 目录（每个目录含 subpath plugin、`locale/`、`preset.patch.yml`），安装段落不再写会随布局变化的固定文件数；`AGENTS.md` 与 `CONTRIBUTING.md` 的布局说明同步。
+- `AGENTS.md` 与 `CONTRIBUTING.md` 的 `!!js` 约定改写：`baseUrl` 是根 Include 的 base（bundle patch 插入的行取 profile 目录，不是声明该行的 patch 文件目录）；定位已安装的 DSH 包改用 `pluginPackages` 服务，并要求兜底值本身是合法配置值。`docs/verification.md` 的对应说明补一句「后续修订」的解析方式。
+- `CONTRIBUTING.md` 新增「Capability units and patch files」：unit 目录约定（plugin + locale + patch）、`dsh.bundle.patch` 的加载顺序、manifest 驱动的校验、preset 不复制也不互相 import，以及新增 preset / tool 行 / skill 时各要改哪些文件；`AGENTS.md` 加一行指向该节。
+- `AGENTS.md`、`lead/preset.patch.yml` 注释与两份 README 补充「白名单为什么只收挂载 `tool-subagent-control` 的 preset」：子智能体只能使用自己 preset 里声明的工具，缺这一行就没有 `send_message` / `list_agents` / `wait_agent`，在团队里既联系不上也无法回复；官方 `minimal` 正因此被排除。
 - 新增本日志的维护约定：每次提交更新 `## [未发布]`，发版时才改名为版本节。
 
 ## [1.2.2] - 2026-11-28

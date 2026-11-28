@@ -35,8 +35,8 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
 
 - The patch files listed in `package.json` `dsh.bundle.patch` insert exactly three
   `@deepseek-ai/dsh-agent-preset`-shaped declarations and patch nothing else:
-  `cordis.patch.yml` declares `lead`; `worker/preset.patch.yml` and
-  `reader/preset.patch.yml` declare the teammates beside their subpath plugins.
+  `lead/preset.patch.yml`, `worker/preset.patch.yml`, and
+  `reader/preset.patch.yml` each declare one preset beside its subpath plugin.
   - `lead` — a copy of the shipped `standard` plugin list (23 rows); its only
     intended change is `allowedAgentPresets: [worker, reader, cordis]` on the
     spawn `tool-subagent` row, which becomes the model-visible `agent_preset`
@@ -67,6 +67,11 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
   `docs/acceptance/` holds the runbook and the run's machine report.
 - `verification/raw/` is regenerated evidence and is git-ignored; it contains
   machine-specific paths and session ids, so it must not be committed.
+- Capability units are the layout rule: every preset or future tool row lives in
+  its own folder with its plugin, `locale/`, and patch file. Layout, the load
+  order, and how to add a preset / tool row / skill without touching other units
+  are in [`CONTRIBUTING.md`](CONTRIBUTING.md) → "Capability units and patch
+  files".
 
 ## Git workflow
 
@@ -97,11 +102,15 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
   goes to `docs/verification.md`, the runbook to `docs/acceptance/`.
 - Keep the patch insert-only and keep `lead` a faithful copy of the shipped
   `standard` row; the only intentional config change is `allowedAgentPresets`.
-- `!!js` values are evaluated against the loading plugin's context, where
-  `baseUrl` is the declaring patch's base and `process.env` is not a reliable
-  source. Resolve shipped packages with `createRequire(baseUrl)` exactly like the
-  shipped presets, and keep a non-throwing fallback so a resolution failure
-  cannot break the preset (see the `skill-filesystem` row).
+- `!!js` values are evaluated against the loading plugin's context
+  (`with (ctx) { return eval(expr) }`), where `baseUrl` is the root Include's base
+  — the profile directory for rows a bundle patch inserts, not the declaring patch
+  file's directory — and `process.env` is not a reliable source. Locate an
+  installed DSH package through the Host `pluginPackages` service
+  (`ctx.get('pluginPackages').packageOf(name, baseUrl)`), which routes an
+  installation package to its installed directory by package name; keep a
+  non-throwing fallback that is itself a valid config value (see the
+  `skill-filesystem` row, which degrades to an empty skill-dir list).
 - Display metadata: `meta.title` / `meta.description` / `meta.detail` in
   `locale/<language>.json`; subpath rows read `<subpath>/locale/<language>.json`.
   Keep `meta.detail` naming the README of that language (`README.md`,

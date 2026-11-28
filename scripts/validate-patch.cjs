@@ -3,10 +3,12 @@
  * Offline structural check for the bundle's patch files.
  *
  * The bundle manifest (`package.json` `dsh.bundle.patch`) lists one or more patch
- * files; `cordis.patch.yml` declares the `lead` preset and each teammate declares
- * its own preset in its folder (`worker/preset.patch.yml`, `reader/preset.patch.yml`).
+ * files; every preset declares itself in its own unit folder
+ * (`lead/preset.patch.yml`, `worker/preset.patch.yml`, `reader/preset.patch.yml`)
+ * beside its subpath plugin and locale metadata.
  * This script reads the manifest, parses every listed file, compiles every `!!js`
- * expression, and asserts the declarations the bundle claims.
+ * expression, and asserts the declarations the bundle claims, including which
+ * patch file each declaration must live in.
  *
  * The Loader gives the files their own `!!js` scalar tag, which a plain YAML
  * parser does not know. Every expression in this bundle is single-line, so the
@@ -103,7 +105,7 @@ const expected = ['lead', 'worker', 'reader'].map((preset) => ({
   row: `preset-${preset}`,
   module: `${manifest.name}/${preset}`,
   preset,
-  file: preset === 'lead' ? './cordis.patch.yml' : `./${preset}/preset.patch.yml`,
+  file: `./${preset}/preset.patch.yml`,
 }))
 if (JSON.stringify(rows.map((row) => row.id)) !== JSON.stringify(expected.map((item) => item.row))) {
   fail(`insert ids across patch files are ${JSON.stringify(rows.map((row) => row.id))}`)

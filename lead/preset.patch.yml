@@ -1,12 +1,10 @@
-# The lead agent preset: one `@deepseek-ai/dsh-agent-preset`-shaped declaration.
-# Its plugin list is the shipped `standard` composition with one intended change:
-# `allowedAgentPresets` on the spawn `tool-subagent` row.
+# The lead agent preset: one `@deepseek-ai/dsh-agent-preset`-shaped declaration for
+# the `dsh-subagent-preset-select/lead` subpath plugin beside this file.
 #
-# The worker and reader declarations live in their own patch files
-# (`worker/preset.patch.yml`, `reader/preset.patch.yml`), listed after this file in
-# `package.json` `dsh.bundle.patch`. Each declaration sits beside its subpath
-# plugin and the locale directory that names its Plugins-page row.
-
+# Keeping the declaration here puts the plugin list, the subpath module, and the
+# row's locale metadata in one folder. `package.json` lists this file first in
+# `dsh.bundle.patch`, ahead of `worker/preset.patch.yml` and
+# `reader/preset.patch.yml`, which preserves the preset order 2 / 10 / 11.
 - insert:
     # ── lead: the shipped standard composition + a preset-selectable spawn tool ──
     - id: preset-lead
@@ -49,12 +47,15 @@
           - id: skill-filesystem
             name: '@deepseek-ai/dsh-skill-filesystem'
             config:
-              # Same resolution as the shipped standard row: the Loader evaluates
-              # this against the declaring patch's baseUrl, from which the shipped
-              # package resolves. Wrapped so a future resolution failure degrades to
-              # a harmless relative root instead of breaking the whole preset.
-              customSkillDirs:
-                - !!js "(() => { const p = process.getBuiltinModule('node:path'); const m = process.getBuiltinModule('node:module'); try { return p.join(p.dirname(m.createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills') } catch (e) { return 'skills' } })()"
+              # Adds the shipped `skills/` directory (the dsh-doc skill) beside the
+              # default project/user roots. The lookup goes through the Host's
+              # `pluginPackages` service, which resolves an installation package to
+              # its installed directory by package name, so the result does not
+              # depend on which patch file declares this row. The `createRequire`
+              # branch is the shipped standard row's resolution and stays as a
+              # fallback; both are guarded so a failed lookup degrades to no custom
+              # root (an empty list is valid, a relative path would not be).
+              customSkillDirs: !!js "(() => { try { const p = process.getBuiltinModule('node:path'); try { const dir = ctx.get('pluginPackages')?.packageOf('@deepseek-ai/dsh-agent-preset', baseUrl)?.dir; if (dir !== undefined) return [p.join(dir, 'skills')] } catch {} try { const m = process.getBuiltinModule('node:module'); return [p.join(p.dirname(m.createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')] } catch {} } catch {} return [] })()"
           - id: tool-skill
             name: '@deepseek-ai/dsh-tool-skill'
           - id: command-goal
