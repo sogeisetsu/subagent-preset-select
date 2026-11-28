@@ -27,6 +27,7 @@
 
 ### 变更
 
+- 内部：修复 npm 发布工作流——`actions/setup-node` 默认把 `github.token` 注入 `NODE_AUTH_TOKEN`，导致 npm 用 GitHub token 而不是 OIDC，发布返回 404；去掉 `registry-url` 后 npm 使用默认 registry 并走 Trusted Publishing。
 - `lead` 的 preset 卡片简介改为「相当于标准模式，另外可以给派生的每个子智能体指定不同的预设」；Plugins 页该行的简介同步。
 - 再画插件图标：透明背景、36×36 画布；父节点 → 两个形状与颜色都不同的子节点（品牌蓝实心圆角方 + 琥珀色菱形），体现「同一个父智能体可以给不同子智能体指定不同 preset」。
 - 插件简介改写：明确「`Lead` 作为根智能体运行时，它的 `subagent` 工具通过 `agent_preset` 为派生的每个子智能体指定不同的 Agent preset；`Worker` 与 `Reader` 是同时附带的两个队友预设」。`locale/en.json`、`locale/zh.json`、`package.json` 描述与两份 README 同步。
