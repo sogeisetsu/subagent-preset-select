@@ -2,7 +2,7 @@
 
 # subagent-preset-select
 
-这是一个用于 **DSH 0.2.2-rc.5 Desktop** 的纯配置 bundle。它新增一个名为 **Lead** 的智能体预设，让主智能体为它派生的每个子智能体指定不同的预设；同时新增两个队友预设 **Worker** 与 **Reader**。
+这是一个用于 **DSH 0.2.2-rc.5 Desktop** 的纯配置 bundle。它新增 **Lead** 智能体预设：当 Lead 作为根智能体运行时，它的 `subagent` 工具带 `agent_preset` 参数，可以为派生的每个子智能体指定不同的 Agent preset（`worker`、`reader`、`cordis`）；同时附带 **Worker** 与 **Reader** 两个队友预设。
 
 ## 它新增了什么
 
