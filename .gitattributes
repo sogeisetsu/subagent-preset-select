@@ -1,0 +1,36 @@
+# Line-ending policy: store every text file with LF and check it out with LF on
+# every platform, so a Windows checkout (core.autocrlf=true) cannot reintroduce
+# CRLF and make Markdown/JSON diffs noisy.
+* text=auto eol=lf
+
+*.md text eol=lf
+*.markdown text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.js text eol=lf
+*.cjs text eol=lf
+*.mjs text eol=lf
+*.ts text eol=lf
+*.svg text eol=lf
+*.toml text eol=lf
+*.sh text eol=lf
+LICENSE text eol=lf
+.gitignore text eol=lf
+.gitattributes text eol=lf
+
+# Windows-specific files keep CRLF so native tools read them correctly.
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary assets: never convert or diff as text.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.zip binary
+*.tgz binary
+*.gz binary
