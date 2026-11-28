@@ -23,6 +23,7 @@
 
 ### 变更
 
+- 重画插件图标：透明背景、36×36 画布，父节点 → 两个子节点的层级图形（取代旧的深色底、64×64 图标）；不再自带底色块，交给 Plugins 页的容器绘制。
 - 插件简介改写：明确「`Lead` 作为根智能体运行时，它的 `subagent` 工具通过 `agent_preset` 为派生的每个子智能体指定不同的 Agent preset；`Worker` 与 `Reader` 是同时附带的两个队友预设」。`locale/en.json`、`locale/zh.json`、`package.json` 描述与两份 README 同步。
 - preset 声明按 DSH 官方布局拆分：`lead/preset.patch.yml`、`worker/preset.patch.yml`、`reader/preset.patch.yml` 与各自的人设、subpath plugin、locale 放在同一目录；根 `cordis.patch.yml` 删除，bundle 不再有跨 preset 的主补丁。`package.json` 的 `dsh.bundle.patch` 按顺序列出三个文件（`lead` → `worker` → `reader`），`files` 去掉 `cordis.patch.yml`；`scripts/validate-patch.cjs` 从 manifest 读取、逐一校验，并检查每个声明出现在它自己的 unit 目录。
 - 内部：`lead` 的 `skill-filesystem` `customSkillDirs` 改为先通过 Host 的 `pluginPackages` 服务按包名解析随 DSH 分发的 `skills/` 目录（`ctx.get('pluginPackages').packageOf('@deepseek-ai/dsh-agent-preset', baseUrl)?.dir`），`createRequire(baseUrl)` 保留为次选；两者都失败时回退为空列表，不再回退到 `cwd` 相对目录 `skills`。解析结果由包名决定，与声明该行的 patch 文件位置无关，且查找失败不会让 preset 加载失败。
