@@ -116,7 +116,7 @@ for (const id of ['worker', 'reader']) {
   const preset = presets.get(id)
   if (!preset) continue
   const ids = preset.config.plugins.map((plugin) => plugin.id)
-  for (const required of ['persona', 'agent-instructions', 'tool-subagent-control', 'compaction']) {
+  for (const required of ['persona', 'agent-instructions', 'skill-filesystem', 'tool-skill', 'tool-subagent-control', 'compaction']) {
     if (!ids.includes(required)) fail(`${id}: missing row "${required}"`)
   }
   if (ids.includes('tool-subagent')) fail(`${id}: must not mount a delegation tool`)
