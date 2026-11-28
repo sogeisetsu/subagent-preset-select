@@ -4,13 +4,11 @@
 
 [![npm version](https://img.shields.io/npm/v/dsh-subagent-preset-select.svg)](https://www.npmjs.com/package/dsh-subagent-preset-select) [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
 
-Give every subagent its own Agent preset. With **Lead** as the root agent, the
-`subagent` tool takes an `agent_preset` parameter, so a single session can spawn a
-writable **Worker**, a read-only **Reader**, or the Cordis-aware `cordis` preset —
-each child runs the composition you pick instead of inheriting one preset for all.
+Adds the **Lead** preset: when **Lead** runs as the root agent, it can give each
+subagent it spawns a different Agent preset. **Worker** (writable) and **Reader**
+(read-only) are the two teammate presets that ship with it.
 
-This is a configuration-only bundle for **DSH 0.2.2-rc.5 Desktop** (DeepSeek
-Harness). Two teammate presets, **Worker** and **Reader**, ship alongside **Lead**.
+It is a configuration-only bundle for **DSH 0.2.2-rc.5 Desktop** (DeepSeek Harness).
 
 ## What you get
 

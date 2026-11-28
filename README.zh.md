@@ -4,9 +4,9 @@
 
 [![npm version](https://img.shields.io/npm/v/dsh-subagent-preset-select.svg)](https://www.npmjs.com/package/dsh-subagent-preset-select) [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
 
-给每个子智能体指定它自己的 Agent preset。以 **Lead** 作为根智能体时，`subagent` 工具带 `agent_preset` 参数：同一个会话可以派出可写的 **Worker**、只读的 **Reader**，或带 Cordis 工具的 `cordis` 预设——每个子智能体运行你选择的组合，而不是统一继承同一个 preset。
+新增 **Lead** 预设：当 **Lead** 作为根智能体运行时，可以给派生的每个子智能体指定不同的 Agent preset。随附两个队友预设：可写的 **Worker** 与只读的 **Reader**。
 
-这是一个面向 **DSH 0.2.2-rc.5 Desktop**（DeepSeek Harness）的纯配置 bundle，**Lead** 之外还附带 **Worker** 与 **Reader** 两个队友预设。
+这是一个面向 **DSH 0.2.2-rc.5 Desktop**（DeepSeek Harness）的纯配置 bundle。
 
 ## 你得到什么
 
