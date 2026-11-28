@@ -30,6 +30,8 @@
     "cordis.patch.yml",
     "README.md",
     "README.zh.md",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
     "docs",
     "lead",
     "worker",
