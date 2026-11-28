@@ -199,16 +199,22 @@ it by hand.
 
 ### npm authentication
 
-- **Bootstrap** (package not on npm yet): create a granular npm token with *Read and
-  write* for all packages, add it as the `NPM_TOKEN` Actions secret, and run the
-  workflow once. Treat the token as a long-lived credential.
-- **Steady state (current)**: Trusted Publishing is configured for this package and
-  the workflow publishes with GitHub OIDC (`permissions: id-token: write`, npm >= 11.5.1
-  installed in the job). No `NPM_TOKEN` secret is used; keep it deleted so CI never
-  falls back to a long-lived credential.
-- Reconfigure or inspect it with `npm trust github dsh-subagent-preset-select --file
-  publish.yml --repo sogeisetsu/subagent-preset-select --allow-publish` (or the
-  package's Settings → Trusted Publishers on npmjs.com).
+- **Bootstrap (done, v1.2.2 only)**: a granular npm token published the first
+  version. The version after the OIDC switch (v1.3.0) was published through
+  Trusted Publishing, so the token is revoked and the `NPM_TOKEN` secret removed.
+- **Steady state**: the Trusted Publisher is configured on npmjs.com for
+  `sogeisetsu/subagent-preset-select` + workflow `publish.yml` with the `npm
+  publish` permission. Configure it in the npm web UI with 2FA: `npm trust
+  github …` is rejected for tokens that bypass 2FA (`403 … may not perform this
+  action`), so the CLI cannot substitute for the UI.
+- The workflow pins npm `11.21.3`; `npm@12.2.3` did not trigger the OIDC exchange
+  here (`ENEEDAUTH`). It also must **not** pass `registry-url` to
+  `actions/setup-node`: that writes `_authToken=${NODE_AUTH_TOKEN}` and injects
+  `github.token` as the token, which shadows the OIDC exchange. `--provenance` is
+  passed explicitly; trusted publishing from a public repository attaches
+  provenance automatically.
+- The first publish after creating a trust validates it — npm keeps the config in
+  `Pending validation` until a successful OIDC publish, with a deadline in the UI.
 
 ## License
 

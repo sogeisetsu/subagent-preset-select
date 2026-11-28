@@ -58,28 +58,6 @@ jobs:
       - name: Validate the patch files
         run: npm run validate
 
-      - name: Debug trusted-publishing environment
-        run: |
-          echo "npm: $(npm --version)"
-          echo "registry: $(npm config get registry)"
-          echo "id-token url: ${ACTIONS_ID_TOKEN_REQUEST_URL:+present}"
-          echo "id-token request: ${ACTIONS_ID_TOKEN_REQUEST_TOKEN:+present}"
-          echo "NODE_AUTH_TOKEN: ${NODE_AUTH_TOKEN:+present}"
-          echo "NPM_CONFIG_USERCONFIG: ${NPM_CONFIG_USERCONFIG:-unset}"
-          if [ -n "${NPM_CONFIG_USERCONFIG:-}" ] && [ -f "$NPM_CONFIG_USERCONFIG" ]; then
-            sed 's#_authToken.*#_authToken=<redacted>#' "$NPM_CONFIG_USERCONFIG"
-          fi
-          if [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
-            code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=npm:registry.npmjs.org")
-            echo "oidc token request status: $code"
-            id=$(curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=npm:registry.npmjs.org" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{console.log(JSON.parse(s).value)}catch{console.log('')}})")
-            if [ -n "$id" ]; then
-              ex=$(curl -s -o /tmp/exchange.json -w '%{http_code}' -X POST -H "Authorization: Bearer $id" "https://registry.npmjs.org/-/npm/v1/oidc/token/exchange/package/dsh-subagent-preset-select")
-              echo "oidc exchange status: $ex"
-              node -e "try{const j=require('/tmp/exchange.json');const keys=Object.keys(j).join(',');const msg=j.message||'';console.log('exchange keys: '+keys+' | message: '+msg)}catch(e){console.log('exchange body unreadable')}"
-            fi
-          fi
-
       - name: Publish to npm
         run: |
           NAME=$(node -p "require('./package.json').name")

@@ -27,6 +27,8 @@
 
 ### 变更
 
+- npm `1.3.0` 通过 Trusted Publishing（OIDC）发布成功：`_npmUser` 为 GitHub Actions，带 2 个 provenance attestation；`latest` 指向 `1.3.0`。同时删除了 `NPM_TOKEN` secret 并吊销 bootstrap token。
+- 内部：移除发布工作流里的 OIDC 探测步骤（确认配置后不再需要）。
 - 内部：修复 npm 发布工作流——`actions/setup-node` 默认把 `github.token` 注入 `NODE_AUTH_TOKEN`，导致 npm 用 GitHub token 而不是 OIDC，发布返回 404；去掉 `registry-url` 后 npm 使用默认 registry 并走 Trusted Publishing。
 - `lead` 的 preset 卡片简介改为「相当于标准模式，另外可以给派生的每个子智能体指定不同的预设」；Plugins 页该行的简介同步。
 - 再画插件图标：透明背景、36×36 画布；父节点 → 两个形状与颜色都不同的子节点（品牌蓝实心圆角方 + 琥珀色菱形），体现「同一个父智能体可以给不同子智能体指定不同 preset」。
@@ -36,6 +38,7 @@
 
 ### 文档
 
+- CONTRIBUTING / AGENTS 记录 Trusted Publishing 的正确配置方式与三个坑：必须用 npm 网页 UI + 2FA 配置（`npm trust` 对 bypass-2FA token 返回 403）、`setup-node` 不能带 `registry-url`（会注入 `github.token` 盖掉 OIDC）、workflow 固定 npm `11.21.3`（npm 12 不触发 OIDC）。
 - README（中英）写明「`lead` 与 shipped `standard` 的唯一差异是 spawn 那一行」，不再省略主语。
 - 新增 `docs/releases/TEMPLATE.md`，并定义 release-note 范围：只写安装包用户可感知的改动，必须附实际 tarball 的深度 1–2 文件树（每条带用途注释）；仓库内部文档、CI、scripts 等变更不进 release notes，留在 `## [未发布]` 等下一个用户可见版本。`AGENTS.md` 与 `CONTRIBUTING.md` 同步该规则。
 - CONTRIBUTING 的 unit 约定补充「preset 单元不需要 README」的依据：subpath plugin 不读 `package.json`，行元数据来自 `<unit>/locale/*.json`，详情页由包级 `meta.detail`（或包 README）提供。
