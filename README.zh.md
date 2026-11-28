@@ -2,9 +2,7 @@
 
 # subagent-preset-select
 
-这是一个用于 **DSH 0.2.2-rc.5 Desktop** 的纯配置 bundle。它新增一个名为 **Lead** 的智能体
-预设，让主智能体为它派生的每个子智能体指定不同的预设；同时新增两个队友预设
-**Worker** 与 **Reader**。
+这是一个用于 **DSH 0.2.2-rc.5 Desktop** 的纯配置 bundle。它新增一个名为 **Lead** 的智能体预设，让主智能体为它派生的每个子智能体指定不同的预设；同时新增两个队友预设 **Worker** 与 **Reader**。
 
 ## 它新增了什么
 
@@ -28,21 +26,13 @@
     allowedAgentPresets: [worker, reader, cordis]
 ```
 
-`allowedAgentPresets` 是部署侧的白名单，`@deepseek-ai/dsh-tool-subagent` 会把它变成模型可见的
-`agent_preset` 枚举。省略该参数时，子智能体仍然沿用父智能体当前的 preset revision，继承照常生效。
-shipped 的 `standard` 声明、`agent-preset-registry` 行以及所有其他官方 bundle 层都没有被 patch：
-本 bundle 只插入新的声明。
+`allowedAgentPresets` 是部署侧的白名单，`@deepseek-ai/dsh-tool-subagent` 会把它变成模型可见的 `agent_preset` 枚举。省略该参数时，子智能体仍然沿用父智能体当前的 preset revision，继承照常生效。shipped 的 `standard` 声明、`agent-preset-registry` 行以及所有其他官方 bundle 层都没有被 patch：本 bundle 只插入新的声明。
 
-两个队友 preset 都挂载 `@deepseek-ai/dsh-tool-subagent-control`，因此用它们启动的子智能体保留
-`send_message`、`list_agents` 和 `wait_agent`。两者都不挂载委派工具，所以默认委派深度 1 仍是
-有效上限。
+两个队友 preset 都挂载 `@deepseek-ai/dsh-tool-subagent-control`，因此用它们启动的子智能体保留 `send_message`、`list_agents` 和 `wait_agent`。两者都不挂载委派工具，所以默认委派深度 1 仍是有效上限。
 
 ## 安装
 
-用插件管理器安装（`install_bundle`，target 指向本仓库根目录），然后在
-**设置 → 通用 → 智能体预设** 中把 **Lead** 选为新会话的默认预设。此后新会话从 `lead` preset
-启动；已有会话保持它们启动时的 preset。profile 里记录的是 `link:` 依赖，所以移动或重命名本目录后
-需要重新安装一次。也可以从 GitHub Release 下载 `.tgz`，用 `dsh plugin --profile <profile> add <file>.tgz` 安装（或 Plugins > Add plugin）。
+用插件管理器安装（`install_bundle`，target 指向本仓库根目录），然后在 **设置 → 通用 → 智能体预设** 中把 **Lead** 选为新会话的默认预设。此后新会话从 `lead` preset 启动；已有会话保持它们启动时的 preset。profile 里记录的是 `link:` 依赖，所以移动或重命名本目录后需要重新安装一次。也可以从 GitHub Release 下载 `.tgz`，用 `dsh plugin --profile <profile> add <file>.tgz` 安装（或 Plugins > Add plugin）。
 
 ## 回滚
 
@@ -71,17 +61,12 @@ npm install
 npm run validate
 ```
 
-`npm run validate` 用 `js-yaml` 解析补丁并编译每个 `!!js` 表达式；CI 在每次 push 和 PR 时运行它。
-要重新生成主机侧验收证据，运行 `node scripts/scan-sessions.cjs <encoded-workspace-dir>`；它会写入
-`verification/raw/`，该目录已被 git 忽略。
+`npm run validate` 用 `js-yaml` 解析补丁并编译每个 `!!js` 表达式；CI 在每次 push 和 PR 时运行它。要重新生成主机侧验收证据，运行 `node scripts/scan-sessions.cjs <encoded-workspace-dir>`；它会写入 `verification/raw/`，该目录已被 git 忽略。
 
 ## 要求与限制
 
-- 只有当挂载该工具时带了 `allowedAgentPresets` 的 preset 才会出现 `agent_preset` 参数；用
-  shipped `standard` preset 启动的会话仍是普通的 `subagent` schema。
-- preset 选择在子智能体启动时解析；不存在或无法加载的 preset id 会返回一个出错的工具结果，
-  且不会启动子智能体。
+- 只有当挂载该工具时带了 `allowedAgentPresets` 的 preset 才会出现 `agent_preset` 参数；用 shipped `standard` preset 启动的会话仍是普通的 `subagent` schema。
+- preset 选择在子智能体启动时解析；不存在或无法加载的 preset id 会返回一个出错的工具结果，且不会启动子智能体。
 - preset 不是安全沙箱；它们决定组合出来的工具与提示词。
 - 修改 preset 声明只影响之后创建的智能体；已有会话在首轮之后无法切换 preset。
-- 每一行都是一个 re-export `@deepseek-ai/dsh-agent-preset` 的 subpath plugin；包声明了该 peer，
-  因此 linked 安装时会从 DSH 安装目录解析这个 import。
+- 每一行都是一个 re-export `@deepseek-ai/dsh-agent-preset` 的 subpath plugin；包声明了该 peer，因此 linked 安装时会从 DSH 安装目录解析这个 import。
