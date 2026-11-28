@@ -4,19 +4,19 @@
 
 [![npm version](https://img.shields.io/npm/v/dsh-subagent-preset-select.svg)](https://www.npmjs.com/package/dsh-subagent-preset-select) [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
 
-这是一个用于 **DSH 0.2.2-rc.5 Desktop** 的纯配置 bundle。它新增 **Lead** 智能体预设：当 Lead 作为根智能体运行时，它的 `subagent` 工具带 `agent_preset` 参数，可以为派生的每个子智能体指定不同的 Agent preset（`worker`、`reader`、`cordis`）；同时附带 **Worker** 与 **Reader** 两个队友预设。
+一个面向 **DSH 0.2.2-rc.5 Desktop** 的纯配置 bundle。它新增 **Lead** 智能体预设：Lead 的 `subagent` 工具带 `agent_preset` 参数，因此作为根智能体的 Lead 可以让它派生的每个子智能体运行不同的 Agent preset；同时附带 **Worker** 与 **Reader** 两个队友预设。
 
-## 它新增了什么
+## 你得到什么
 
 三条以 `@deepseek-ai/dsh-agent-preset` 行声明的 Agent preset：
 
-| preset id | 组成 | 用途 |
+| Preset id | 工具 | 适用场景 |
 |---|---|---|
-| `lead` | 照搬 shipped `standard` 的插件列表，只有一处改动 | 根智能体：保留完整的 standard 工具集，其 `subagent` 工具暴露 `agent_preset` 参数，枚举包含 `worker`、`reader`、`cordis` |
-| `worker` | persona、指令、shell、`tool-fs`（可写）、`tool-fs-search`、`skill-filesystem` + `tool-skill`、`tool-subagent-control`、compaction | 可写的队友，用于被指派的实现、审查或调研工作 |
-| `reader` | persona、指令、`tool-fs`（`write: false`、`edit: false`）、`tool-fs-search`、`skill-filesystem` + `tool-skill`、`tool-subagent-control`、compaction | 只读的调查者 |
+| `lead` | shipped `standard` 的完整工具集；它的 `subagent` 工具暴露 `agent_preset`，枚举为 `worker`、`reader`、`cordis` | 根智能体：负责规划、派活，并保留标准能力 |
+| `worker` | persona、shell、可写 `tool-fs`、搜索、技能、`tool-subagent-control`、compaction | 可写的队友：适合被指派的实现、审查或调研 |
+| `reader` | persona、只读 `tool-fs`（`write: false`、`edit: false`）、搜索、技能、`tool-subagent-control`、compaction | 只读调查者：不能创建、修改或删除文件 |
 
-与 shipped `standard` 的组合相比，唯一差别在 spawn 委派那一行：
+与 shipped `standard` 的唯一差异是 spawn 那一行：
 
 ```yaml
 - id: tool-subagent
@@ -28,38 +28,87 @@
     allowedAgentPresets: [worker, reader, cordis]
 ```
 
-`allowedAgentPresets` 是部署侧的白名单，`@deepseek-ai/dsh-tool-subagent` 会把它变成模型可见的 `agent_preset` 枚举。省略该参数时，子智能体仍然沿用父智能体当前的 preset revision，继承照常生效。shipped 的 `standard` 声明、`agent-preset-registry` 行以及所有其他官方 bundle 层都没有被 patch：本 bundle 只插入新的声明。
+`allowedAgentPresets` 是一份由部署方维护的白名单，`@deepseek-ai/dsh-tool-subagent` 会把它变成模型可见的 `agent_preset` 枚举。省略该参数时，子智能体继承父级当前的 preset 版本，继承逻辑保持不变。
 
-两个队友 preset 都挂载 `@deepseek-ai/dsh-tool-subagent-control`，因此用它们启动的子智能体保留 `send_message`、`list_agents` 和 `wait_agent`。白名单里只放挂载了该控制行的 preset：子智能体只能使用自己 preset 里声明的工具，缺了 `tool-subagent-control` 就没有 `send_message`、`list_agents`、`wait_agent`，在团队里既联系不上也无法回复；官方 `minimal` preset 正因此被排除在外。两者都不挂载委派工具，所以默认委派深度 1 仍是有效上限。
+只有挂载了 `tool-subagent-control` 的 preset 会被列入白名单：子智能体只能使用自己 preset 里声明的工具，缺这一行就没有 `send_message`、`list_agents`、`wait_agent`——在团队里既联系不上也无法回复。官方 `minimal` preset 正因此被排除。官方 `standard` 声明及其他官方层都没有被 patch；这个 bundle 只做插入。
+
+## 要求
+
+- DSH `0.2.2-rc.5` Desktop（`engines.dsh`：`>=0.2.2-rc.5 <0.3.0`）。
+- Node.js >= 22.15 只用于本地校验脚本；安装与运行不需要 Node。
 
 ## 安装
 
-用插件管理器安装（`install_bundle`，target 指向本仓库根目录），然后在 **设置 → 通用 → 智能体预设** 中把 **Lead** 选为新会话的默认预设。此后新会话从 `lead` preset 启动；已有会话保持它们启动时的 preset。profile 里记录的是 `link:` 依赖，所以移动或重命名本目录后需要重新安装一次。也可以从 GitHub Release 下载 `.tgz`，用 `dsh plugin --profile <profile> add <file>.tgz` 安装（或 Plugins > Add plugin）。
+任选一种，装到的都是同一个精简包（按 `package.json` 的 `files` 打包）：
 
-也可以直接从 GitHub 以 Git 依赖安装：`dsh plugin --profile <profile> add github:sogeisetsu/subagent-preset-select#v1.2.2`（建议钉住 tag；完整的 `git+https://github.com/sogeisetsu/subagent-preset-select.git#v1.2.2` 也可以），或者把地址粘到 Plugins → Add plugin。
+1. **Release 压缩包**——从 GitHub Release 下载 `dsh-subagent-preset-select-<version>.tgz`，执行
+   `dsh plugin --profile <profile> add <下载目录>/dsh-subagent-preset-select-<version>.tgz`，
+   或在 **Plugins → Add plugin** 里填它的绝对路径。
+2. **Git 地址**——
+   `dsh plugin --profile <profile> add github:sogeisetsu/subagent-preset-select#v<version>`
+   （建议钉住 tag；完整写法 `git+https://github.com/sogeisetsu/subagent-preset-select.git#v<version>`
+   也可以），或者把地址粘到 **Plugins → Add plugin**。
+3. **npm**——
+   `dsh plugin --profile <profile> add dsh-subagent-preset-select@<version>`，
+   或在 **Plugins → Add plugin** 里填包名。
+4. **本地仓库**——用插件管理器把本仓库根目录安装进来（`install_bundle`）；profile 里记录的是 `link:` 依赖，移动或重命名目录后需要重新安装。
 
-从 npm 安装：`dsh plugin --profile <profile> add dsh-subagent-preset-select@<version>`（或在 Plugins → Add plugin 里填包名）。
+装完后再选 preset（见「使用」）。
 
-三种方式装到的都是同一个精简包：`.tgz`、Git 安装与 npm 安装都按 `package.json` 的 `files` 打包（只含运行时文件）；Git 安装只是额外在本机克隆一次仓库。
+## 使用
+
+### 1. 让新会话从 `lead` 启动
+
+打开 **设置 → 通用 → 智能体预设**，选择 **Lead**。此后新会话从 `lead` 启动。这个选择按会话生效，且在会话启动时绑定：已有会话保持它启动时的 preset，不能中途切换。
+
+只有 `lead` 会话里才有 `agent_preset` 参数——用 shipped `standard` 启动的会话仍然是普通的 `subagent` schema。
+
+### 2. 让 lead 按 preset 派活
+
+直接用自然语言告诉 lead 你要什么样的队友，例如：
+
+- 「用 `worker` 子智能体实现 X，并跑测试。」
+- 「用 `reader` 子智能体调研 Y，然后把结论汇报回来。」
+- 「开一个 `worker` 修问题，再开一个 `reader` 审查。」
+
+模型会调用 `subagent` 工具并带上 `agent_preset`，参数形状是：
+
+```json
+{ "prompt": "……", "agent_preset": "worker" }
+```
+
+省略 `agent_preset` 时，子智能体继承父级的 preset。子智能体需要 Cordis 检查工具时，也可以选 `cordis`。
+
+### 3. 按团队方式协作
+
+队友预设挂载了 `tool-subagent-control`，所以 lead 可以用 `send_message` 联系正在运行的子智能体、用 `wait_agent` 等它，子智能体也能把结果回传给 lead。`worker` 与 `reader` 没有挂载委派工具，默认委派深度 1 让它们不能再派生下一层子智能体。
+
+### 4. 选对 preset
+
+| 你想要… | 用 |
+|---|---|
+| 能改文件、能跑测试的子智能体 | `worker` |
+| 只读、只做调查并汇报的子智能体 | `reader` |
+| 需要检查运行中的 Host 或 Cordis 注册表 | `cordis` |
+
+preset 不是安全沙箱：它决定组合出来的工具与提示词，不决定权限。preset id 不存在或无法加载时，工具会返回错误结果，并且不会启动子智能体。
 
 ## 回滚
 
-- 在 **设置 → 通用 → 智能体预设** 中把新会话默认改回 **Standard**，并且
-- 在插件管理器中移除或禁用本 bundle。
+- 在 **设置 → 通用 → 智能体预设** 里把新会话默认值切回 **Standard**，并
+- 在插件管理器里移除或禁用本 bundle。
 
-`standard` 本身从未被覆盖，因此不需要恢复任何 shipped 定义。
+官方 `standard` 从未被覆盖，不需要恢复任何 shipped 定义。
 
 ## 仓库结构
 
 | 路径 | 用途 |
 |---|---|
-| `lead/`、`worker/`、`reader/` | 每个 preset 一个能力单元：subpath plugin（`dsh-subagent-preset-select/<preset>`）、自己的 `locale/`，以及声明用的 `preset.patch.yml` |
-| `locale/{en,zh}.json` | bundle 卡片的文案，以及按界面语言选择的 `meta.detail` |
-| `scripts/validate-patch.cjs` | 补丁的离线结构检查 |
+| `lead/`、`worker/`、`reader/` | 每个 preset 一个能力单元：subpath plugin、`locale/` 与 `preset.patch.yml` 声明 |
+| `locale/{en,zh}.json` | bundle 卡片文案与按 UI 语言区分的 `meta.detail` |
+| `scripts/validate-patch.cjs` | 补丁文件的离线结构校验 |
 | `scripts/scan-sessions.cjs` | 从 DSH 会话日志解码出主机侧验收证据 |
-| `docs/verification.md` | 验收报告 |
-| `docs/acceptance/` | 新会话验收的 runbook 与机器可读报告 |
-| `AGENTS.md` | 给编码智能体的说明 |
+| `docs/` | 验收报告、各版本 release 说明、能力单元约定 |
 
 ## 开发
 
@@ -68,12 +117,9 @@ npm install
 npm run validate
 ```
 
-`npm run validate` 用 `js-yaml` 解析补丁并编译每个 `!!js` 表达式；CI 在每次 push 和 PR 时运行它。要重新生成主机侧验收证据，运行 `node scripts/scan-sessions.cjs <encoded-workspace-dir>`；它会写入 `verification/raw/`，该目录已被 git 忽略。
+`npm run validate` 用 `js-yaml` 解析每个补丁文件并编译每个 `!!js` 表达式；CI 在每次 push 和 PR 时运行它。要重新生成主机侧验收证据，运行
+`node scripts/scan-sessions.cjs <encoded-workspace-dir>`；它写入 `verification/raw/`，该目录已被 git 忽略。
 
-## 要求与限制
+## 许可证
 
-- 只有当挂载该工具时带了 `allowedAgentPresets` 的 preset 才会出现 `agent_preset` 参数；用 shipped `standard` preset 启动的会话仍是普通的 `subagent` schema。
-- preset 选择在子智能体启动时解析；不存在或无法加载的 preset id 会返回一个出错的工具结果，且不会启动子智能体。
-- preset 不是安全沙箱；它们决定组合出来的工具与提示词。
-- 修改 preset 声明只影响之后创建的智能体；已有会话在首轮之后无法切换 preset。
-- 每一行都是一个 re-export `@deepseek-ai/dsh-agent-preset` 的 subpath plugin；包声明了该 peer，因此 linked 安装时会从 DSH 安装目录解析这个 import。
+MIT——见 [LICENSE](LICENSE)。© 2026 sogeisetsu

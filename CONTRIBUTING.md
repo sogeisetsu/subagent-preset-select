@@ -86,6 +86,10 @@ repository root:
 | `lead/`, `worker/`, `reader/` | `index.js` (the subpath plugin), `locale/{en,zh}.json`, `preset.patch.yml` | the preset row in that `preset.patch.yml` |
 | a future host/tool unit, e.g. `foo/` | its plugin module, `locale/` if the row has a Plugins entry, `cordis.patch.yml` for non-preset rows | that `cordis.patch.yml` |
 
+- A unit needs **no README**: a subpath plugin is not a package and never reads a
+  `package.json`, so its Plugins-row metadata comes from `<unit>/locale/*.json`
+  and the detail page from the bundle's `locale/*.json` `meta.detail` (or the
+  package README fallback). Do not add per-unit README files.
 - `package.json` `dsh.bundle.patch` lists **all** patch files in load order, and
   `files` + `exports` list the unit folders. The array order is the insert order
   (and matches the presets' `order` values: `lead` 2, `worker` 10, `reader` 11).
@@ -164,10 +168,34 @@ relative to the patch file.
    - `dsh-subagent-preset-select-<version>.tgz` — the installable package;
    - `dsh-subagent-preset-select-<version>.zip` — the same files for browsing;
    - `SHA256SUMS.txt` — checksums for both.
-4. Release notes are bilingual (中文 + English), based on `docs/releases/<version>.md`.
+4. Release notes live in `docs/releases/<version>.md`, bilingual, starting from
+   `docs/releases/TEMPLATE.md`, and scoped to the installed package (see
+   "Release-note scope" below). The bundled-files tree is mandatory.
 5. Publish to npm: the release triggers `.github/workflows/publish.yml`, which checks
    out the tag, strips `private`, validates, and runs `npm publish --access public`.
    Manual run: `gh workflow run publish.yml -f tag=v<version>`.
+
+### Release-note scope
+
+Release notes describe only changes a user of the installed package can notice:
+
+- **include**: preset declarations, tool/persona changes, locale text, the README
+  and `meta.detail` content that ships in the package, `files`/packaging, peer and
+  `engines` requirements, install or upgrade steps;
+- **exclude**: repository-internal work — `AGENTS.md`, `CONTRIBUTING.md`,
+  `CHANGELOG.md`, `docs/` that is not shipped (verification, acceptance, this
+  template), `scripts/`, `.github/`, CI workflows, git layout, test fixtures.
+
+`CHANGELOG.md` keeps the full record; the release notes are its filtered,
+user-facing subset. A change with no shipped effect (for example a docs-only
+correction) stays in `## [未发布]` and ships with the next version that has
+user-visible changes — it does not get its own release.
+
+Every release note must include a **bundled files** section: a fenced `text` tree
+of the actual tarball, depth 1–2, each entry commented with its purpose, and
+directories compressed with `{a,b}` so the tree stays within two levels. Generate
+it from `npm pack --dry-run --json` or `tar -tzf` on the built archive; never write
+it by hand.
 
 ### npm authentication
 
