@@ -44,16 +44,17 @@ dsh-subagent-preset-select-<version>.tgz
 
 **通过 DeepSeek Harness 界面安装（推荐）：**
 
-1. 打开 **Plugins**（插件）页，点 **Add plugin**（添加插件）。
-2. 粘贴 npm 包名：`dsh-subagent-preset-select@<version>`。
+1. 点击左侧边栏的 **插件**。
+2. 点击 **添加插件**，粘贴 npm 包名 `dsh-subagent-preset-select` 或 GitHub 仓库地址 `https://github.com/sogeisetsu/subagent-preset-select`（不写版本即安装最新版）。
 3. 确认安装，等插件出现在列表里并处于启用状态。
-4. 打开 **Settings → General → Agent preset**（设置 → 通用 → 智能体预设），选择 **Lead**；此后新会话从 `lead` 启动。
+4. 打开 **设置 → Agent 预设**（设置里的顶层入口），选择 **Lead**；
+5. 新建一个**新会话**（预设会在会话启动时绑定，已打开的会话保持原预设）。
 
 其它方式（装到的都是同一个精简包）：
 
-- npm CLI：`dsh plugin --profile <profile> add dsh-subagent-preset-select@<version>`
+- npm CLI：`dsh plugin --profile desktop add dsh-subagent-preset-select`（需要固定版本时加 `@<version>`；CLI 只把包装进 profile，装完到插件页启用或确认该 bundle 行）
 - Release 压缩包：下载 `dsh-subagent-preset-select-<version>.tgz`，执行 `dsh plugin --profile <profile> add <文件>.tgz`
-- Git 地址：`dsh plugin --profile <profile> add github:sogeisetsu/subagent-preset-select#v<version>`
+- Git 地址：`dsh plugin --profile <profile> add github:sogeisetsu/subagent-preset-select`（需要固定 tag 时加 `#v<version>`）
 - 本地仓库：在 Plugins → Add plugin 里填仓库根目录的绝对路径
 
 ### 要求
@@ -102,16 +103,18 @@ dsh-subagent-preset-select-<version>.tgz
 
 **Install through the DeepSeek Harness UI (recommended):**
 
-1. Open **Plugins**, then click **Add plugin**.
-2. Paste the npm package name: `dsh-subagent-preset-select@<version>`.
+1. Open **Plugins** in the sidebar.
+2. Click **Add plugin** and paste the npm package name `dsh-subagent-preset-select` or the GitHub repository address `https://github.com/sogeisetsu/subagent-preset-select` (no version means the latest release).
 3. Confirm, and wait until the plugin appears in the list and is enabled.
-4. Open **Settings → General → Agent preset** and choose **Lead**; new sessions then start with `lead`.
+4. Open **Settings → Agent preset** (a top-level Settings entry) and choose **Lead**;
+5. Start a **new** conversation — presets bind at session start, so an open one keeps its preset.
 
 Other paths (all install the same lean package):
 
-- npm CLI: `dsh plugin --profile <profile> add dsh-subagent-preset-select@<version>`
+- npm CLI: `dsh plugin --profile desktop add dsh-subagent-preset-select` (add `@<version>` to pin;
+  the CLI only adds the package — enable or confirm the bundle row on Plugins)
 - Release tarball: download `dsh-subagent-preset-select-<version>.tgz`, then `dsh plugin --profile <profile> add <file>.tgz`
-- Git address: `dsh plugin --profile <profile> add github:sogeisetsu/subagent-preset-select#v<version>`
+- Git address: `dsh plugin --profile <profile> add github:sogeisetsu/subagent-preset-select` (add `#v<version>` to pin a tag)
 - Local checkout: give the repository root's absolute path in Plugins → Add plugin
 
 ### Requirements
