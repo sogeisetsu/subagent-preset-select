@@ -1,8 +1,6 @@
 # LEAD-VERIFY — 在 lead preset 的新会话里自检
 
-你是 **lead preset** 的根会话（root agent，名字 `lead`）。本文件是一份自检脚本说明：
-逐条执行下面各步，把**原始输出**写进 `verification/raw/`，最后写汇总
-`verification/lead-report.json`，然后回复 `DONE`。
+你是 **lead preset** 的根会话（root agent，名字 `lead`）。本文件是一份自检脚本说明：逐条执行下面各步，把**原始输出**写进 `verification/raw/`，最后写汇总 `verification/lead-report.json`，然后回复 `DONE`。
 
 ## 0. 环境与纪律
 
@@ -16,8 +14,7 @@ New-Item -ItemType Directory -Force '<repo>\verification\raw' | Out-Null
 - 每一步都调用真实工具，把**工具返回的 JSON 原文**落到 `verification/raw/`；不要润色、不要凭记忆总结。
 - `cordis_inspect_query` 的 `platform` / `provider` / `method` 是三个独立字符串参数，不需要额外 `input`。
 - `cordis_inspect_query` 的输出可能很大（会被 spill 到临时文件），只要提取需要的字段即可。
-- 子智能体的完成是异步通知；创建后用 `list_agents` 或 `wait_agent` 确认它结束后再读它写的文件。
-  读不到文件时最多重试 2 次（等 30 秒），仍失败就把错误原文记进报告，继续下一步。
+- 子智能体的完成是异步通知；创建后用 `list_agents` 或 `wait_agent` 确认它结束后再读它写的文件。读不到文件时最多重试 2 次（等 30 秒），仍失败就把错误原文记进报告，继续下一步。
 
 ## 1. 验收 1：自己（lead）的工具定义里有 `agent_preset`
 
@@ -33,12 +30,9 @@ New-Item -ItemType Directory -Force '<repo>\verification\raw' | Out-Null
 {"platform":"host","provider":"Tool","method":"listTools"}
 ```
 
-把结果里 `name === "subagent"` 的那个工具对象完整写到
-`verification/raw/01-subagent-tool.json`（单个对象，包含 `description` 与 `parameters`）。
-同时把全部工具名写到 `verification/raw/01-tool-names.json`（`{"toolNames":[...]}`）。
+把结果里 `name === "subagent"` 的那个工具对象完整写到 `verification/raw/01-subagent-tool.json`（单个对象，包含 `description` 与 `parameters`）。同时把全部工具名写到 `verification/raw/01-tool-names.json`（`{"toolNames":[...]}`）。
 
-判定点：`subagent.parameters.properties.agent_preset` 存在，且 `enum` 至少包含
-`worker`、`reader`、`cordis`。
+判定点：`subagent.parameters.properties.agent_preset` 存在，且 `enum` 至少包含 `worker`、`reader`、`cordis`。
 
 ## 2. 验收 2a：显式 `agent_preset: worker`
 
@@ -53,11 +47,9 @@ New-Item -ItemType Directory -Force '<repo>\verification\raw' | Out-Null
 }
 ```
 
-等它结束后，读取 `verification/raw/02-wprobe.json`，并把创建该子智能体的工具返回（`started subagent wprobe`）
-和该文件内容记进汇总。
+等它结束后，读取 `verification/raw/02-wprobe.json`，并把创建该子智能体的工具返回（`started subagent wprobe`）和该文件内容记进汇总。
 
-判定点：`hasWrite/hasEdit/hasSendMessage/hasListAgents/hasWaitAgent` 为 true，`hasSubagent` 为 false，
-`personaFirstLine` 是 worker 人设（形如 `You are a worker subagent ...`）。
+判定点：`hasWrite/hasEdit/hasSendMessage/hasListAgents/hasWaitAgent` 为 true，`hasSubagent` 为 false，`personaFirstLine` 是 worker 人设（形如 `You are a worker subagent ...`）。
 
 ## 3. 验收 2b：省略 `agent_preset` 时继承父 preset
 
@@ -71,8 +63,7 @@ New-Item -ItemType Directory -Force '<repo>\verification\raw' | Out-Null
 }
 ```
 
-判定点：`subagentHasAgentPreset` 为 true（说明它继承到了 lead 的工具定义），
-`personaFirstLine` 是 lead/standard 的 `You are a coding agent ...`。
+判定点：`subagentHasAgentPreset` 为 true（说明它继承到了 lead 的工具定义），`personaFirstLine` 是 lead/standard 的 `You are a coding agent ...`。
 
 ## 4. 验收 3a：`agent_preset: reader` 的队友
 
@@ -87,9 +78,7 @@ New-Item -ItemType Directory -Force '<repo>\verification\raw' | Out-Null
 }
 ```
 
-注意：reader preset 没有 `write`/`edit`，所以它**写不了**这个文件。以该子智能体的**最终回答**为准：
-它应该报告 `hasWrite=false`、`hasEdit=false`、三个 control 工具为 true，并把工具名列表放在回答里。
-把它的最终回答原文追加到 `verification/raw/04-rprobe.json`（形如 `{"finalAnswer":"...","fileWritten":false}`）。
+注意：reader preset 没有 `write`/`edit`，所以它**写不了**这个文件。以该子智能体的**最终回答**为准：它应该报告 `hasWrite=false`、`hasEdit=false`、三个 control 工具为 true，并把工具名列表放在回答里。把它的最终回答原文追加到 `verification/raw/04-rprobe.json`（形如 `{"finalAnswer":"...","fileWritten":false}`）。
 
 ## 5. 验收 3b：`agent_preset: cordis` 的队友
 
@@ -106,13 +95,11 @@ New-Item -ItemType Directory -Force '<repo>\verification\raw' | Out-Null
 
 然后调用 `list_agents`（无参数），把返回原文写到 `verification/raw/05-list-agents.json`。
 
-判定点：`05-list-agents.json` 里能同时看到 `lead`、`wprobe`、`inher`、`rprobe`、`cprobe` 五行，
-且 worker / reader / cordis 三个队友都有 `send_message`、`list_agents`、`wait_agent`。
+判定点：`05-list-agents.json` 里能同时看到 `lead`、`wprobe`、`inher`、`rprobe`、`cprobe` 五行，且 worker / reader / cordis 三个队友都有 `send_message`、`list_agents`、`wait_agent`。
 
 ## 6. 验收 4：Team 任务板
 
-Team 工具只在根会话打开「使用智能体团队」时可用。先看 `01-tool-names.json` 里是否有
-`team_task_create`、`team_task_list`、`team_task_get`、`team_task_update`。
+Team 工具只在根会话打开「使用智能体团队」时可用。先看 `01-tool-names.json` 里是否有 `team_task_create`、`team_task_list`、`team_task_get`、`team_task_update`。
 
 - 若不存在：在 `verification/raw/06-team.json` 写 `{"teamMode":"off","tools":[...缺失说明...]}`，并在汇总里标记 `acceptance4: "blocked-team-mode-off"`，继续第 7 步。
 - 若存在：依次真实调用
@@ -121,8 +108,7 @@ Team 工具只在根会话打开「使用智能体团队」时可用。先看 `0
   3. `team_task_get`（上一步返回的 task id）
   4. `team_task_update`（`action`: `complete`，`expected_revision` 用 `team_task_get` 返回的 revision）
 
-  把四次的返回原文按顺序写进 `verification/raw/06-team.json`（形如
-  `{"create":{...},"list":{...},"get":{...},"update":{...}}`）。
+  把四次的返回原文按顺序写进 `verification/raw/06-team.json`（形如 `{"create":{...},"list":{...},"get":{...},"update":{...}}`）。
 
 判定点：四个工具全部可用，且 `create/list/get/update` 都成功返回（没有 error 字段）。
 
@@ -142,5 +128,4 @@ Team 工具只在根会话打开「使用智能体团队」时可用。先看 `0
 }
 ```
 
-所有 `true/false` 必须来自上面的真实工具输出；不确定就写 `"unverified"`，不要猜。
-完成后只回复一行：`DONE`（若中途有步骤失败，回复 `DONE-WITH-FAILURES` 并在 `failures` 里写清楚）。
+所有 `true/false` 必须来自上面的真实工具输出；不确定就写 `"unverified"`，不要猜。完成后只回复一行：`DONE`（若中途有步骤失败，回复 `DONE-WITH-FAILURES` 并在 `failures` 里写清楚）。
