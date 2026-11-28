@@ -123,6 +123,11 @@
                   modelDiscovery: true
                   # The only deviation from the shipped standard row: expose the
                   # child preset choice. Omission keeps inheriting the parent.
+                  # List only presets that mount tool-subagent-control: a child
+                  # uses only its own preset's tools, so a preset without that
+                  # row has no send_message / list_agents / wait_agent and could
+                  # neither be reached nor reply inside a team. `minimal` is
+                  # excluded for exactly that reason.
                   allowedAgentPresets:
                     - worker
                     - reader

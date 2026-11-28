@@ -28,7 +28,7 @@
 
 `allowedAgentPresets` 是部署侧的白名单，`@deepseek-ai/dsh-tool-subagent` 会把它变成模型可见的 `agent_preset` 枚举。省略该参数时，子智能体仍然沿用父智能体当前的 preset revision，继承照常生效。shipped 的 `standard` 声明、`agent-preset-registry` 行以及所有其他官方 bundle 层都没有被 patch：本 bundle 只插入新的声明。
 
-两个队友 preset 都挂载 `@deepseek-ai/dsh-tool-subagent-control`，因此用它们启动的子智能体保留 `send_message`、`list_agents` 和 `wait_agent`。两者都不挂载委派工具，所以默认委派深度 1 仍是有效上限。
+两个队友 preset 都挂载 `@deepseek-ai/dsh-tool-subagent-control`，因此用它们启动的子智能体保留 `send_message`、`list_agents` 和 `wait_agent`。白名单里只放挂载了该控制行的 preset：子智能体只能使用自己 preset 里声明的工具，缺了 `tool-subagent-control` 就没有 `send_message`、`list_agents`、`wait_agent`，在团队里既联系不上也无法回复；官方 `minimal` preset 正因此被排除在外。两者都不挂载委派工具，所以默认委派深度 1 仍是有效上限。
 
 ## 安装
 
