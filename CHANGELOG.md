@@ -15,6 +15,8 @@
 
 ### 新增
 
+- 新增 GitHub Actions 发布工作流 `.github/workflows/publish.yml`：Release 发布后（或在 Actions 里手动指定 tag）自动校验并发布到 npm；bootstrap 阶段用 `NPM_TOKEN` secret，之后切换为 npm Trusted Publishing（OIDC，不再需要长期 token）。
+- 发布到 npm：包不再标记 `private`，声明 `publishConfig.access: public`，并新增 `prepublishOnly` 校验；发布流程见 `.github/workflows/publish.yml`。
 - `worker` / `reader` 队友预设挂载 `skill-filesystem` + `tool-skill`，可使用项目（`<project>/.dsh/skills`、`<project>/.agents/skills`）与用户（`~/.dsh/skills`、`~/.agents/skills`）技能目录里的技能；随 DSH 分发的 `dsh-doc` 目录仍只挂在 `lead`。
 
 ### 变更
@@ -25,6 +27,7 @@
 
 ### 文档
 
+- README（中英）补充 npm 安装方式；CONTRIBUTING 增加 npm 发布与 Trusted Publishing 的引导步骤；AGENTS 记录发布流程。
 - 两份 README 的「仓库结构」改为三个 preset 各自的 unit 目录（每个目录含 subpath plugin、`locale/`、`preset.patch.yml`），安装段落不再写会随布局变化的固定文件数；`AGENTS.md` 与 `CONTRIBUTING.md` 的布局说明同步。
 - `AGENTS.md` 与 `CONTRIBUTING.md` 的 `!!js` 约定改写：`baseUrl` 是根 Include 的 base（bundle patch 插入的行取 profile 目录，不是声明该行的 patch 文件目录）；定位已安装的 DSH 包改用 `pluginPackages` 服务，并要求兜底值本身是合法配置值。`docs/verification.md` 的对应说明补一句「后续修订」的解析方式。
 - `CONTRIBUTING.md` 新增「Capability units and patch files」：unit 目录约定（plugin + locale + patch）、`dsh.bundle.patch` 的加载顺序、manifest 驱动的校验、preset 不复制也不互相 import，以及新增 preset / tool 行 / skill 时各要改哪些文件；`AGENTS.md` 加一行指向该节。
