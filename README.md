@@ -4,24 +4,29 @@
 
 [![npm version](https://img.shields.io/npm/v/dsh-subagent-preset-select.svg)](https://www.npmjs.com/package/dsh-subagent-preset-select) [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
 
-This bundle adds the **Lead** preset. In DSH a child normally inherits its
-parent's preset — **Lead** lifts that restriction: its `subagent` tool takes an
-`agent_preset` parameter, so each child can run a different preset. Two teammate
-presets, **Worker** (writable) and **Reader** (read-only), ship along as
-ready-to-use options.
+Adds the **Lead** preset. It breaks the rule that a subagent only inherits its
+parent's preset: **Lead** can assign a different preset to each subagent it
+spawns. Two teammate presets, **Worker** (writable) and **Reader** (read-only),
+ship with it as ready-to-use options.
 
-It is a configuration-only bundle for **DSH 0.2.2-rc.5 Desktop** (DeepSeek Harness).
+Requires **DSH 0.2.2-rc.5 Desktop** (DeepSeek Harness).
+
+## Features
+
+- A child preset is chosen per subagent instead of inherited from the parent.
+- `worker` and `reader` are ready to use; `cordis` is available for Cordis work.
+- Teammates can be reached and can report back (`send_message` / `wait_agent`).
 
 ## Lead vs `standard`
 
 | | `standard` (built-in) | `lead` (this bundle) |
 |---|---|---|
-| `subagent` tool | the child inherits the parent's preset | takes `agent_preset` and starts the child on that preset |
-| `agent_preset` values | — | `worker`, `reader`, `cordis` |
-| rest of the toolset | the standard composition | identical to `standard` |
-| when to use | default sessions | sessions where you want to choose the child's preset |
+| `subagent` tool | the child inherits the parent's preset | accepts `agent_preset` and starts the child on that preset |
+| `agent_preset` values | — | `worker`, `reader`, `cordis` (configurable) |
+| toolset | the standard composition | identical to `standard` |
+| use it for | default sessions | sessions that delegate work with a chosen preset |
 
-## Presets Lead can assign
+## Assignable presets
 
 | Preset | Edits files | Runs commands | Use it for |
 |---|---|---|---|
@@ -29,17 +34,17 @@ It is a configuration-only bundle for **DSH 0.2.2-rc.5 Desktop** (DeepSeek Harne
 | `reader` | no | no | read-only investigation and reporting |
 | `cordis` | yes | yes | a child that needs the Cordis inspection tools |
 
-A preset must also mount `tool-subagent-control` to be eligible: a child can use
-only the tools its own preset declares, and without that row it could neither be
-reached nor answer.
+A preset must be listed in Lead's `allowedAgentPresets` to be assignable, and it
+must mount `tool-subagent-control` to be reachable and able to answer.
 
-## Assign your own preset
+## Custom presets
 
-Any preset id listed in `lead`'s `allowedAgentPresets` becomes selectable.
+Any preset id listed in Lead's `allowedAgentPresets` can be assigned. To add your
+own:
 
-1. Create the preset (or pick an existing one) and note its `id`.
-2. If the child should answer the lead, mount `tool-subagent-control` in it.
-3. Add that id to the spawn row in `lead/preset.patch.yml`:
+1. Note the `id` of your preset.
+2. Mount `tool-subagent-control` in it if the child should answer the lead.
+3. Add the id to the spawn row in `lead/preset.patch.yml`:
 
    ```yaml
    - id: tool-subagent
@@ -51,73 +56,48 @@ Any preset id listed in `lead`'s `allowedAgentPresets` becomes selectable.
        allowedAgentPresets: [worker, reader, cordis, my-reviewer]
    ```
 
-4. Reload the bundle — toggle it off and on in **Plugins** — and start a new
-   conversation. `my-reviewer` is now an allowed value.
+4. Reload the bundle from **Plugins** and start a new conversation.
 
-When you install from this repository, edit the file and reload. When you install
-the published package, ship a profile-level patch (or your own bundle) that
-overrides the `preset-lead` row with the extended list. An override replaces the
-complete config, so copy the whole plugin list and change only that line.
+If you installed the published package, apply the same change through a
+profile-level patch that overrides the `preset-lead` row. An override replaces the
+complete config, so copy the full plugin list and change only that line.
 
-## Requirements
+## Installation
 
-- DSH `0.2.2-rc.5` Desktop (`engines.dsh`: `>=0.2.2-rc.5 <0.3.0`).
-- Node.js >= 22.15 only for the offline checks (see CONTRIBUTING); installing and
-  running the bundle needs no Node.
+### DeepSeek Harness UI (recommended)
 
-## Install
+1. Open **Plugins** in the sidebar and click **Add plugin**.
+2. Paste the npm package name `dsh-subagent-preset-select` or the GitHub address
+   `https://github.com/sogeisetsu/subagent-preset-select`, then confirm.
+3. Wait until the bundle row appears and is enabled.
 
-### From the DeepSeek Harness UI (recommended)
+The UI install needs no profile name. A local checkout installs the same way with
+its directory path.
 
-The UI install needs no profile name: it installs into the current Desktop profile.
-
-1. Open **Plugins** in the sidebar.
-2. Click **Add plugin** and paste one of these:
-   - the npm package name, `dsh-subagent-preset-select` — installs the latest published version;
-   - the GitHub repository address, `https://github.com/sogeisetsu/subagent-preset-select`.
-3. Confirm, and wait until the bundle row appears and is enabled.
-4. Open **Settings → Agent preset** (a top-level Settings entry) and choose **Lead**.
-5. Start a **new** conversation: presets bind at session start, so an already-open
-   session keeps its old preset.
-
-### From the command line
+### Command line
 
 ```sh
 dsh plugin --profile desktop add dsh-subagent-preset-select
-dsh plugin --profile desktop add github:sogeisetsu/subagent-preset-select
 ```
 
-`--profile` is required; on Desktop the profile is `desktop` (replace it if yours
-differs). Add `@1.3.0` or `#v1.3.0` to pin a version — `1.3.0` is only an example;
-use the version shown on npm or the Releases page. The CLI only adds the package to
-the profile; enable or confirm the bundle row on **Plugins**.
-
-### From a release tarball
-
-Download `dsh-subagent-preset-select-<version>.tgz` from the GitHub release, then:
-
-```sh
-dsh plugin --profile desktop add <file>.tgz
-```
-
-### From a local checkout
-
-Paste the checkout's absolute path into **Plugins → Add plugin** (an agent can also
-run the `install_bundle` tool for you). The profile records a `link:` dependency
-pointing at the whole checkout, so moving or renaming it requires reinstalling.
-
-The `.tgz`, the npm package and the Git address install the packed file set
-declared by `package.json` `files`; a local link installs the directory itself.
+`--profile` is required; on Desktop the profile is `desktop`. Add `@1.3.0` to pin a
+version — `1.3.0` is only an example; use the version shown on npm or the Releases
+page. The CLI only adds the package; enable or confirm the bundle row on
+**Plugins**.
 
 ## Usage
 
-### 1. Start a new conversation on `lead`
+### Start on Lead
 
-Choose **Lead** in **Settings → Agent preset** before starting a new conversation.
-A session is bound to its preset at start and cannot switch mid-way; only sessions
-started on `lead` expose the `agent_preset` parameter.
+A session is bound to its preset when it starts, so choose **Lead** before the
+conversation:
 
-### 2. Let the lead delegate
+- **Every new conversation:** set **Settings → Agent preset** to **Lead**.
+- **One conversation:** pick **Lead** in the preset selector above the message box.
+
+Sessions that are already running keep their previous preset.
+
+### Delegate with a preset
 
 Ask for the teammate you want:
 
@@ -133,35 +113,24 @@ The lead calls `subagent` with `agent_preset`:
 
 Omit `agent_preset` and the child inherits the parent's preset.
 
-### 3. Work as a team
+### Work as a team
 
 Teammates keep `send_message`, `list_agents`, and `wait_agent`, so the lead can
 reach a running child, wait for it, and receive its report. `worker` and `reader`
 do not mount a delegation tool; the default delegation depth also stops a
 `cordis` child from delegating further.
 
-## Verify and troubleshoot
-
-1. Start a **new** conversation.
-2. Ask: “Spawn a `reader` subagent to list the files in this workspace and report
-   what each is for. Do not edit anything.”
-3. What to check: the lead's `subagent` call carries `agent_preset: "reader"`, and
-   the child cites file paths without changing files.
-4. No `agent_preset` in the call → the session is not running on `lead`; switch the
-   preset and start a new conversation.
-5. **Lead** missing from the preset roster → toggle the bundle off and on in
-   **Plugins**.
-
 ## Rollback
 
 1. Set the new-conversation default back to **Standard** in
    **Settings → Agent preset**.
-2. **Then** disable or remove the bundle in **Plugins**. Order matters: with the
-   default still pointing at a removed preset, new conversations cannot start.
+2. **Then** disable or remove the bundle in **Plugins**.
 
 The built-in `standard` declaration is never overwritten.
 
-Contributing, repository layout, and the offline checks:
+## Contributing
+
+Development, repository layout, and the offline checks are covered in
 [CONTRIBUTING.md](https://github.com/sogeisetsu/subagent-preset-select/blob/main/CONTRIBUTING.md).
 
 ## License

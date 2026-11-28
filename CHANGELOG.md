@@ -38,6 +38,7 @@
 
 ### 文档
 
+- README（中英）重构为标准用户文档结构：开头按「新增 Lead 预设 + 它打破了子智能体只会继承父级预设的限制 + Lead 可为每个子智能体指定不同预设」；把「限制」「验证与排查」两节删除；订阅/特性/对比表/可指派预设/自定义预设/安装/使用/回滚/贡献/许可证；安装精简为「界面（推荐，粘 npm 包名或 GitHub 地址）」+「命令行」两块；使用章节写清两种选 Lead 的方式（在设置里设为以后新对话的默认预设，或新开对话时在输入框上方选择），并说明已运行的会话保持原预设。
 - README（中英）再按你的要求重构：开头改回「新增 **Lead** 预设 + 打破子智能体继承限制」；新增 **Lead 与 `standard` 对比表**；新增「Lead 能把子智能体指定为哪些预设」（worker/reader/cordis）与「让自定义预设也能被 Lead 指派」的操作步骤（改 `allowedAgentPresets`、重载 bundle、发布包用 profile 级补丁覆盖 `preset-lead`）；**删除整个「限制」章节**。
 - README 最终评审修正：本地仓库安装改为「插件 → 添加插件 填绝对路径」（`install_bundle` 是 agent 工具，不是 UI 按钮）；中文措辞（「新建新会话」→「新开一个会话」、Lead 预设的主语、spawn 行的说法）；去掉 Usage 与 Limitations 重复的沙箱提示；Node 要求指向 CONTRIBUTING。
 - README（中英）按独立评审重写：开头改为「Lead 预设 + 子智能体继承父级预设」的收益/问题切入；预设表改成用户能理解的列（能改文件 / 能跑命令 / 能派生）；安装拆成 UI（插件 → 添加插件，粘贴 npm 包名或 GitHub 地址，不需要填 profile）、CLI（`--profile desktop` 必填、附版本示例）、Release `.tgz`、本地仓库四种；新增「验证与排查」「限制」两节；回滚顺序改为先切回 Standard 再卸载；删除内部 YAML 与 Development/仓库结构（改为链接 CONTRIBUTING）；`shipped` 统一改为「内置 / built-in」；`docs/releases/TEMPLATE.md` 的安装路径同步修正（设置 → Agent 预设）并补充新会话与 CLI 启用说明。
