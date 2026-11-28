@@ -161,6 +161,20 @@ relative to the patch file.
    - `dsh-subagent-preset-select-<version>.zip` — the same files for browsing;
    - `SHA256SUMS.txt` — checksums for both.
 4. Release notes are bilingual (中文 + English), based on `docs/releases/<version>.md`.
+5. Publish to npm: the release triggers `.github/workflows/publish.yml`, which checks
+   out the tag, strips `private`, validates, and runs `npm publish --access public`.
+   Manual run: `gh workflow run publish.yml -f tag=v<version>`.
+
+### npm authentication
+
+- **Bootstrap** (package not on npm yet): create a granular npm token with *Read and
+  write* for all packages, add it as the `NPM_TOKEN` Actions secret, and run the
+  workflow once. Treat the token as a long-lived credential.
+- **Steady state**: configure npm Trusted Publishing (`npm trust github
+  dsh-subagent-preset-select --file publish.yml --repo <owner>/<repo> --allow-publish`,
+  or the package's Settings → Trusted Publishers on npmjs.com), then switch the
+  workflow to OIDC (`permissions: id-token: write`, no `NODE_AUTH_TOKEN`) and remove
+  the `NPM_TOKEN` secret.
 
 ## License
 

@@ -26,6 +26,10 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
   (`.github/workflows/validate.yml`) runs `npm run validate`.
 - Packaging check: `npm pack --dry-run --json` must list only runtime files
   (patch, subpath plugins, locale, icon, and the READMEs `meta.detail` names).
+- Publishing runs on GitHub Actions: `.github/workflows/publish.yml` publishes a
+  release tag to npm (`gh workflow run publish.yml -f tag=v<version>` for a manual
+  run). `NPM_TOKEN` is bootstrap-only; steady state uses npm Trusted Publishing
+  (OIDC). Keep the package publishable: no `private`, `publishConfig.access` public.
 - Install and reload are Plugin Manager operations, not shell steps:
   `install_bundle` with **this repository root** as the target, and after editing
   the patch, manifest, locale files, or subpath modules toggle `set_bundle`
