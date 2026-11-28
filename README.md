@@ -50,7 +50,7 @@ a `link:` dependency, so moving or renaming this directory requires reinstalling
 the bundle. To install a released version, download the `.tgz` attached to the GitHub
 release (`dsh-subagent-preset-select-<version>.tgz`) and add it with `dsh plugin --profile <profile> add <file>.tgz` (or Plugins → Add plugin).
 
-From GitHub, add the repository itself as a Git dependency: `dsh plugin --profile <profile> add github:sogeisetsu/subagent-preset-select#v1.2.1` (pin a tag; the full `git+https://github.com/sogeisetsu/subagent-preset-select.git#v1.2.1` spec works too), or paste either address into Plugins → Add plugin. A Git install fetches the repository; the release `.tgz` is the lean runtime package.
+From GitHub, add the repository itself as a Git dependency: `dsh plugin --profile <profile> add github:sogeisetsu/subagent-preset-select#v1.2.1` (pin a tag; the full `git+https://github.com/sogeisetsu/subagent-preset-select.git#v1.2.1` spec works too), or paste either address into Plugins → Add plugin. Both paths install the same lean package: the tarball and a Git install are packed with `package.json` `files` (17 runtime files); a Git install additionally clones the repository on the installing machine.
 
 ## Rollback
 

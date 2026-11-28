@@ -90,7 +90,7 @@ checks. CI runs `npm run validate` on every push and pull request.
   (HMR does not watch bundle files).
 - CLI: `dsh plugin --profile <profile> add <path-to-repo-or-tgz>`.
 - A released version installs from the `.tgz` attached to the GitHub release.
-- Git dependency: `dsh plugin --profile <profile> add github:sogeisetsu/subagent-preset-select#<tag>` (or the full `git+https://` spec). A Git install fetches the whole repository; the tarball is the lean runtime package built from `package.json` `files`.
+- Git dependency: `dsh plugin --profile <profile> add github:sogeisetsu/subagent-preset-select#<tag>` (or the full `git+https://` spec). Both the tarball and a Git install are packed with `package.json` `files`, so the installed tree is the same lean set; a Git install additionally clones the repository.
 
 ## Finding and reporting problems
 
