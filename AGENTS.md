@@ -24,6 +24,8 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
   shells); pass the encoded workspace directory explicitly.
 - There is no build step and no other test framework. CI
   (`.github/workflows/validate.yml`) runs `npm run validate`.
+- Packaging check: `npm pack --dry-run --json` must list only runtime files
+  (patch, subpath plugins, locale, icon, and the READMEs `meta.detail` names).
 - Install and reload are Plugin Manager operations, not shell steps:
   `install_bundle` with **this repository root** as the target, and after editing
   the patch, manifest, locale files, or subpath modules toggle `set_bundle`
@@ -92,6 +94,11 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
   `README.zh.md`).
 - `README.md` and `README.zh.md` cross-link with the `<kbd>English</kbd>` /
   `<kbd>中文</kbd>` switch at the top; keep both in sync when behavior changes.
+- Packaging: `package.json` `files` stays runtime-only — the patch, the subpath
+  plugins with their locales, `locale/*.json`, the icon, and the two READMEs that
+  the plugin page's `meta.detail` names. `AGENTS.md`, `CHANGELOG.md`,
+  `CONTRIBUTING.md`, `docs/`, `scripts/`, and `.github/` stay out of the tarball,
+  so users install only what the plugin needs at runtime.
 
 ## Environment and gotchas
 

@@ -4,6 +4,17 @@
 
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.2.1] - 2026-11-28
+
+### 变更
+
+- 安装包精简：`package.json` 的 `files` 只保留运行时文件（补丁、三个 subpath plugin 及其 locale、`locale/*.json`、图标、以及 `meta.detail` 指向的两份 README）；`AGENTS.md`、`CHANGELOG.md`、`CONTRIBUTING.md`、`docs/`、`scripts/`、`.github/` 不再随包安装。
+- 新增 Git 地址安装方式：`dsh plugin --profile <profile> add github:sogeisetsu/subagent-preset-select#v1.2.1`，或在 Plugins → Add plugin 里粘贴 Git 地址。
+
+### 修复
+
+- Release 资产改为精简包：`.tgz` 从约 25 KB 降到约 10 KB，`.zip` 同步精简。
+
 ## [1.2.0] - 2026-11-28
 
 ### 变更
