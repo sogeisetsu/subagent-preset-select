@@ -55,6 +55,8 @@ checks. CI runs `npm run validate` on every push and pull request.
   section), then start the next.
 - Messages follow `type(scope): summary`, for example
   `feat(presets): add Chinese to the roster descriptions`.
+- Every commit updates `CHANGELOG.md` `## [未发布]`; entries without a release
+  remain there labelled 未发布 (see `CHANGELOG.md` for the conventions).
 - When the branch is complete and verified, merge it into `main` with
   `--no-ff` and push `main` only after that merge.
 
@@ -103,7 +105,7 @@ checks. CI runs `npm run validate` on every push and pull request.
 
 ## Releasing
 
-1. Update [`CHANGELOG.md`](CHANGELOG.md) and bump `version` in `package.json`.
+1. Rename the `## [未发布]` section of [`CHANGELOG.md`](CHANGELOG.md) to `[x.y.z] - YYYY-MM-DD`, then bump `version` in `package.json`.
 2. Merge the release branch into `main` and push.
 3. Build the package (`npm pack`) and attach to the `v<version>` release:
    - `dsh-subagent-preset-select-<version>.tgz` — the installable package;

@@ -4,6 +4,29 @@
 
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## 怎么写这份日志
+
+- **每次提交都要更新 `## [未发布]`**。用户可见的改动按「新增 / 变更 / 修复 / 文档」归类；纯内部改动写一行「内部：…」。
+- `## [未发布]` 表示这些改动**还没有对应的 Release Tag**。发版时把这一节改名为 `[x.y.z] - YYYY-MM-DD`（日期写发版日），同时把 `package.json` 的 `version` 改成同一个号并打 tag。
+- 已发布的版本不再改动；发版之后的新改动继续写进新的 `## [未发布]`。
+- 只保留实际用到的分类：新增、变更、废弃、移除、修复、安全、文档。
+
+## [未发布]
+
+### 新增
+
+- `worker` / `reader` 队友预设挂载 `skill-filesystem` + `tool-skill`，可使用项目（`<project>/.dsh/skills`、`<project>/.agents/skills`）与用户（`~/.dsh/skills`、`~/.agents/skills`）技能目录里的技能；随 DSH 分发的 `dsh-doc` 目录仍只挂在 `lead`。
+
+### 变更
+
+- 插件简介改写：明确「`Lead` 作为根智能体运行时，它的 `subagent` 工具通过 `agent_preset` 为派生的每个子智能体指定不同的 Agent preset；`Worker` 与 `Reader` 是同时附带的两个队友预设」。`locale/en.json`、`locale/zh.json`、`package.json` 描述与两份 README 同步。
+- preset 声明按 DSH 官方布局拆分：`worker/preset.patch.yml`、`reader/preset.patch.yml` 与人设、subpath plugin、locale 放在同一目录；根 `cordis.patch.yml` 只保留 `lead`。`package.json` 的 `dsh.bundle.patch` 改为按顺序列出三个文件，`scripts/validate-patch.cjs` 改为从 manifest 读取并逐一校验、且检查每个声明出现在预期文件。`lead` 的 patch 暂留根目录：它的 `skill-filesystem` `!!js` 依赖 `baseUrl` 解析随 DSH 分发的技能目录，移动位置需要单独验证。
+
+### 文档
+
+- `AGENTS.md`、`cordis.patch.yml` 注释与两份 README 补充「白名单为什么只收挂载 `tool-subagent-control` 的 preset」：子智能体只能使用自己 preset 里声明的工具，缺这一行就没有 `send_message` / `list_agents` / `wait_agent`，在团队里既联系不上也无法回复；官方 `minimal` 正因此被排除。
+- 新增本日志的维护约定：每次提交更新 `## [未发布]`，发版时才改名为版本节。
+
 ## [1.2.2] - 2026-11-28
 
 ### 修复
@@ -59,3 +82,7 @@
 - `worker`、`reader` 预设：可写 / 只读的队友预设，均挂载 `tool-subagent-control`，保留 `send_message`、`list_agents`、`wait_agent`。
 - 离线校验脚本 `scripts/validate-patch.cjs` 与宿主机取证脚本 `scripts/scan-sessions.cjs`。
 - 首次验收：新会话（根 preset = `lead`）中 `agent_preset` 生效；子会话分别以 `worker`、`reader`、`cordis` 启动，省略参数时继承父 preset；Team 四个任务工具可用；官方 `standard` 未被覆盖。
+
+[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.2.2...HEAD
+[1.2.2]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.2.1...v1.2.2
+[1.2.1]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.2.0...v1.2.1
