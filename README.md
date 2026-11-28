@@ -2,7 +2,7 @@
 
 # subagent-preset-select
 
-[![npm version](https://img.shields.io/npm/v/dsh-subagent-preset-select.svg)](https://www.npmjs.com/package/dsh-subagent-preset-select)
+[![npm version](https://img.shields.io/npm/v/dsh-subagent-preset-select.svg)](https://www.npmjs.com/package/dsh-subagent-preset-select) [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
 
 A configuration-only bundle for **DSH 0.2.2-rc.5 Desktop**. It adds the **Lead** Agent
 preset: when Lead runs as the root agent, its `subagent` tool takes an `agent_preset`

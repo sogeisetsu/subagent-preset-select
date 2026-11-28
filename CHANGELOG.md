@@ -28,6 +28,7 @@
 
 ### 文档
 
+- README（中英）顶部加 powered-by-dsh badge（官方样式，链接到 DSH 仓库）。
 - README（中英）顶部加 npm 版本 badge，链接到 npm 包页面。
 - README（中英）补充 npm 安装方式；CONTRIBUTING 增加 npm 发布与 Trusted Publishing 的引导步骤；AGENTS 记录发布流程。
 - 两份 README 的「仓库结构」改为三个 preset 各自的 unit 目录（每个目录含 subpath plugin、`locale/`、`preset.patch.yml`），安装段落不再写会随布局变化的固定文件数；`AGENTS.md` 与 `CONTRIBUTING.md` 的布局说明同步。
