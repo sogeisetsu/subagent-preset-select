@@ -38,11 +38,12 @@ A preset must be listed in Lead's `allowedAgentPresets` to be assignable.
 
 ## Custom presets
 
-Any preset id listed in Lead's `allowedAgentPresets` can be assigned. To add your
-own:
+A preset is an `@deepseek-ai/dsh-agent-preset` declaration whose `config` has the
+required `id` (lowercase letters, digits, and hyphens) and `plugins` fields;
+`name`, `description`, and `order` are optional. To let Lead assign your preset:
 
-1. Note the `id` of your preset.
-2. Add the id to the spawn row in `lead/preset.patch.yml`:
+1. Make sure the preset is declared with those fields and note its `config.id`.
+2. Add that id to the spawn row in `lead/preset.patch.yml`:
 
    ```yaml
    - id: tool-subagent
@@ -74,7 +75,8 @@ its directory path.
 dsh plugin --profile desktop add dsh-subagent-preset-select
 ```
 
-`--profile` is required; on Desktop the profile is `desktop`. Add `@1.3.0` to pin a
+`--profile` is required; Desktop boots the `desktop` profile (`~/.dsh/profiles/desktop`),
+a normal profile alongside `web`. Add `@1.3.0` to pin a
 version — `1.3.0` is only an example; use the version shown on npm or the Releases
 page. The CLI only adds the package; enable or confirm the bundle row on
 **Plugins**.
