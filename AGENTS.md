@@ -51,9 +51,11 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   the workflow pins npm 11 and must not pass `registry-url` to `actions/setup-node`
   (it injects `github.token` and shadows OIDC). Keep the package publishable: no
   `private`, `publishConfig.access` public.
-- The Desktop profile installs this bundle from the npm registry (`1.4.0`), not
+- The Desktop profile installs this bundle from the npm registry (`1.5.0`), not
   from a `link:` to this checkout, so edits here are not live until you reinstall
-  with this repository root or publish a new version.
+  with this repository root or publish a new version. Verification installs the
+  checkout temporarily (remove the registry install first), and a
+  registry→checkout switch leaves the profile's `node_modules` entry linked.
 - Release checklist: bump `version`, date `CHANGELOG.md` (`## [未发布]` becomes
   `[x.y.z] - YYYY-MM-DD`, with a fresh `## [未发布]` left above), write
   `docs/releases/<version>.md` from the template, build `npm pack` + zip +
