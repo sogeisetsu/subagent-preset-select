@@ -150,12 +150,20 @@ else {
     : undefined
   if (!spawn) fail('lead: tool-subagent row is missing')
   else {
+    // The pool is no longer a literal: `lead-presets.json` replaces it at mount.
+    // The semantics (fallback, filtering, file-URL handling) are covered by
+    // `scripts/validate-preset-pool.cjs`; here the shape and the documented
+    // fallback ids must survive.
     const allowed = spawn.config && spawn.config.allowedAgentPresets
-    if (JSON.stringify(allowed) !== JSON.stringify(['worker', 'reader', 'cordis'])) {
-      fail(`lead: allowedAgentPresets is ${JSON.stringify(allowed)}`)
+    if (typeof allowed !== 'string' || allowed.trim() === '') {
+      fail(`lead: allowedAgentPresets must be the !!js expression reading lead-presets.json, got ${JSON.stringify(allowed)}`)
+    } else {
+      for (const id of ['worker', 'reader', 'cordis']) {
+        if (!allowed.includes(`'${id}'`)) fail(`lead: allowedAgentPresets expression no longer names the fallback id ${JSON.stringify(id)}`)
+      }
     }
     if (spawn.config.agentPreset !== undefined) fail('lead: agentPreset must stay unset so omission inherits the parent')
-    notes.push(`lead: ${plugins.length} rows, spawn tool exposes agent_preset ${JSON.stringify(allowed)}`)
+    notes.push(`lead: ${plugins.length} rows, spawn tool reads allowedAgentPresets from lead-presets.json (fallback worker, reader, cordis)`)
   }
   if (plugins.length < 20) fail('lead: plugin list looks truncated')
 }

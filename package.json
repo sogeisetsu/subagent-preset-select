@@ -38,7 +38,8 @@
     "icon.svg"
   ],
   "scripts": {
-    "validate": "node scripts/validate-patch.cjs",
+    "validate": "node scripts/validate-patch.cjs && node scripts/validate-preset-pool.cjs",
+    "validate:preset-pool": "node scripts/validate-preset-pool.cjs",
     "prepublishOnly": "node scripts/validate-patch.cjs",
     "release:assets": "node scripts/release-assets.cjs",
     "doctor:paths": "node scripts/find-locked-paths.cjs"
