@@ -19,6 +19,7 @@
 
 ### 新增
 
+- `scripts/release-assets.cjs`（`npm run release:assets`）：一条命令完成发版资产——`npm pack`、同布局 `.zip`、`SHA256SUMS.txt`，并打印 tarball 文件清单供 release notes 使用；默认输出 `verification/release/v<version>/`（已忽略）。
 - 三个 preset 各自的图标：`lead/icon.svg`（分支/委派）、`worker/icon.svg`（蓝铅笔 + 琥珀笔尖）、`reader/icon.svg`（开卷书），通过 `./<id>/icon` 导出；Plugins 页的三个组件行不再共用同一个图标。
 
 ### 变更
@@ -28,6 +29,7 @@
 
 ### 文档
 
+- CONTRIBUTING 新增「中文术语表」「文档清单」，发版步骤改用 `npm run release:assets`；AGENTS 补充「合并后立即建 topic 分支」、push 失败重试与 `git checkout-index -a -f` 会覆盖未提交改动的 gotcha。
 - README（中英）「修改可被指派的预设池」重写：说明 DSH patch 覆盖是**整份替换 `config`、不会深合并**，因此给出 `cp lead/preset.patch.yml` 的复制命令、bundle 最小结构与「只改白名单一行」的写法，并注明本插件保持安装、`worker`/`reader`/`cordis` 仍由它提供；同时修正中文版的 `subagent ` 反引号、`cordis`（创造模式）与「增删这个该字段」笔误。
 - README 中文版许可证改为更自然的中文写法「本项目采用 [MIT](LICENSE) 许可证」，不再直译英文的「MIT——见 LICENSE」。
 - README（中英）自定义预设补充「写一个 bundle 覆盖 `lead` 声明」的完整示例（目录结构、package.json、只改 `allowedAgentPresets` 一行、安装说明）；英文版与中文版逐节对齐，并修正中文里重复的「创造模式」、`profile ` 反引号多余空格、重复的「加强版」表述与许可证换行。
