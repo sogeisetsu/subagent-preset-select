@@ -1,0 +1,62 @@
+# Upstream draft: show a child's Agent preset in the subagent catalog rows
+
+Discussion draft for `deepseek-ai/deepseek-harness` (Discussions only — the
+repository does not accept external pull requests). Not shipped with the bundle;
+this file is repository-internal.
+
+## Summary
+
+A root Session's header renders a subagent catalog popup
+(`@deepseek-ai/dsh-client-ui-subagent`). Each row names the child and its
+activity, tokens, and duration, but not the **Agent preset the child was started
+with** — the fact that matters most when a parent composes children with
+different presets.
+
+## Current state (DSH 0.2.2-rc.5)
+
+- The child's preset is a Session projection: `agentPreset`
+  (`@deepseek-ai/dsh-agent-preset-registry`).
+- The session header label shows it for the Session being viewed
+  (`AgentPresetLabel`, an entry of `conversation.session.header.actions`).
+- The catalog popup's rows are hard-coded markup in
+  `dsh-client-ui-subagent/src/client/SubagentHeaderLineage.tsx`: `label /
+  secondaryLabel / token / duration`, no `renderSlot` per row.
+- The popup's only extension point is
+  `conversation.session.header.actions.subagent.footer`, rendered once below the
+  whole tree.
+
+A bundle therefore cannot put the preset on the row itself. The workaround
+(`dsh-subagent-preset-select` 1.5.0) fills the footer with one
+`child label · preset id` line per direct child; it works, but it duplicates the
+tree shape and cannot label nested levels in place.
+
+## Proposal (either is enough)
+
+1. **Data**: include the child's preset in the `subagentCatalog` projection entry
+   (`{ id, mode, activity, label, name, agentPreset }`) or let the row read the
+   child's `agentPreset` projection, and render it in the row's secondary line
+   (`label · mode · preset`). This needs no new slot and fixes every consumer.
+2. **Extension point**: add a per-row slot such as
+   `conversation.session.header.actions.subagent.row` (scope `session`, injected
+   with `childSessionId`) so bundles can decorate one row without replacing the
+   tree.
+
+Option 1 is the smaller change and keeps the popup's layout under the shipped
+package's control.
+
+## Evidence
+
+- Slot catalog (`@deepseek-ai/dsh-cordis-client-runner` slot catalog): the only
+  subagent-related extension is `conversation.session.header.actions.subagent.footer`
+  ("Content below the root Session's subagent tree").
+- `SubagentHeaderLineage.tsx`: `CatalogRows` builds each row from
+  `entry.label || summary.title`, `entry.mode`, `entry.activity`,
+  `projectionValues.tokenUsage`, and `subagentTiming`; no slot call.
+- Sessions record `agentPreset` per child (visible in session headers and in the
+  Session projection), so the data is already available client-side.
+
+## AI-assistance disclosure
+
+Drafted with AI assistance while building the bundle named above; the analysis
+was done against the installed 0.2.2-rc.5 sources. No local paths, session ids, or
+credentials are included.

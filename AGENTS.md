@@ -108,13 +108,15 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   client unit needs a Loader row named exactly after the package
   (`preset-label/cordis.patch.yml`, drawn by `exports["."]` and declared by
   `dsh.client`), because `dsh-client-modules` only treats a bare package-name row
-  as a client row. The client half registers `sidebar.right.pane.tab.title`
-  (key `@deepseek-ai/dsh-client-ui-subagent`) and renders
-  `child label · preset id` from the child's `agentPreset` and `subagent.label`
-  projections. The main-view header label is the shipped
-  `@deepseek-ai/dsh-client-ui-agent-preset` one and stays untouched: that package
-  renders it for the session you are viewing, which is why the side-pane chip is
-  the only gap this bundle fills.
+  as a client row. The client half fills
+  `conversation.session.header.actions.subagent.footer` — the only extension
+  point inside the subagent catalog popup — with one `child label · preset id`
+  line per direct child, read from the parent's `subagentCatalog` projection and
+  each child's `agentPreset` projection. The popup's per-child rows belong to the
+  shipped `@deepseek-ai/dsh-client-ui-subagent` and have no per-row slot, and the
+  session header label is the shipped `@deepseek-ai/dsh-client-ui-agent-preset`
+  one; both stay untouched. A row-level preset display needs an upstream change —
+  the draft lives in `docs/upstream/subagent-catalog-row-preset.md`.
 - `locale/{en,zh}.json` holds the bundle card text and `meta.detail`, which points
   at `README.md` (en) or `README.zh.md` (zh) so the Plugins detail page follows the
   Harness UI language.
@@ -225,6 +227,10 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   delegation: after editing it, toggle the bundle off/on in Plugins (or restart
   DSH), then check the new session. `scripts/scan-sessions.cjs` records the exposed
   `agent_preset` enum, which is the cheapest evidence that the file was picked up.
+- A browser artifact (`dsh.client` / `exports["./client"]`) enters the page's module
+  graph at page load. Toggling the bundle reloads only the Host half, and Desktop
+  has no working Ctrl+R reload, so after editing `preset-label/client.js` quit
+  DeepSeek Harness completely and reopen it before judging the UI.
 - `lead` inherits `standard` and does not mount `tool-cordis`, so only the
   `cordis` preset sees `cordis_inspect_*`. Verify lead's tool schema from its own
   definitions or from the session log.
