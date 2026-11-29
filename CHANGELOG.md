@@ -22,6 +22,7 @@
 
 ### 文档
 
+- README（中英）安装示例的钉版本从 `@1.3.0` 更新为 `@1.4.0`（跟随当前 release）。
 - CONTRIBUTING 新增「中文术语表」「文档清单」，发版步骤改用 `npm run release:assets`；AGENTS 补充「合并后立即建 topic 分支」、push 失败重试与 `git checkout-index -a -f` 会覆盖未提交改动的 gotcha。
 - 修正 `CHANGELOG.md`：[1.4.0] 小节里误入的发版后条目（`release-assets`、术语表）移回 `## [未发布]`；「怎么写」补一条写入位置规则，避免再按「第一个 `### 新增`」定位。
 - AGENTS 的 `scripts/` 说明更新为现有四个工具；`.agents/skills/bilingual-sync/SKILL.md` 增加术语表引用、标点与示例版本号自检。
