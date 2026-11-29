@@ -14,6 +14,10 @@
 
 ## [未发布]
 
+（暂无）
+
+## [1.5.0] - 2026-11-29
+
 ### 新增
 
 - `scripts/release-assets.cjs`（`npm run release:assets`）：一条命令完成发版资产——`npm pack`、同布局 `.zip`、`SHA256SUMS.txt`，并打印 tarball 文件清单供 release notes 使用；默认输出 `verification/release/v<version>/`（已忽略）。
