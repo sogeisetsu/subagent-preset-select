@@ -13,7 +13,10 @@
 
 ## [未发布]
 
-（暂无）
+### 新增
+
+- `scripts/find-locked-paths.cjs`（`npm run doctor:paths`）：扫出「存在但打不开」的条目——Windows 删除挂起留下的幽灵路径，`stat` 仍成功、任何打开（含管理员令牌与备份/还原特权）都被拒绝。只读，跳过 `.git` 与 `node_modules`，命中时退出码 1，可直接当门禁用。
+- `scripts/find-handle-holder.ps1`：逐进程枚举句柄表，指出哪个进程还开着目标路径（进程名、启动时间、句柄值），用来确认是谁让删除挂起无法完成；必须在 DSH 沙箱外运行（受限 shell 打不开其他进程的句柄，会全部报 `OPEN_FAILED err=5`）。
 
 ## [1.4.0] - 2026-11-29
 
