@@ -15,6 +15,11 @@ npm run validate            # node scripts/validate-patch.cjs — parses the pat
 node scripts/scan-sessions.cjs <encoded-workspace-dir>
                             # decodes this workspace's DSH session logs into
                             # verification/raw/ (git-ignored) as acceptance evidence
+npm run doctor:paths        # node scripts/find-locked-paths.cjs — reports entries that
+                            # exist but cannot be opened (Windows delete-pending ghosts)
+pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
+                            # names the process holding <path> open; run it outside the
+                            # DSH sandbox, where a confined shell cannot open other processes
 ```
 
 - `npm run validate` needs no DSH environment once `npm install` ran; inside a
@@ -22,6 +27,13 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
   `node_modules` is absent.
 - `scan-sessions.cjs` needs Node >= 22.15 (zlib zstd) and `DSH_HOME` (set by DSH
   shells); pass the encoded workspace directory explicitly.
+- `npm run doctor:paths` is read-only, skips `.git` and `node_modules`, prints the
+  unreadable entries and exits 1 when it finds one, so it works as a gate; pass a
+  directory argument to scan somewhere other than the repository root.
+- `find-handle-holder.ps1` enumerates per-process handle tables and needs an
+  unrestricted token: under the DSH sandbox every foreign process reports
+  `OPEN_FAILED err=5`, so it finds nothing there (`danger-full-access` is enough;
+  elevation is not needed for same-user processes).
 - There is no build step and no other test framework. CI
   (`.github/workflows/validate.yml`) runs `npm run validate`.
 - Packaging check: `npm pack --dry-run --json` must list only runtime files
@@ -183,6 +195,22 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
   leave a Junction at `<profile>/node_modules/<name>`; pnpm then fails with
   `EPERM … rename`. Remove that Junction (it is only a link) and retry
   `install_bundle`.
+- A path that exists but nothing can open — `Get-Acl` and `icacls` report access
+  denied even for an administrator token, and enabling backup/restore privileges
+  does not help — is a **delete-pending ghost entry**, not a permission-list
+  problem: a delete request reached the object while a process still held it
+  open, so Windows keeps the name in the parent directory and refuses every open
+  until the last handle closes. It shows up as a DSH loader failure
+  (`cannot resolve "<path>": permission denied`), a `Get-Acl` "Attempted to
+  perform an unauthorized operation", and `git status` reporting tracked content
+  as deleted. Diagnose with `npm run doctor:paths`; name the holder with
+  `scripts/find-handle-holder.ps1 -Path <path>` (a watcher holding a handle is
+  normal — the pair is only a fault when the entry is also unopenable). Fix: quit
+  DeepSeek Harness fully so the watcher handles close, confirm the entry is gone,
+  then `git checkout -- <path>`. Never rewrite permissions: it cannot succeed —
+  and a permission change on the wrong object destroys the evidence that would
+  have named the cause. Expect this around a `link:` → registry switch, the same
+  window in which the Junction above appears.
 - `git push` can fail here with Windows schannel or TLS errors; retry once, and
   prefer `git -c credential.helper='!gh auth git-credential' push` over storing
   credentials.
