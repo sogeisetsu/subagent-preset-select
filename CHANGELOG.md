@@ -22,6 +22,7 @@
 
 ### 文档
 
+- `docs/verification.md` / `docs/verification.zh.md` 补充 v1.4.0 的 npm 安装与图标验收记录（22 个文件、registry 元数据、三行图标目视确认、Junction gotcha），并把「Re-running」的安装步骤改为「npm 包或仓库根目录」两种。
 - README（中英）安装示例的钉版本从 `@1.3.0` 更新为 `@1.4.0`（跟随当前 release）。
 - CONTRIBUTING 新增「中文术语表」「文档清单」，发版步骤改用 `npm run release:assets`；AGENTS 补充「合并后立即建 topic 分支」、push 失败重试与 `git checkout-index -a -f` 会覆盖未提交改动的 gotcha。
 - 修正 `CHANGELOG.md`：[1.4.0] 小节里误入的发版后条目（`release-assets`、术语表）移回 `## [未发布]`；「怎么写」补一条写入位置规则，避免再按「第一个 `### 新增`」定位。

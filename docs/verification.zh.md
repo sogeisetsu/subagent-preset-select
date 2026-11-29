@@ -108,3 +108,13 @@ scout3 [inactive] — Dump live config entries
 
 - 未在真实浏览器里自动点击 GUI：本会话的 Windows 沙箱令牌无法连接 browser-skill 的守护进程（`bsk` 报 named pipe access denied），GUI 操作（新会话、preset 选择、Team 开关）由用户完成；本报告用的是 Host 侧会话日志，不是界面截图。
 - `selectedDefault` 从未被改成 `lead`（保持 `standard`）；lead 根会话是"新会话创建后用预设选择器在空会话上切到 lead"（`agent-preset/selected` 事件序列 lead, standard, lead）。"把 lead 设为新会话默认"需要在 Settings → 通用 → 智能体预设 点一次，等价回滚也是点一次 Standard。
+
+## v1.4.0 安装与图标验收
+
+日期：2026-11-29。本次把 Desktop profile 里的 `link:` 安装换成了 npm 上的正式包，并核对 1.4.0 的展示变化。
+
+- profile 依赖为 `dsh-subagent-preset-select@1.4.0`（registry，不再是 `link:`），bundle 行已启用；安装目录共 22 个文件：1.3.0 的 19 个加上 `lead/icon.svg`、`worker/icon.svg`、`reader/icon.svg`。
+- registry 元数据：`latest` = `1.4.0`、`fileCount` = 22、`_npmUser` = GitHub Actions，带 provenance attestation。
+- Plugins 页三个组件行分别显示自己的图标：分支（lead）、铅笔（worker）、开卷书（reader）。该结论来自用户目视确认，仓库未保存截图。
+- 从 `link:` 切到 registry 安装时，profile 的 `node_modules` 里残留过 Junction，pnpm 报 `EPERM … rename`；删掉 Junction 后安装成功，`AGENTS.md` 已把该 Windows gotcha 记录下来。
+- 1.4.0 未改动 preset 行为，因此前面几次验收仍然适用；本节只覆盖打包与展示。
