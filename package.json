@@ -16,6 +16,8 @@
     "subagent"
   ],
   "exports": {
+    ".": "./preset-label/index.js",
+    "./client": "./preset-label/client.js",
     "./lead": "./lead/index.js",
     "./worker": "./worker/index.js",
     "./reader": "./reader/index.js",
@@ -31,6 +33,7 @@
   "files": [
     "README.md",
     "README.zh.md",
+    "preset-label",
     "lead",
     "worker",
     "reader",
@@ -58,8 +61,14 @@
       "patch": [
         "./lead/preset.patch.yml",
         "./worker/preset.patch.yml",
-        "./reader/preset.patch.yml"
+        "./reader/preset.patch.yml",
+        "./preset-label/cordis.patch.yml"
       ]
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": ["@deepseek-ai/dsh-client-ui-sidebar-right"]
     }
   },
   "publishConfig": {

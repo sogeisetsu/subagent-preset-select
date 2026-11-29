@@ -20,7 +20,13 @@
 - `scripts/find-locked-paths.cjs`（`npm run doctor:paths`）：扫出「存在但打不开」的条目——Windows 删除挂起留下的幽灵路径，`stat` 仍成功、任何打开（含管理员令牌与备份/还原特权）都被拒绝。只读，跳过 `.git` 与 `node_modules`，命中时退出码 1，可直接当门禁用。
 - `scripts/find-handle-holder.ps1`：逐进程枚举句柄表，指出哪个进程还开着目标路径（进程名、启动时间、句柄值），用来确认是谁让删除挂起无法完成；必须在 DSH 沙箱外运行（受限 shell 打不开其他进程的句柄，会全部报 `OPEN_FAILED err=5`）。
 - `lead` 的可指派预设池支持外部文件：`lead/preset.patch.yml` 的 `allowedAgentPresets` 改为 `!!js` 表达式，从 `<profile>/lead-presets.json` 读取字符串数组替换默认池；按 `^[a-z0-9-]+$` 过滤非法 id、去重且保序；文件缺失、JSON 损坏、非数组、空数组或空 `baseUrl` 均静默回退 `worker`、`reader`、`cordis`，不阻塞启动；`baseUrl` 同时兼容 file URL 与普通路径（含 Windows 空格/中文目录）。
+- 右侧栏与浮动面板里的子智能体标签显示它启动时使用的预设：新增客户端单元 `preset-label`，注册 `sidebar.right.pane.tab.title`（键 `@deepseek-ai/dsh-client-ui-subagent`），在子会话名后追加 `· <preset id>`；数据取自子会话的 `agentPreset` 与 `subagent.label` 两个 session projection，projection 未加载时保持原来的子会话名。主视图会话头仍由官方 `AgentPresetLabel` 显示预设名（该标签只覆盖主视图，本次补的是侧栏视图）。
 - `scripts/validate-preset-pool.cjs`（随 `npm run validate` 运行，另有 `npm run validate:preset-pool`）：从 patch 取出上述表达式，按 Loader 的 `with (ctx) { return eval(expr) }` 语义在 13 个场景下求值（缺失、合法数组、重复 id、坏 JSON、非数组、空数组、全非法、部分非法、file URL 带/不带尾斜杠、普通路径、空 `baseUrl`），断言回退池与过滤结果。
+
+### 变更
+
+- `package.json` 增加包根行所需的导出与清单：`exports["."]`（宿主半边）、`exports["./client"]`（浏览器产物）、`dsh.client`（`platform: web`、`immediately`）、`files` 收录 `preset-label`，`dsh.bundle.patch` 追加 `./preset-label/cordis.patch.yml`。
+- `scripts/validate-patch.cjs` 增加包根行与客户端产物的校验：声明顺序含 `preset-label`、该行名字必须等于包名、`exports["."]`/`exports["./client"]` 指向正确文件、`dsh.client.platform` 为 `web`、产物是 `window.__ModuleLoader__.load(` 注册且 id 等于包名、不含 JSX。
 
 ### 文档
 
