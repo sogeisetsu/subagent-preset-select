@@ -91,7 +91,9 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
 - `locale/{en,zh}.json` holds the bundle card text and `meta.detail`, which points
   at `README.md` (en) or `README.zh.md` (zh) so the Plugins detail page follows the
   Harness UI language.
-- `scripts/` holds the two checks above. `docs/verification.md` is the curated
+- `scripts/` holds the checks and triage tools above (`validate-patch.cjs`,
+  `scan-sessions.cjs`, `find-locked-paths.cjs`, `find-handle-holder.ps1`,
+  `release-assets.cjs`). `docs/verification.md` is the curated
   acceptance report; `docs/verification.zh.md` is the detailed Chinese report;
   `docs/acceptance/` holds the runbook and the run's machine report.
 - `verification/raw/` is regenerated evidence and is git-ignored; it contains
@@ -118,7 +120,8 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   purely internal ones as `内部：…`. An entry with no Release Tag stays there
   labelled 未发布; cutting a release renames that section to `[x.y.z] - YYYY-MM-DD`
   and bumps `package.json` `version`. After a release, keep a fresh `## [未发布]`
-  with `（暂无）`; new entries go there, never into the released section.
+  with `（暂无）`; new entries go there, never into the released section — write
+  them inside the `## [未发布]` block itself, not at the first `### 新增` heading.
 - **Merge, then push.** When the branch is complete and verified, merge it into
   `main` (a `--no-ff` merge commit keeps the branch and its section commits
   visible), and push `main` only after that merge. Immediately after a merge,
