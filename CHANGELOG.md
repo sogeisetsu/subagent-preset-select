@@ -22,6 +22,7 @@
 
 ### 文档
 
+- AGENTS 新增「Upstream submissions」：记录 `deepseek-ai/deepseek-harness` 只收 Discussion、不收外部 PR，提交前搜同根因帖子、注明 AI 协助并脱敏；已向 discussion #13191 补充 delete-pending 失败模式。
 - `docs/verification.md` / `docs/verification.zh.md` 补充 v1.4.0 的 npm 安装与图标验收记录（22 个文件、registry 元数据、三行图标目视确认、Junction gotcha），并把「Re-running」的安装步骤改为「npm 包或仓库根目录」两种。
 - README（中英）安装示例的钉版本从 `@1.3.0` 更新为 `@1.4.0`（跟随当前 release）。
 - CONTRIBUTING 新增「中文术语表」「文档清单」，发版步骤改用 `npm run release:assets`；AGENTS 补充「合并后立即建 topic 分支」、push 失败重试与 `git checkout-index -a -f` 会覆盖未提交改动的 gotcha。
