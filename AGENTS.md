@@ -34,6 +34,14 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
   the workflow pins npm 11 and must not pass `registry-url` to `actions/setup-node`
   (it injects `github.token` and shadows OIDC). Keep the package publishable: no
   `private`, `publishConfig.access` public.
+- The Desktop profile installs this bundle from the npm registry (`1.4.0`), not
+  from a `link:` to this checkout, so edits here are not live until you reinstall
+  with this repository root or publish a new version.
+- Release checklist: bump `version`, date `CHANGELOG.md` (`## [未发布]` becomes
+  `[x.y.z] - YYYY-MM-DD`, with a fresh `## [未发布]` left above), write
+  `docs/releases/<version>.md` from the template, build `npm pack` + zip +
+  `SHA256SUMS.txt`, then `gh release create v<version>` with those assets; the
+  release event runs the publish workflow.
 - Install and reload are Plugin Manager operations, not shell steps:
   `install_bundle` with **this repository root** as the target, and after editing
   the patch, manifest, locale files, or subpath modules toggle `set_bundle`
@@ -77,10 +85,10 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
 - `verification/raw/` is regenerated evidence and is git-ignored; it contains
   machine-specific paths and session ids, so it must not be committed.
 - Capability units are the layout rule: every preset or future tool row lives in
-  its own folder with its plugin, `locale/`, and patch file. Layout, the load
-  order, and how to add a preset / tool row / skill without touching other units
-  are in [`CONTRIBUTING.md`](CONTRIBUTING.md) → "Capability units and patch
-  files".
+  its own folder with its plugin, `locale/`, its own `icon.svg`, and patch file.
+  Layout, the load order, and how to add a preset / tool row / skill without
+  touching other units are in [`CONTRIBUTING.md`](CONTRIBUTING.md) → "Capability
+  units and patch files".
 
 ## Git workflow
 
@@ -97,11 +105,14 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
   an entry under `## [未发布]` — user-visible changes under 新增/变更/修复/文档,
   purely internal ones as `内部：…`. An entry with no Release Tag stays there
   labelled 未发布; cutting a release renames that section to `[x.y.z] - YYYY-MM-DD`
-  and bumps `package.json` `version`.
+  and bumps `package.json` `version`. After a release, keep a fresh `## [未发布]`
+  with `（暂无）`; new entries go there, never into the released section.
 - **Merge, then push.** When the branch is complete and verified, merge it into
   `main` (a `--no-ff` merge commit keeps the branch and its section commits
-  visible), and push `main` only after that merge. Do not push unfinished branch
-  work to `main` and do not force-push.
+  visible), and push `main` only after that merge. Immediately after a merge,
+  create the next topic branch before the next edit: do not keep editing while
+  `main` is checked out. Do not push unfinished branch work to `main` and do not
+  force-push.
 
 ## Conventions
 
@@ -139,18 +150,18 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
   committed, while `AGENTS.md` → `docs/Agents-zh.md` is a local-only mirror kept
   out of git by `.gitignore`.
 - Packaging: `package.json` `files` stays runtime-only — the patch, the subpath
-  plugins with their locales, `locale/*.json`, the icon, and the two READMEs that
-  the plugin page's `meta.detail` names. `AGENTS.md`, `CHANGELOG.md`,
-  `CONTRIBUTING.md`, `docs/`, `scripts/`, and `.github/` stay out of the tarball,
-  so users install only what the plugin needs at runtime.
+  plugins with their locales and icons, `locale/*.json`, the bundle icon, and the
+  two READMEs that the plugin page's `meta.detail` names. `AGENTS.md`,
+  `CHANGELOG.md`, `CONTRIBUTING.md`, `docs/`, `scripts/`, and `.github/` stay out
+  of the tarball, so users install only what the plugin needs at runtime.
 
 ## Environment and gotchas
 
 - Env names only: `DSH_HOME`, `DSH_PROFILE`, `DSH_PROFILE_DIR`, `DSH_INSTALL_DIR`,
   `DSH_NODE_EXECUTABLE`. Never hard-code their values.
-- Available presets are `standard`, `ptc`, `minimal`, `cordis` (shipped) plus
-  `lead`, `worker`, `reader` (this bundle). `minimal` has no
-  `tool-subagent-control`, so it is a poor child preset.
+- Available presets are `standard`, `ptc`, `minimal`, `cordis` (shipped; DSH calls
+  `cordis` 创造模式 / Creator mode) plus `lead`, `worker`, `reader` (this bundle).
+  `minimal` has no `tool-subagent-control`, so it is a poor child preset.
 - A preset is bound when an agent starts; a session cannot switch after its first
   turn (`agent-preset/locked`). Verify changes in a new session.
 - `lead` inherits `standard` and does not mount `tool-cordis`, so only the
@@ -162,10 +173,19 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
   decompress frame by frame (the scan script does).
 - Line endings: `.gitattributes` normalizes every text file to LF (`* text=auto
   eol=lf`); keep edits LF-only. If a file still shows CRLF in the working tree,
-  run `git checkout-index -a -f` to re-materialize it from the index.
+  restore it from the index with `git restore --source=HEAD <path>`; only run
+  `git checkout-index -a -f` on a clean tree, because it overwrites uncommitted
+  edits (PowerShell writers may also reintroduce CRLF — check before committing).
 - The preset roster's 「模式说明 / 如何使用」 buttons are hard-coded for the four
   shipped preset ids in `@deepseek-ai/dsh-client-ui-agent-preset`; a custom preset
   cannot get them without patching that shipped package.
+- Switching a bundle from a `link:` install to a registry install on Windows can
+  leave a Junction at `<profile>/node_modules/<name>`; pnpm then fails with
+  `EPERM … rename`. Remove that Junction (it is only a link) and retry
+  `install_bundle`.
+- `git push` can fail here with Windows schannel or TLS errors; retry once, and
+  prefer `git -c credential.helper='!gh auth git-credential' push` over storing
+  credentials.
 - Windows: if `pwsh`/`git` fail with `windows-acl workspace grant failed`, run the
   repair script of the `diagnose-windows-sandbox-acl` skill first.
 
@@ -175,5 +195,7 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
   (`package.json`, `cordis.patch.yml`); use `plugin_manager`.
 - Do not patch or overwrite the shipped `preset-standard` declaration, and do not
   target the bare `tool-subagent` / `delegation` ids from a profile patch.
+- Do not edit the installed copy under `<profile>/node_modules/<name>/`; updates
+  replace it. Change the checkout and reinstall, or ship a bundle override.
 - Do not commit `verification/raw/` or other machine-specific evidence.
 - Do not `git reset --hard` or force-push.
