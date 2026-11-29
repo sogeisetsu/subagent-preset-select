@@ -170,6 +170,19 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   `CHANGELOG.md`, `CONTRIBUTING.md`, `docs/`, `scripts/`, and `.github/` stay out
   of the tarball, so users install only what the plugin needs at runtime.
 
+## Upstream submissions
+
+- `deepseek-ai/deepseek-harness` does **not** accept external pull requests
+  (`CONTRIBUTING.md`); bugs and ideas go to GitHub Discussions. There is no
+  `SECURITY.md`, so no private security channel is defined yet.
+- Before posting, search existing discussions (GraphQL `search(..., type:
+  DISCUSSION)`) and prefer adding evidence to a thread with the same root cause
+  over opening a new one; open a new thread only for a distinct failure mode.
+- Disclose AI assistance, redact local paths, usernames, session-log bodies, and
+  secrets; never paste an unredacted log.
+- Recorded submission: discussion #13191 (chokidar watcher left on a deleted
+  directory, Windows) — added the delete-pending failure mode on 2026-11-29.
+
 ## Environment and gotchas
 
 - Env names only: `DSH_HOME`, `DSH_PROFILE`, `DSH_PROFILE_DIR`, `DSH_INSTALL_DIR`,
