@@ -30,6 +30,7 @@
 ### 变更
 
 - `package.json` 增加包根行所需的导出与清单：`exports["."]`（宿主半边）、`exports["./client"]`（浏览器产物）、`dsh.client`（`platform: web`、`immediately`）、`files` 收录 `preset-label`，`dsh.bundle.patch` 追加 `./preset-label/cordis.patch.yml`。
+- 内部：新增 `scripts/validate-client.cjs`（随 `npm run validate` 运行，另有 `npm run validate:client`）：按 `window.__ModuleLoader__` 契约加载浏览器产物、用桩 React 与桩客户端上下文执行 `apply`，断言它只往 `conversation.session.header.actions.subagent.footer` 注册一条、并且用假 projection 渲染出 `子会话名 · 预设 id`、对空目录与无预设子会话返回空。这样客户端单元在进真实页面之前就能被 CI 拦住。
 - `scripts/validate-patch.cjs` 增加包根行与客户端产物的校验：声明顺序含 `preset-label`、该行名字必须等于包名、`exports["."]`/`exports["./client"]` 指向正确文件、`dsh.client.platform` 为 `web`、产物是 `window.__ModuleLoader__.load(` 注册且 id 等于包名、不含 JSX。
 
 ### 文档

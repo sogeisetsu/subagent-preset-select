@@ -10,11 +10,13 @@ installable package; `README.md` / `README.zh.md` are the user-facing docs and
 
 ```sh
 npm install                 # installs the validator's js-yaml (devDependency only)
-npm run validate            # validate-patch.cjs, then validate-preset-pool.cjs: parses
-                            # the patch, compiles every !!js expression, asserts the
-                            # declarations, and evaluates the allowlist expression
+npm run validate            # validate-patch.cjs, validate-preset-pool.cjs, then
+                            # validate-client.cjs: parses the patch, compiles every
+                            # !!js expression, asserts the declarations and the
+                            # browser artifact, evaluates the allowlist expression
 npm run validate:preset-pool
                             # only the <profile>/lead-presets.json check (13 fixtures)
+npm run validate:client     # only the browser-artifact smoke check
 node scripts/scan-sessions.cjs <encoded-workspace-dir>
                             # decodes this workspace's DSH session logs into
                             # verification/raw/ (git-ignored) as acceptance evidence
@@ -29,7 +31,9 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   DSH-launched shell it also falls back to the profile's `js-yaml` when
   `node_modules` is absent. The allowlist check reads the `!!js` expression out of
   `lead/preset.patch.yml` instead of restating it, so editing the row without
-  changing its documented behavior fails the run.
+  changing its documented behavior fails the run; `validate-client.cjs` mounts the
+  browser artifact against a stub module loader and stub React, so a registration
+  or rendering mistake fails before it reaches a page.
 - `scan-sessions.cjs` needs Node >= 22.15 (zlib zstd) and `DSH_HOME` (set by DSH
   shells); pass the encoded workspace directory explicitly.
 - `npm run doctor:paths` is read-only, skips `.git` and `node_modules`, prints the
@@ -123,10 +127,11 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   at `README.md` (en) or `README.zh.md` (zh) so the Plugins detail page follows the
   Harness UI language.
 - `scripts/` holds the checks and triage tools above (`validate-patch.cjs`,
-  `validate-preset-pool.cjs`, `scan-sessions.cjs`, `find-locked-paths.cjs`,
-  `find-handle-holder.ps1`, `release-assets.cjs`). `docs/verification.md` is the
-  curated acceptance report; `docs/verification.zh.md` is the detailed Chinese
-  report; `docs/acceptance/` holds the runbook and the run's machine report.
+  `validate-preset-pool.cjs`, `validate-client.cjs`, `scan-sessions.cjs`,
+  `find-locked-paths.cjs`, `find-handle-holder.ps1`, `release-assets.cjs`).
+  `docs/verification.md` is the curated acceptance report;
+  `docs/verification.zh.md` is the detailed Chinese report; `docs/acceptance/`
+  holds the runbook and the run's machine report.
 - `verification/raw/` is regenerated evidence and is git-ignored; it contains
   machine-specific paths and session ids, so it must not be committed.
 - Capability units are the layout rule: every preset or future tool row lives in

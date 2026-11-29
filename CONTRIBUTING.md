@@ -29,6 +29,7 @@ the Agent presets, their localized docs, and the verification scripts.
 | `locale/{en,zh}.json` | bundle card text and the per-language `meta.detail` |
 | `scripts/validate-patch.cjs` | offline structural check of the patch |
 | `scripts/validate-preset-pool.cjs` | evaluates the `lead` allowlist expression over its fixture set |
+| `scripts/validate-client.cjs` | mounts the browser artifact against stub loader/React and renders its footer |
 | `scripts/scan-sessions.cjs` | host-side acceptance evidence from DSH session logs |
 | `docs/` | verification report and acceptance runbook |
 | `AGENTS.md` | conventions for coding agents |
@@ -37,9 +38,11 @@ the Agent presets, their localized docs, and the verification scripts.
 
 ```sh
 npm install                     # installs js-yaml for the validators (devDependency only)
-npm run validate                # patch structure + every !!js expression, then the
-                                # lead-presets.json allowlist fixtures
+npm run validate                # patch structure + every !!js expression, the
+                                # lead-presets.json allowlist fixtures, then the
+                                # browser-artifact smoke check
 npm run validate:preset-pool    # only the allowlist fixtures
+npm run validate:client         # only the browser-artifact smoke check
 ```
 
 There is no test suite: the validators plus a manual acceptance run
