@@ -1,6 +1,6 @@
 {
   "name": "dsh-subagent-preset-select",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "type": "module",
   "description": "Adds the Lead preset: when Lead runs as the root agent, its subagent tool takes an agent_preset parameter so each spawned child can run a different Agent preset; Worker and Reader ship as teammate presets.",
   "license": "MIT",
