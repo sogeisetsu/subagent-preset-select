@@ -10,23 +10,27 @@
 - `## [未发布]` 表示这些改动**还没有对应的 Release Tag**。发版时把这一节改名为 `[x.y.z] - YYYY-MM-DD`（日期写发版日），同时把 `package.json` 的 `version` 改成同一个号并打 tag。
 - 已发布的版本不再改动；发版之后的新改动继续写进新的 `## [未发布]`。
 - 只保留实际用到的分类：新增、变更、废弃、移除、修复、安全、文档。
+- **写入位置**：新条目放在 `## [未发布]` 与下一个版本标题之间；不要用「第一个 `### 新增`」来定位——发版后第一个分类标题属于已发布版本，之前两次就是这样把条目写进了旧版本。
 
 ## [未发布]
 
 ### 新增
 
+- `scripts/release-assets.cjs`（`npm run release:assets`）：一条命令完成发版资产——`npm pack`、同布局 `.zip`、`SHA256SUMS.txt`，并打印 tarball 文件清单供 release notes 使用；默认输出 `verification/release/v<version>/`（已忽略）。
 - `scripts/find-locked-paths.cjs`（`npm run doctor:paths`）：扫出「存在但打不开」的条目——Windows 删除挂起留下的幽灵路径，`stat` 仍成功、任何打开（含管理员令牌与备份/还原特权）都被拒绝。只读，跳过 `.git` 与 `node_modules`，命中时退出码 1，可直接当门禁用。
 - `scripts/find-handle-holder.ps1`：逐进程枚举句柄表，指出哪个进程还开着目标路径（进程名、启动时间、句柄值），用来确认是谁让删除挂起无法完成；必须在 DSH 沙箱外运行（受限 shell 打不开其他进程的句柄，会全部报 `OPEN_FAILED err=5`）。
 
 ### 文档
 
+- CONTRIBUTING 新增「中文术语表」「文档清单」，发版步骤改用 `npm run release:assets`；AGENTS 补充「合并后立即建 topic 分支」、push 失败重试与 `git checkout-index -a -f` 会覆盖未提交改动的 gotcha。
+- 修正 `CHANGELOG.md`：[1.4.0] 小节里误入的发版后条目（`release-assets`、术语表）移回 `## [未发布]`；「怎么写」补一条写入位置规则，避免再按「第一个 `### 新增`」定位。
+- AGENTS 的 `scripts/` 说明更新为现有四个工具；`.agents/skills/bilingual-sync/SKILL.md` 增加术语表引用、标点与示例版本号自检。
 - AGENTS「Environment and gotchas」新增「删除挂起幽灵条目」的识别与解除流程：DSH 加载器报 `cannot resolve …: permission denied`、`Get-Acl` 报 `Attempted to perform an unauthorized operation`、`git status` 把受版本控制的内容显示为已删除，三者同时出现时先找句柄持有者而不是改权限表；「Commands」补充 `npm run doctor:paths` 与 `find-handle-holder.ps1` 两条诊断命令及其运行前提。
 
 ## [1.4.0] - 2026-11-29
 
 ### 新增
 
-- `scripts/release-assets.cjs`（`npm run release:assets`）：一条命令完成发版资产——`npm pack`、同布局 `.zip`、`SHA256SUMS.txt`，并打印 tarball 文件清单供 release notes 使用；默认输出 `verification/release/v<version>/`（已忽略）。
 - 三个 preset 各自的图标：`lead/icon.svg`（分支/委派）、`worker/icon.svg`（蓝铅笔 + 琥珀笔尖）、`reader/icon.svg`（开卷书），通过 `./<id>/icon` 导出；Plugins 页的三个组件行不再共用同一个图标。
 
 ### 变更
@@ -36,7 +40,6 @@
 
 ### 文档
 
-- CONTRIBUTING 新增「中文术语表」「文档清单」，发版步骤改用 `npm run release:assets`；AGENTS 补充「合并后立即建 topic 分支」、push 失败重试与 `git checkout-index -a -f` 会覆盖未提交改动的 gotcha。
 - README（中英）「修改可被指派的预设池」重写：说明 DSH patch 覆盖是**整份替换 `config`、不会深合并**，因此给出 `cp lead/preset.patch.yml` 的复制命令、bundle 最小结构与「只改白名单一行」的写法，并注明本插件保持安装、`worker`/`reader`/`cordis` 仍由它提供；同时修正中文版的 `subagent ` 反引号、`cordis`（创造模式）与「增删这个该字段」笔误。
 - README 中文版许可证改为更自然的中文写法「本项目采用 [MIT](LICENSE) 许可证」，不再直译英文的「MIT——见 LICENSE」。
 - README（中英）自定义预设补充「写一个 bundle 覆盖 `lead` 声明」的完整示例（目录结构、package.json、只改 `allowedAgentPresets` 一行、安装说明）；英文版与中文版逐节对齐，并修正中文里重复的「创造模式」、`profile ` 反引号多余空格、重复的「加强版」表述与许可证换行。
