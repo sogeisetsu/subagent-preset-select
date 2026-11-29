@@ -13,6 +13,10 @@
 
 ## [未发布]
 
+（暂无）
+
+## [1.4.0] - 2026-11-29
+
 ### 新增
 
 - 三个 preset 各自的图标：`lead/icon.svg`（分支/委派）、`worker/icon.svg`（蓝铅笔 + 琥珀笔尖）、`reader/icon.svg`（开卷书），通过 `./<id>/icon` 导出；Plugins 页的三个组件行不再共用同一个图标。
@@ -133,7 +137,8 @@
 - 离线校验脚本 `scripts/validate-patch.cjs` 与宿主机取证脚本 `scripts/scan-sessions.cjs`。
 - 首次验收：新会话（根 preset = `lead`）中 `agent_preset` 生效；子会话分别以 `worker`、`reader`、`cordis` 启动，省略参数时继承父 preset；Team 四个任务工具可用；官方 `standard` 未被覆盖。
 
-[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.3.0...HEAD
+[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.2.2...v1.3.0
 [1.2.2]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.2.0...v1.2.1
