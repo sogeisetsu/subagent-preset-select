@@ -24,6 +24,7 @@
 
 ### 文档
 
+- README（中英）「修改可被指派的预设池」重写：说明 DSH patch 覆盖是**整份替换 `config`、不会深合并**，因此给出 `cp lead/preset.patch.yml` 的复制命令、bundle 最小结构与「只改白名单一行」的写法，并注明本插件保持安装、`worker`/`reader`/`cordis` 仍由它提供；同时修正中文版的 `subagent ` 反引号、`cordis`（创造模式）与「增删这个该字段」笔误。
 - README 中文版许可证改为更自然的中文写法「本项目采用 [MIT](LICENSE) 许可证」，不再直译英文的「MIT——见 LICENSE」。
 - README（中英）自定义预设补充「写一个 bundle 覆盖 `lead` 声明」的完整示例（目录结构、package.json、只改 `allowedAgentPresets` 一行、安装说明）；英文版与中文版逐节对齐，并修正中文里重复的「创造模式」、`profile ` 反引号多余空格、重复的「加强版」表述与许可证换行。
 - README（中英）Lead vs `standard` 对比改为明确表述「`lead` 只是在 `standard` 上改了一个地方，其余人设/指令/工具/技能/市场完全一样」，可看作「能按子智能体指定预设的 standard 加强版」。

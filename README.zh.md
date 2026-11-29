@@ -135,7 +135,7 @@ my-lead-extended/
 allowedAgentPresets: [worker, reader, cordis, my-reviewer]
 ```
 
-然后在 **插件 → 添加插件** 里填这个 bundle 目录的路径。同 id 的声明会覆盖本插件的 `preset-lead`，安装后新开会话即生效。
+然后在 **插件 → 添加插件** 里填这个 bundle 目录的路径。同 id 的声明会覆盖本插件的 `preset-lead`，安装后新开会话即生效。本插件保持安装即可，`worker` / `reader` / `cordis` 仍由它提供。
 
 ## 参与贡献
 

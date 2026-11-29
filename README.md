@@ -156,7 +156,8 @@ allowedAgentPresets: [worker, reader, cordis, my-reviewer]
 
 Then install that directory from **Plugins → Add plugin**. A declaration with the
 same id overrides this bundle's `preset-lead`, so it takes effect in the next new
-conversation.
+conversation. Keep this bundle installed; it still provides `worker`, `reader`, and
+`cordis`.
 
 ## Contributing
 
