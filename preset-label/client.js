@@ -35,12 +35,16 @@ window.__ModuleLoader__.load({
      */
     function SubagentPresetFooter(props) {
       const { sessionId, useSessions } = props
-      /** Direct children of this Session, from the Host's catalog projection. */
+      /**
+       * Direct children of this Session. The Host projects `subagentCatalog` as
+       * a plain array of catalog entries (see the shipped TeamBoard footer,
+       * which counts it with `.length`), not the client-side snapshot object.
+       */
       const entries = useSessions((state) => {
         const values = state.projectionsBySession[sessionId] === undefined
           ? undefined
           : state.projectionsBySession[sessionId].values
-        return values === undefined ? undefined : values.subagentCatalog?.entries
+        return values === undefined ? undefined : values.subagentCatalog
       })
       /** Session summaries, for each child's own preset projection. */
       const summaries = useSessions((state) => state.byId)
