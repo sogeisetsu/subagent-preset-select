@@ -146,6 +146,39 @@ relative to the patch file.
   [#3610](https://github.com/deepseek-ai/deepseek-harness/discussions/3610)), so
   roster descriptions are written bilingually.
 
+### Chinese terminology
+
+Chinese docs use these fixed terms; they came out of repeated review corrections:
+
+| English / UI label | Chinese | Notes |
+| --- | --- | --- |
+| preset | 预设 | first mention may read 预设（preset）; later只用「预设」 |
+| preset pool | 可指派的预设池 | not「预设集合」 |
+| Agent preset (Settings) | Agent 预设 | the entry is 「设置 → Agent 预设」, never「智能体预设」 |
+| Plugins / Add plugin | 插件 / 添加插件 | exact UI labels |
+| Creator mode (`cordis`) | 创造模式 | only for the `cordis` preset; keep the id in backticks |
+| bundle | bundle | keep the English word; explain as「插件包」on first use if needed |
+| license line | 「本项目采用 [MIT](LICENSE) 许可证。」 | do not translate "MIT — see LICENSE" literally |
+| Lead / Worker / Reader / `agent_preset` / tool ids | keep as-is | never translate preset ids or tool names |
+
+Punctuation: use full-width punctuation in Chinese prose, never a dash as a verb
+("MIT——见…"), and keep Latin terms in backticks or plain ASCII.
+
+### Documentation checklist
+
+Before handing a README change over, check:
+
+- Sections in this order: two-paragraph intro (Lead + teammates), Lead vs
+  `standard`, assignable preset pool, installation, usage, rollback,
+  contributing, license. No agent-team collaboration claims.
+- Lead vs `standard` says in one sentence that Lead is `standard` with one
+  change and everything else identical; the table repeats that.
+- Installation lists the UI path first (插件 → 添加插件, npm name / GitHub
+  address / local path) and the CLI second.
+- Examples use `@latest`; a pinned example version matches the current release.
+- Both languages have the same heading sequence and satisfy the terminology
+  table above.
+
 ### Installing your build
 
 - Plugin Manager: `install_bundle` with this repository root as the target, then
@@ -168,7 +201,9 @@ relative to the patch file.
 
 1. Rename the `## [未发布]` section of [`CHANGELOG.md`](CHANGELOG.md) to `[x.y.z] - YYYY-MM-DD`, then bump `version` in `package.json`.
 2. Merge the release branch into `main` and push.
-3. Build the package (`npm pack`) and attach to the `v<version>` release:
+3. Run `npm run release:assets` (defaults to `verification/release/v<version>/`).
+   It packs the tarball, builds the `.zip`, writes `SHA256SUMS.txt`, and prints
+   the file list for the release-note tree. Attach:
    - `dsh-subagent-preset-select-<version>.tgz` — the installable package;
    - `dsh-subagent-preset-select-<version>.zip` — the same files for browsing;
    - `SHA256SUMS.txt` — checksums for both.
