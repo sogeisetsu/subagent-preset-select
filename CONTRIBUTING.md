@@ -28,6 +28,7 @@ the Agent presets, their localized docs, and the verification scripts.
 | `lead/`, `worker/`, `reader/` | one capability unit per preset: its subpath plugin, its `locale/`, its `preset.patch.yml` declaration, and its `icon.svg` |
 | `locale/{en,zh}.json` | bundle card text and the per-language `meta.detail` |
 | `scripts/validate-patch.cjs` | offline structural check of the patch |
+| `scripts/validate-preset-pool.cjs` | evaluates the `lead` allowlist expression over its fixture set |
 | `scripts/scan-sessions.cjs` | host-side acceptance evidence from DSH session logs |
 | `docs/` | verification report and acceptance runbook |
 | `AGENTS.md` | conventions for coding agents |
@@ -35,11 +36,13 @@ the Agent presets, their localized docs, and the verification scripts.
 ## Setup and checks
 
 ```sh
-npm install       # installs js-yaml for the validator (devDependency only)
-npm run validate  # parses the patch and compiles every !!js expression
+npm install                     # installs js-yaml for the validators (devDependency only)
+npm run validate                # patch structure + every !!js expression, then the
+                                # lead-presets.json allowlist fixtures
+npm run validate:preset-pool    # only the allowlist fixtures
 ```
 
-There is no test suite: the validator plus a manual acceptance run
+There is no test suite: the validators plus a manual acceptance run
 ([`docs/acceptance/lead-check.md`](docs/acceptance/lead-check.md)) are the
 checks. CI runs `npm run validate` on every push and pull request.
 
@@ -65,7 +68,13 @@ checks. CI runs `npm run validate` on every push and pull request.
   rows; a bare `tool-subagent` / `delegation` id in a profile patch hits the
   wrong row.
 - Keep `lead` a faithful copy of the shipped `standard` plugin list; the only
-  intentional config change is `allowedAgentPresets`.
+  intentional config change is `allowedAgentPresets`. That field is a `!!js`
+  expression, not a literal: it reads `<profile>/lead-presets.json`, filters ids
+  to `^[a-z0-9-]+$`, de-duplicates them, and returns `worker`, `reader`, `cordis`
+  on every failure (a missing file, bad JSON, a non-array, an empty result, a
+  throwing read). Keep it synchronous — config resolution is — and keep the
+  fallback itself a valid non-empty config value: the tool schema requires at
+  least one id. The file is profile state and never ships.
 - Rows are **subpath plugins** because the Plugins page derives each row's title
   and description from its module specifier; keep the matching
   `<preset>/locale/{en,zh}.json` pair when you add or rename a row.
@@ -117,8 +126,11 @@ To add a **preset**, touch its own unit plus the manifest and the check:
    named `<package>/<id>`.
 2. Add `"./<id>"` and `"./<id>/locale/*.json"` to `exports`, `"<id>"` to `files`,
    and `"./<id>/preset.patch.yml"` to `dsh.bundle.patch` at its load position.
-3. Add the id to the expected declarations in `scripts/validate-patch.cjs`, and to
-   `allowedAgentPresets` only if it mounts `tool-subagent-control`.
+3. Add the id to the expected declarations in `scripts/validate-patch.cjs`. Make it
+   assignable only if it mounts `tool-subagent-control`: list it in
+   `<profile>/lead-presets.json`, or replace the spawn row's `allowedAgentPresets`
+   line with a literal through a bundle override (README → "Change the assignable
+   preset pool").
 4. `npm run validate`.
 
 To add a **host/tool row**, create its unit folder with a `cordis.patch.yml`, list

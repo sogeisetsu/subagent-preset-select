@@ -10,8 +10,11 @@ installable package; `README.md` / `README.zh.md` are the user-facing docs and
 
 ```sh
 npm install                 # installs the validator's js-yaml (devDependency only)
-npm run validate            # node scripts/validate-patch.cjs — parses the patch,
-                            # compiles every !!js expression, asserts the declarations
+npm run validate            # validate-patch.cjs, then validate-preset-pool.cjs: parses
+                            # the patch, compiles every !!js expression, asserts the
+                            # declarations, and evaluates the allowlist expression
+npm run validate:preset-pool
+                            # only the <profile>/lead-presets.json check (13 fixtures)
 node scripts/scan-sessions.cjs <encoded-workspace-dir>
                             # decodes this workspace's DSH session logs into
                             # verification/raw/ (git-ignored) as acceptance evidence
@@ -24,7 +27,9 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
 
 - `npm run validate` needs no DSH environment once `npm install` ran; inside a
   DSH-launched shell it also falls back to the profile's `js-yaml` when
-  `node_modules` is absent.
+  `node_modules` is absent. The allowlist check reads the `!!js` expression out of
+  `lead/preset.patch.yml` instead of restating it, so editing the row without
+  changing its documented behavior fails the run.
 - `scan-sessions.cjs` needs Node >= 22.15 (zlib zstd) and `DSH_HOME` (set by DSH
   shells); pass the encoded workspace directory explicitly.
 - `npm run doctor:paths` is read-only, skips `.git` and `node_modules`, prints the
@@ -67,9 +72,11 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   `reader/preset.patch.yml` each declare one preset beside its subpath plugin,
   `locale/`, and its own `icon.svg` (exported as `./<id>/icon`).
   - `lead` — a copy of the shipped `standard` plugin list (23 rows); its only
-    intended change is `allowedAgentPresets: [worker, reader, cordis]` on the
-    spawn `tool-subagent` row, which becomes the model-visible `agent_preset`
-    enum.
+    intended change is the spawn `tool-subagent` row's `allowedAgentPresets`,
+    which becomes the model-visible `agent_preset` enum. That value is a `!!js`
+    expression, not a literal: it replaces the shipped `worker`, `reader`,
+    `cordis` fallback with the ids in `<profile>/lead-presets.json` and returns
+    the fallback on every failure.
   - `worker` / `reader` — minimal teammate presets; `reader` mounts `tool-fs`
     with `write: false, edit: false`. Both mount `skill-filesystem` + `tool-skill`
     (project and user skill roots; the shipped `dsh-doc` directory is lead-only),
@@ -80,6 +87,13 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   a team it could neither be reached nor answer. `worker`, `reader`, and `cordis`
   all mount it; the shipped `minimal` preset is deliberately excluded for exactly
   this reason.
+- The allowlist file is **profile state**, not package content:
+  `<profile>/lead-presets.json` is written by the user and never shipped. The
+  expression that reads it must stay synchronous (config resolution is), treat
+  `baseUrl` as a `file:` URL or a plain path, and return a non-empty string array
+  on every branch — the tool's schema requires at least one id, so an empty or
+  throwing result would fail the mount. Every failure path therefore returns the
+  shipped fallback; `scripts/validate-preset-pool.cjs` pins that contract.
 - Each row names its own **subpath plugin** (`dsh-subagent-preset-select/lead`,
   `/worker`, `/reader`) instead of the shared `@deepseek-ai/dsh-agent-preset`
   specifier. The Plugins page derives a component row's title and description from
@@ -92,10 +106,10 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   at `README.md` (en) or `README.zh.md` (zh) so the Plugins detail page follows the
   Harness UI language.
 - `scripts/` holds the checks and triage tools above (`validate-patch.cjs`,
-  `scan-sessions.cjs`, `find-locked-paths.cjs`, `find-handle-holder.ps1`,
-  `release-assets.cjs`). `docs/verification.md` is the curated
-  acceptance report; `docs/verification.zh.md` is the detailed Chinese report;
-  `docs/acceptance/` holds the runbook and the run's machine report.
+  `validate-preset-pool.cjs`, `scan-sessions.cjs`, `find-locked-paths.cjs`,
+  `find-handle-holder.ps1`, `release-assets.cjs`). `docs/verification.md` is the
+  curated acceptance report; `docs/verification.zh.md` is the detailed Chinese
+  report; `docs/acceptance/` holds the runbook and the run's machine report.
 - `verification/raw/` is regenerated evidence and is git-ignored; it contains
   machine-specific paths and session ids, so it must not be committed.
 - Capability units are the layout rule: every preset or future tool row lives in
@@ -136,7 +150,9 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
 - Evidence first: acceptance claims cite real tool output; the curated summary
   goes to `docs/verification.md`, the runbook to `docs/acceptance/`.
 - Keep the patch insert-only and keep `lead` a faithful copy of the shipped
-  `standard` row; the only intentional config change is `allowedAgentPresets`.
+  `standard` row; the only intentional config change is `allowedAgentPresets`,
+  whose `!!js` expression reads `<profile>/lead-presets.json` and falls back to
+  `worker`, `reader`, `cordis`.
 - `!!js` values are evaluated against the loading plugin's context
   (`with (ctx) { return eval(expr) }`), where `baseUrl` is the root Include's base
   — the profile directory for rows a bundle patch inserts, not the declaring patch
@@ -192,6 +208,10 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   `minimal` has no `tool-subagent-control`, so it is a poor child preset.
 - A preset is bound when an agent starts; a session cannot switch after its first
   turn (`agent-preset/locked`). Verify changes in a new session.
+- `<profile>/lead-presets.json` is read when this bundle's row mounts, not per
+  delegation: after editing it, toggle the bundle off/on in Plugins (or restart
+  DSH), then check the new session. `scripts/scan-sessions.cjs` records the exposed
+  `agent_preset` enum, which is the cheapest evidence that the file was picked up.
 - `lead` inherits `standard` and does not mount `tool-cordis`, so only the
   `cordis` preset sees `cordis_inspect_*`. Verify lead's tool schema from its own
   definitions or from the session log.
