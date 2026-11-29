@@ -67,10 +67,12 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
 ## Architecture
 
 - The patch files listed in `package.json` `dsh.bundle.patch` insert exactly three
-  `@deepseek-ai/dsh-agent-preset`-shaped declarations and patch nothing else:
+  `@deepseek-ai/dsh-agent-preset`-shaped declarations plus one package-root row
+  for the browser artifact, and patch nothing else:
   `lead/preset.patch.yml`, `worker/preset.patch.yml`, and
   `reader/preset.patch.yml` each declare one preset beside its subpath plugin,
-  `locale/`, and its own `icon.svg` (exported as `./<id>/icon`).
+  `locale/`, and its own `icon.svg` (exported as `./<id>/icon`);
+  `preset-label/cordis.patch.yml` declares the package-root row.
   - `lead` — a copy of the shipped `standard` plugin list (23 rows); its only
     intended change is the spawn `tool-subagent` row's `allowedAgentPresets`,
     which becomes the model-visible `agent_preset` enum. That value is a `!!js`
@@ -102,6 +104,17 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   Each `*/index.js` re-exports the shipped declaration plugin; the package
   declares `@deepseek-ai/dsh-agent-preset` as a peer so the linked install resolves
   that import from the DSH installation.
+- The bundle also serves one **browser artifact**, the `preset-label/` unit: a
+  client unit needs a Loader row named exactly after the package
+  (`preset-label/cordis.patch.yml`, drawn by `exports["."]` and declared by
+  `dsh.client`), because `dsh-client-modules` only treats a bare package-name row
+  as a client row. The client half registers `sidebar.right.pane.tab.title`
+  (key `@deepseek-ai/dsh-client-ui-subagent`) and renders
+  `child label · preset id` from the child's `agentPreset` and `subagent.label`
+  projections. The main-view header label is the shipped
+  `@deepseek-ai/dsh-client-ui-agent-preset` one and stays untouched: that package
+  renders it for the session you are viewing, which is why the side-pane chip is
+  the only gap this bundle fills.
 - `locale/{en,zh}.json` holds the bundle card text and `meta.detail`, which points
   at `README.md` (en) or `README.zh.md` (zh) so the Plugins detail page follows the
   Harness UI language.

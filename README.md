@@ -94,6 +94,10 @@ The lead calls `subagent` with `agent_preset`:
 
 Omit `agent_preset` and the child inherits the parent's preset.
 
+To see which preset a child runs: open its conversation — the session header
+names the preset. A child opened in the right Sidebar or a floating panel keeps
+the parent on screen; its tab chip shows `<subagent name> · <preset id>`.
+
 ### Change the assignable preset pool
 
 Two separate things: a custom preset must be **declared** (that still needs a

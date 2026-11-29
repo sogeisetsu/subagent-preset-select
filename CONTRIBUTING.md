@@ -93,6 +93,7 @@ repository root:
 | Unit folder | Contains | Declared by |
 | --- | --- | --- |
 | `lead/`, `worker/`, `reader/` | `index.js` (the subpath plugin), `locale/{en,zh}.json`, `preset.patch.yml`, `icon.svg` | the preset row in that `preset.patch.yml` |
+| `preset-label/` (a client unit) | `index.js` (host half), `client.js` (browser artifact), `cordis.patch.yml` | a row named **exactly the package name** in that `cordis.patch.yml`, plus `exports["."]`, `exports["./client"]`, and `dsh.client` |
 | a future host/tool unit, e.g. `foo/` | its plugin module, `locale/` if the row has a Plugins entry, `cordis.patch.yml` for non-preset rows | that `cordis.patch.yml` |
 
 - A unit needs **no README**: a subpath plugin is not a package and never reads a
