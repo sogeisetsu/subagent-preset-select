@@ -150,6 +150,16 @@ include:preset-label  moduleName dsh-subagent-preset-select        enabled true 
 
 `include:preset-label`（moduleName `dsh-subagent-preset-select`）为 active，说明承载浏览器产物的包根行已挂载。但当时页面还没重新加载：`dsh.client` 产物只在页面加载时进入模块图，Desktop 的 Ctrl+R 不重载它，所以目视确认需要**完全退出并重开** DeepSeek Harness（步骤见 `docs/acceptance/preset-pool-check.md`）。
 
+`npm run validate:client` 在离线侧覆盖了这个产物：通过桩 `window.__ModuleLoader__` 加载 `preset-label/client.js`、用桩客户端上下文执行 `apply()`、用假 session projection 渲染 footer：
+
+```
+OK ./preset-label/client.js (browser artifact)
+ - artifact dsh-subagent-preset-select: 1 slot entry on conversation.session.header.actions.subagent.footer
+ - artifact dsh-subagent-preset-select: subagent-preset-label renders child labels with preset ids
+```
+
+它证明注册、槽位选择与渲染逻辑正确，但不证明页面真的加载了这个模块——那正是待补的重启后目视检查。
+
 ### 限制
 
 - UI 操作由用户在运行中的 Desktop 里完成；本会话无法做浏览器自动化，因此仓库不保存截图。

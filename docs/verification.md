@@ -103,6 +103,20 @@ not been reloaded at that point: a `dsh.client` bundle enters the module graph a
 page load, and Desktop's Ctrl+R does not reload it, so the visual check needs a
 full app restart (see `docs/acceptance/preset-pool-check.md`).
 
+`npm run validate:client` covers the artifact offline: it loads
+`preset-label/client.js` through a stub `window.__ModuleLoader__`, runs
+`apply()` against a stub client context, and renders the footer with fake
+Session projections. Result:
+
+```
+OK ./preset-label/client.js (browser artifact)
+ - artifact dsh-subagent-preset-select: 1 slot entry on conversation.session.header.actions.subagent.footer
+ - artifact dsh-subagent-preset-select: subagent-preset-label renders child labels with preset ids
+```
+
+That proves registration, slot choice, and rendering logic; it does not prove the
+page loads the module — that is the pending restart check.
+
 ### Limits
 
 - The UI checks were driven by the user in the running Desktop app; no browser
