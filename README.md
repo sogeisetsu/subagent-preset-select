@@ -4,18 +4,14 @@
 
 [![npm version](https://img.shields.io/npm/v/dsh-subagent-preset-select.svg)](https://www.npmjs.com/package/dsh-subagent-preset-select) [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
 
-Adds the **Lead** preset. It breaks the rule that a subagent only inherits its
-parent's preset: **Lead** can assign a different preset to each subagent it
-spawns. Two teammate presets, **Worker** (writable) and **Reader** (read-only),
-ship with it as ready-to-use options.
+Adds the **Lead** preset — it breaks the rule that a subagent only inherits its
+parent's preset: when Lead runs as the root agent, its `subagent` tool takes an
+`agent_preset` parameter and can assign a different preset to each child.
+
+Two teammate presets ship with it: the writable **Worker** and the read-only
+**Reader**.
 
 Requires **DSH 0.2.2-rc.5 Desktop** (DeepSeek Harness).
-
-## Features
-
-- A child preset is chosen per subagent instead of inherited from the parent.
-- `worker` and `reader` are ready to use; `cordis` (**Creator mode**) is available
-  for Cordis-related work.
 
 ## Lead vs `standard`
 
@@ -37,74 +33,11 @@ tools, skills, and markets — is identical to `standard`. Think of it as an
 |---|---|---|---|
 | `worker` | yes | yes | delegated implementation, tests, and reviews |
 | `reader` | no | no | read-only investigation and reporting |
-| `cordis` | yes | yes | a child that needs the Cordis inspection tools |
+| `cordis` (Creator mode) | yes | yes | a child that develops plugins in Creator mode |
 
 The pool comes from the `allowedAgentPresets` field in the `lead` declaration; a
-preset must appear there to be assignable. Add or remove entries to customize the
-pool.
-
-## Adding a custom preset
-
-A preset is an `@deepseek-ai/dsh-agent-preset` declaration. Its `config` requires
-`id` (lowercase letters, digits, and hyphens) and `plugins` (which may be empty);
-`name`, `description`, and `order` are optional. A minimal declaration:
-
-```yaml
-- insert:
-    - id: preset-my-reviewer
-      name: '@deepseek-ai/dsh-agent-preset'
-      config:
-        id: my-reviewer
-        name: My reviewer
-        plugins: []
-```
-
-To let Lead assign it, add its `id` to the allowlist on Lead's spawn row in
-`lead/preset.patch.yml`:
-
-```yaml
-- id: tool-subagent
-  config:
-    provider: spawn
-    toolName: subagent
-    modelSelection: true
-    modelDiscovery: true
-    allowedAgentPresets: [worker, reader, cordis, my-reviewer]
-```
-
-Then reload the bundle from **Plugins**.
-
-To extend Lead's assignable pool, **ship a bundle that overrides the `lead`
-declaration** instead of editing files under the installation directory. Example:
-
-```text
-my-lead-extended/
-├── package.json
-└── cordis.patch.yml   # copy dsh-subagent-preset-select/lead/preset.patch.yml and change one line
-```
-
-`package.json`:
-
-```json
-{
-  "name": "@you/lead-extended",
-  "version": "1.0.0",
-  "private": true,
-  "type": "module",
-  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
-}
-```
-
-Keep the full `preset-lead` declaration in `cordis.patch.yml` and change only the
-allowlist line:
-
-```yaml
-allowedAgentPresets: [worker, reader, cordis, my-reviewer]
-```
-
-Then install that bundle directory from **Plugins → Add plugin**. A declaration
-with the same id overrides this bundle's `preset-lead`, so it takes effect in the
-next new conversation.
+preset must appear there to be assignable. Add or remove entries to **change the
+assignable preset pool**.
 
 ## Installation
 
@@ -142,13 +75,15 @@ conversation:
 
 Sessions that are already running keep their previous preset.
 
-### Delegate with a preset
+### Delegate with different presets
 
 Ask for the teammate you want:
 
 - “Use a `worker` subagent to implement X and run the tests.”
 - “Use a `reader` subagent to investigate Y and report back.”
 - “Spawn one `worker` for the fix and one `reader` to review it.”
+- “Assign a subagent that does not inherit context, in Creator mode, to develop a
+  plugin for what we just discussed.”
 
 The lead calls `subagent` with `agent_preset`:
 
@@ -157,6 +92,71 @@ The lead calls `subagent` with `agent_preset`:
 ```
 
 Omit `agent_preset` and the child inherits the parent's preset.
+
+### Change the assignable preset pool
+
+Two things are needed: **declare** your custom preset, then **override** the
+`lead` declaration with a bundle that adds its `id` to `allowedAgentPresets`.
+
+#### 1. Declare a custom preset
+
+A preset is an `@deepseek-ai/dsh-agent-preset` declaration. Its `config` requires
+`id` (lowercase letters, digits, and hyphens) and `plugins` (which may be empty);
+`name`, `description`, and `order` are optional:
+
+```yaml
+- insert:
+    - id: preset-my-reviewer
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: my-reviewer
+        name: My reviewer
+        plugins: []
+```
+
+#### 2. Override the `lead` declaration with a bundle
+
+In DSH's patch rules, an override **replaces the whole `config`** — it is never
+deep-merged. So the bundle must carry the complete `preset-lead` declaration and
+change only the allowlist line. Copy it first:
+
+```sh
+cp lead/preset.patch.yml ../my-lead-extended/cordis.patch.yml
+```
+
+(For an installed package, copy
+`<profile>/node_modules/dsh-subagent-preset-select/lead/preset.patch.yml`.)
+
+The bundle only needs two files:
+
+```text
+my-lead-extended/
+├── package.json
+└── cordis.patch.yml
+```
+
+`package.json`:
+
+```json
+{
+  "name": "@you/lead-extended",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
+}
+```
+
+In `cordis.patch.yml`, change the allowlist line and add the custom preset's
+declaration to the same `insert` list:
+
+```yaml
+allowedAgentPresets: [worker, reader, cordis, my-reviewer]
+```
+
+Then install that directory from **Plugins → Add plugin**. A declaration with the
+same id overrides this bundle's `preset-lead`, so it takes effect in the next new
+conversation.
 
 ## Contributing
 

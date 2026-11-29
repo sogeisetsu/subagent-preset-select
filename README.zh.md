@@ -4,14 +4,11 @@
 
 [![npm version](https://img.shields.io/npm/v/dsh-subagent-preset-select.svg)](https://www.npmjs.com/package/dsh-subagent-preset-select) [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
 
-新增 **Lead** 预设。它打破了「子智能体只会继承父级预设」的限制：**Lead** 可以为每个子智能体指定不同的预设。另外附带两个现成的队友预设：可写的 **Worker** 与只读的 **Reader**。
+新增 **Lead** 预设——它打破了「子智能体只会继承父级预设」的限制：当 Lead 作为根智能体运行时，它的 `subagent` 工具带 `agent_preset` 参数，可以为每个子智能体指定不同的预设。
+
+另外附带两个现成的队友预设：可写的 **Worker** 与只读的 **Reader**。
 
 适用于 **DSH 0.2.2-rc.5 Desktop**（DeepSeek Harness）。
-
-## 特性
-
-- 子智能体的预设按需指定，不再只能继承父级。
-- `worker` 与 `reader` 开箱即用；需要 Cordis 相关工作时可用 `cordis`（创造模式）。
 
 ## Lead 与 `standard` 的对比
 
@@ -26,69 +23,13 @@
 
 ## 可指派的预设池
 
-| 预设       | 能改文件 | 能跑命令 | 适用场景                |
-| -------- | ---- | ---- | ------------------- |
-| `worker` | 能    | 能    | 被指派的实现、测试与审查        |
-| `reader` | 不能   | 不能   | 只读调查与汇报             |
-| `cordis` | 能    | 能    | 需要 Cordis 检查工具的子智能体 |
+| 预设             | 能改文件 | 能跑命令 | 适用场景            |
+| -------------- | ---- | ---- | --------------- |
+| `worker`       | 能    | 能    | 被指派的实现、测试与审查    |
+| `reader`       | 不能   | 不能   | 只读调查与汇报         |
+| `cordis`（创造模式） | 能    | 能    | 需要子智能体用创造模式开发插件 |
 
-这份列表来自 `lead` 声明里的 `allowedAgentPresets` 字段；预设必须出现在其中才能被指派。增删这个列表即可自定义可被指派的预设池。
-
-## 增加自定义预设
-
-预设是一个 `@deepseek-ai/dsh-agent-preset` 声明。它的 `config` 里 **`id`（小写字母、数字与连字符）和 `plugins` 是必填字段**（`plugins` 可以为空），`name`、`description`、`order` 可选。最小声明示例：
-
-```yaml
-- insert:
-    - id: preset-my-reviewer
-      name: '@deepseek-ai/dsh-agent-preset'
-      config:
-        id: my-reviewer
-        name: My reviewer
-        plugins: []
-```
-
-要让它能被 Lead 指派，需要把它的 `id` 加到 `lead/preset.patch.yml` 里 Lead 的派生工具那一行（spawn 行）的白名单里：
-
-```yaml
-- id: tool-subagent
-  config:
-    provider: spawn
-    toolName: subagent
-    modelSelection: true
-    modelDiscovery: true
-    allowedAgentPresets: [worker, reader, cordis, my-reviewer]
-```
-
-然后在 **插件** 页重新加载 bundle。
-
-为 `lead` 增加可指派的预设池，**建议通过写一个 bundle 来覆盖 `lead` 声明**，而不是直接改安装目录里的文件。示例：
-
-```text
-my-lead-extended/
-├── package.json
-└── cordis.patch.yml   # 复制 dsh-subagent-preset-select/lead/preset.patch.yml 后改一行
-```
-
-`package.json`：
-
-```json
-{
-  "name": "@you/lead-extended",
-  "version": "1.0.0",
-  "private": true,
-  "type": "module",
-  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
-}
-```
-
-`cordis.patch.yml` 保留原来 `preset-lead` 的完整声明，只改白名单这一行：
-
-```yaml
-allowedAgentPresets: [worker, reader, cordis, my-reviewer]
-```
-
-然后在 **插件 → 添加插件** 里填这个 bundle 目录的路径。同 id 的声明会覆盖本插件的 `preset-lead`，所以安装后新开会话即生效。
+这份列表来自 `lead` 声明里的 `allowedAgentPresets` 字段；预设必须出现在其中才能被指派。增删该字段即可**修改可被指派的预设池**。
 
 ## 安装
 
@@ -123,13 +64,14 @@ dsh plugin --profile desktop add dsh-subagent-preset-select@latest
 
 已经在运行的会话会保持原来的预设。
 
-### 用 preset 派活
+### Lead 用不同的 preset 派活
 
 直接说明你要什么样的队友：
 
 - 「用 `worker` 子智能体实现 X，并跑测试。」
 - 「用 `reader` 子智能体调研 Y，然后把结论汇报回来。」
 - 「开一个 `worker` 修问题，再开一个 `reader` 审查。」
+- 「请指派一个不继承上下文的 subagent，用创造模式开发一个插件，实现我们刚才聊到的需求。」
 
 lead 会调用 `subagent` 并带上 `agent_preset`：
 
@@ -139,10 +81,65 @@ lead 会调用 `subagent` 并带上 `agent_preset`：
 
 省略 `agent_preset` 时，子智能体继承父级预设。
 
+### 修改可被指派的预设池
+
+这一步分两件事：先**声明**你的自定义预设，再用一个 bundle **覆盖** `lead` 的声明、把它的 `id` 加进 `allowedAgentPresets`。
+
+#### 1. 声明自定义预设
+
+预设（preset）是 `@deepseek-ai/dsh-agent-preset` 声明。它的 `config` 里 **`id`（小写字母、数字与连字符）和 `plugins` 是必填字段**（`plugins` 可以为空），`name`、`description`、`order` 可选：
+
+```yaml
+- insert:
+    - id: preset-my-reviewer
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: my-reviewer
+        name: My reviewer
+        plugins: []
+```
+
+#### 2. 用 bundle 覆盖 `lead` 声明
+
+DSH 的 patch 规则里，覆盖某一行会**整份替换 `config`**（不会深合并），所以这个 bundle 需要带上 `preset-lead` 的完整声明，只改其中一行白名单。先把它复制出来：
+
+```sh
+cp lead/preset.patch.yml ../my-lead-extended/cordis.patch.yml
+```
+
+（如果是从已安装的包复制：`<profile>/node_modules/dsh-subagent-preset-select/lead/preset.patch.yml`。）
+
+bundle 只需要两个文件：
+
+```text
+my-lead-extended/
+├── package.json
+└── cordis.patch.yml
+```
+
+`package.json`：
+
+```json
+{
+  "name": "@you/lead-extended",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
+}
+```
+
+在 `cordis.patch.yml` 里改白名单这一行，并把自定义预设的声明放进同一个 `insert` 列表：
+
+```yaml
+allowedAgentPresets: [worker, reader, cordis, my-reviewer]
+```
+
+然后在 **插件 → 添加插件** 里填这个 bundle 目录的路径。同 id 的声明会覆盖本插件的 `preset-lead`，安装后新开会话即生效。
+
 ## 参与贡献
 
-开发方式、仓库结构与离线检查见
-[CONTRIBUTING.md](https://github.com/sogeisetsu/subagent-preset-select/blob/main/CONTRIBUTING.md)。
+开发方式、仓库结构与离线检查见 [CONTRIBUTING.md](https://github.com/sogeisetsu/subagent-preset-select/blob/main/CONTRIBUTING.md)。
 
 ## 许可证
 
