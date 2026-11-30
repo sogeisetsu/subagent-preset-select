@@ -24,18 +24,7 @@
 
 const fs = require('node:fs')
 const path = require('node:path')
-
-function loadYaml() {
-  try {
-    return require('js-yaml')
-  } catch {
-    const profileDir = process.env.DSH_PROFILE_DIR
-    if (!profileDir) {
-      throw new Error('js-yaml not found: run `npm install` here, or run inside a DSH shell that sets DSH_PROFILE_DIR')
-    }
-    return require(path.join(profileDir, 'node_modules', 'js-yaml'))
-  }
-}
+const { loadYaml, substitutePatchJs } = require('./lib/patch-io.cjs')
 
 const yaml = loadYaml()
 const root = path.resolve(__dirname, '..')
@@ -61,21 +50,11 @@ for (const relative of patchFiles) {
     fail(`${relative}: patch file does not exist`)
     continue
   }
-  // Normalize CRLF so the single-line !!js scan below is line-ending independent.
-  const source = fs.readFileSync(patchPath, 'utf8').replace(/\r\n/g, '\n')
-
-  const expressions = []
-  const substituted = source.split('\n').map((line) => {
-    const match = /!!js\s+(.*)$/.exec(line)
-    if (match === null) return line
-    let expression = match[1].trim()
-    if (expression.startsWith('"') && expression.endsWith('"')) {
-      expression = expression.slice(1, -1).replace(/\\"/g, '"')
-    }
-    expressions.push(expression)
-    return line.slice(0, match.index) + '!!str ' + JSON.stringify(expression)
-  }).join('\n')
-
+  const source = fs.readFileSync(patchPath, 'utf8')
+  const { yamlSource, expressions, unparsed } = substitutePatchJs(source)
+  for (const line of unparsed) {
+    fail(`${relative}: unsupported !!js scalar (only single-line values are compile-checked): ${line}`)
+  }
   for (const expression of expressions) {
     try {
       // eslint-disable-next-line no-new-func
@@ -86,7 +65,13 @@ for (const relative of patchFiles) {
   }
   notes.push(`${relative}: ${expressions.length} !!js expression(s)`)
 
-  const document = yaml.load(substituted)
+  let document
+  try {
+    document = yaml.load(yamlSource)
+  } catch (error) {
+    fail(`${relative}: patch file does not parse: ${error.message}`)
+    continue
+  }
   if (!Array.isArray(document)) {
     fail(`${relative}: patch document is not a YAML sequence`)
     continue
@@ -115,15 +100,15 @@ const presetItems = ['lead', 'worker', 'reader'].map((preset) => ({
  */
 const clientItem = { row: 'preset-label', module: manifest.name, preset: undefined, file: './preset-label/cordis.patch.yml' }
 const expected = [...presetItems, clientItem]
-if (JSON.stringify(rows.map((row) => row.id)) !== JSON.stringify(expected.map((item) => item.row))) {
-  fail(`insert ids across patch files are ${JSON.stringify(rows.map((row) => row.id))}`)
+const actualIds = rows.map((row) => row.id)
+if (JSON.stringify(actualIds) !== JSON.stringify(expected.map((item) => item.row))) {
+  fail(`insert ids across patch files are ${JSON.stringify(actualIds)}`)
 }
-const seen = new Set()
 for (const item of expected) {
-  const row = rows.find((candidate) => candidate.id === item.row)
-  if (row === undefined) continue
-  if (seen.has(item.row)) fail(`${item.row}: declared more than once`)
-  seen.add(item.row)
+  const matches = rows.filter((candidate) => candidate.id === item.row)
+  if (matches.length === 0) continue
+  if (matches.length > 1) fail(`${item.row}: declared more than once`)
+  const row = matches[0]
   if (row.name !== item.module) fail(`${item.row}: name is ${JSON.stringify(row.name)}`)
   if (row.sourceFile !== item.file) fail(`${item.row}: declared in ${row.sourceFile}, expected ${item.file}`)
   if (item.preset === undefined) continue
@@ -139,7 +124,7 @@ for (const item of expected) {
   if (!fs.existsSync(iconPath)) {
     fail(`${item.preset}: missing ${item.preset}/icon.svg`)
   } else {
-    const icon = fs.readFileSync(iconPath, "utf8")
+    const icon = fs.readFileSync(iconPath, 'utf8')
     if (!/^<svg[\s>]/.test(icon.trim())) fail(`${item.preset}: icon.svg is not an SVG`)
     if (/<text|<image|<style|script|foreignObject/.test(icon)) fail(`${item.preset}: icon.svg uses a forbidden element`)
     if (Buffer.byteLength(icon) > 256 * 1024) fail(`${item.preset}: icon.svg exceeds 256 KiB`)
@@ -151,6 +136,15 @@ for (const item of expected) {
 // row whose name is the bare package name, and the browser factory registers
 // itself under that same package id. A mismatch leaves the row mounted with no
 // client module, so these are hard requirements rather than style checks.
+/** Strip comments and string literals so a JSX-shaped tag can be spotted. */
+function stripCommentsAndStrings(source) {
+  return source
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/\/\/[^\n]*/g, ' ')
+    .replace(/'(?:[^'\\\n]|\\.)*'/g, "''")
+    .replace(/"(?:[^"\\\n]|\\.)*"/g, '""')
+    .replace(/`(?:[^`\\]|\\.)*`/g, '``')
+}
 if (manifest.exports?.['.'] !== './preset-label/index.js') {
   fail(`exports["."] is ${JSON.stringify(manifest.exports?.['.'])}, expected ./preset-label/index.js`)
 }
@@ -176,18 +170,19 @@ if (fs.existsSync(browserArtifact)) {
   if (!source.includes(`id: '${manifest.name}'`)) {
     fail(`preset-label/client.js registers under an id other than ${JSON.stringify(manifest.name)}`)
   }
-  if (/<\/?[a-z][\w-]*[\s>]/i.test(source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, ''))) {
+  if (/<[a-z][\w-]*[^<>]*>/i.test(stripCommentsAndStrings(source))) {
     fail('preset-label/client.js contains JSX; the shipped artifact must be plain JavaScript')
   }
 }
 
 // ── per-preset checks ─────────────────────────────────────────────────────────
-const presets = new Map(rows.map((row) => [row.config?.id, row]))
+const presets = new Map(rows.filter((row) => row.config !== undefined).map((row) => [row.config.id, row]))
 const lead = presets.get('lead')
-if (!lead) fail('lead preset is missing')
+const leadPlugins = lead?.config?.plugins
+if (lead === undefined) fail('lead preset is missing')
+else if (!Array.isArray(leadPlugins)) fail('lead: config.plugins is not a list')
 else {
-  const plugins = lead.config.plugins
-  const delegation = plugins.find((plugin) => plugin.id === 'delegation')
+  const delegation = leadPlugins.find((plugin) => plugin.id === 'delegation')
   if (!delegation || !Array.isArray(delegation.config)) fail('lead: delegation group is missing')
   const spawn = delegation && Array.isArray(delegation.config)
     ? delegation.config.find((plugin) => plugin.id === 'tool-subagent')
@@ -203,37 +198,45 @@ else {
       fail(`lead: allowedAgentPresets must be the !!js expression reading lead-presets.json, got ${JSON.stringify(allowed)}`)
     } else {
       for (const id of ['worker', 'reader', 'cordis']) {
-        if (!allowed.includes(`'${id}'`)) fail(`lead: allowedAgentPresets expression no longer names the fallback id ${JSON.stringify(id)}`)
+        if (!new RegExp(`['"]${id}['"]`).test(allowed)) {
+          fail(`lead: allowedAgentPresets expression no longer names the fallback id ${JSON.stringify(id)}`)
+        }
       }
     }
     if (spawn.config.agentPreset !== undefined) fail('lead: agentPreset must stay unset so omission inherits the parent')
-    notes.push(`lead: ${plugins.length} rows, spawn tool reads allowedAgentPresets from lead-presets.json (fallback worker, reader, cordis)`)
   }
-  if (plugins.length < 20) fail('lead: plugin list looks truncated')
+  // The row list must stay the shipped `standard` composition; a new or dropped
+  // row is a deliberate change that also updates this number and the docs.
+  if (leadPlugins.length !== 23) fail(`lead: expected the shipped 23-row composition, found ${leadPlugins.length}`)
+  notes.push(`lead: ${leadPlugins.length} rows, spawn tool reads allowedAgentPresets from lead-presets.json (fallback worker, reader, cordis)`)
 }
 
 for (const id of ['worker', 'reader']) {
   const preset = presets.get(id)
-  if (!preset) continue
-  const ids = preset.config.plugins.map((plugin) => plugin.id)
+  if (preset === undefined) continue
+  const plugins = preset.config?.plugins
+  if (!Array.isArray(plugins)) {
+    fail(`${id}: config.plugins is not a list`)
+    continue
+  }
+  const ids = plugins.map((plugin) => plugin.id)
   for (const required of ['persona', 'agent-instructions', 'skill-filesystem', 'tool-skill', 'tool-subagent-control', 'compaction']) {
     if (!ids.includes(required)) fail(`${id}: missing row "${required}"`)
   }
   if (ids.includes('tool-subagent')) fail(`${id}: must not mount a delegation tool`)
-  const fsRow = preset.config.plugins.find((plugin) => plugin.id === 'tool-fs')
+  const fsRow = plugins.find((plugin) => plugin.id === 'tool-fs')
   if (!fsRow) fail(`${id}: missing tool-fs`)
   if (id === 'reader' && !(fsRow.config && fsRow.config.write === false && fsRow.config.edit === false)) {
     fail('reader: tool-fs is not read-only')
   }
-  notes.push(`${id}: ${preset.config.plugins.length} rows`)
+  notes.push(`${id}: ${plugins.length} rows`)
 }
 
 // ── row ids are unique per preset ─────────────────────────────────────────────
-// The client row carries no `config`, so only declarations with a preset id are
-// inspected here.
 for (const [id, preset] of presets) {
-  if (id === undefined || !Array.isArray(preset.config?.plugins)) continue
-  const ids = preset.config.plugins.map((plugin) => plugin.id)
+  const plugins = preset.config?.plugins
+  if (!Array.isArray(plugins)) continue
+  const ids = plugins.map((plugin) => plugin.id)
   const duplicates = ids.filter((value, index) => ids.indexOf(value) !== index)
   if (duplicates.length > 0) fail(`${id}: duplicate row ids ${JSON.stringify([...new Set(duplicates)])}`)
 }

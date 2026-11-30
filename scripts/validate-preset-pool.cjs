@@ -30,18 +30,7 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
-
-function loadYaml() {
-  try {
-    return require('js-yaml')
-  } catch {
-    const profileDir = process.env.DSH_PROFILE_DIR
-    if (!profileDir) {
-      throw new Error('js-yaml not found: run `npm install` here, or run inside a DSH shell that sets DSH_PROFILE_DIR')
-    }
-    return require(path.join(profileDir, 'node_modules', 'js-yaml'))
-  }
-}
+const { loadYaml, substitutePatchJs } = require('./lib/patch-io.cjs')
 
 const DEFAULTS = ['worker', 'reader', 'cordis']
 const FILE_NAME = 'lead-presets.json'
@@ -63,21 +52,13 @@ if (!fs.existsSync(patchPath)) {
   console.error(' - lead/preset.patch.yml does not exist')
   process.exit(1)
 }
-const source = fs.readFileSync(patchPath, 'utf8').replace(/\r\n/g, '\n')
+const source = fs.readFileSync(patchPath, 'utf8')
+const { yamlSource, unparsed } = substitutePatchJs(source)
+for (const line of unparsed) fail(`lead/preset.patch.yml: unsupported !!js scalar: ${line}`)
 let patches
 try {
-  // js-yaml has no `!!js`; the Loader's tag is swapped for a plain string, and
-  // the quoted scalar is unwrapped the same way `validate-patch.cjs` does.
-  const substituted = source.split('\n').map((line) => {
-    const match = /!!js\s+(.*)$/.exec(line)
-    if (match === null) return line
-    let expression = match[1].trim()
-    if (expression.startsWith('"') && expression.endsWith('"')) {
-      expression = expression.slice(1, -1).replace(/\\"/g, '"')
-    }
-    return line.slice(0, match.index) + '!!str ' + JSON.stringify(expression)
-  }).join('\n')
-  patches = yaml.load(substituted)
+  // js-yaml has no `!!js`; the shared reader swaps the Loader's tag for a string.
+  patches = yaml.load(yamlSource)
 } catch (error) {
   fail(`lead/preset.patch.yml does not parse: ${error.message}`)
 }
@@ -214,10 +195,6 @@ for (const scenario of scenarios) {
   checks.push({ name: scenario.name, ok, actual, expected })
   if (!ok) fail(`${scenario.name}: got ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}`)
 }
-
-// The fallback itself is part of the contract: the README, the tool schema
-// (min 1 id), and `validate-patch.cjs` all describe these three, in this order.
-if (checks[0] && checks[0].ok === false) fail('the shipped fallback pool is no longer the documented set')
 
 for (const dir of createdDirs) {
   try {

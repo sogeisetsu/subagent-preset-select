@@ -41,10 +41,11 @@
     "icon.svg"
   ],
   "scripts": {
-    "validate": "node scripts/validate-patch.cjs && node scripts/validate-preset-pool.cjs && node scripts/validate-client.cjs",
+    "validate": "npm run validate:patch && npm run validate:preset-pool && npm run validate:client",
+    "validate:patch": "node scripts/validate-patch.cjs",
     "validate:preset-pool": "node scripts/validate-preset-pool.cjs",
     "validate:client": "node scripts/validate-client.cjs",
-    "prepublishOnly": "node scripts/validate-patch.cjs",
+    "prepublishOnly": "npm run validate",
     "release:assets": "node scripts/release-assets.cjs",
     "doctor:paths": "node scripts/find-locked-paths.cjs"
   },
