@@ -1,7 +1,8 @@
 - insert:
-    # The package-root row: a bundle carries its browser artifact on a row named
-    # exactly after the package (`dsh.client` + `exports["./client"]` resolved
-    # from the row's module), so this row mounts the client half rather than a
-    # Host service. Its id is the package name by the loader's own convention.
+    # The package-root row: a bundle carries its browser artifact on a row whose
+    # module name is exactly the package (`dsh.client` + `exports["./client"]` are
+    # resolved from that module), so this row mounts the client half rather than a
+    # Host service. The row id only labels the entry, so it is free to be
+    # `preset-label`; the `name` below is what has to be the package.
     - id: preset-label
       name: 'dsh-subagent-preset-select'
