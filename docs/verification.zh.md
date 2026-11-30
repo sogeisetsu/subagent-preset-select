@@ -135,7 +135,7 @@ scout3 [inactive] — Dump live config entries
 - `subagent` + `agent_preset=reader` 被拒：`Error: invalid arguments: "agent_preset" must be one of ["worker","standard"]`。这是**预期**结果——文件替换了整个池，而 `reader` 没写进文件。
 - 证据在 `verification/raw/host-session-scan.json`：`subagentTool.agentPresetEnum` 与两次 `subagent` 调用的参数/结果原文。
 
-### 坏 JSON 回退（挂载已证，会话侧待补）
+### 坏 JSON 回退（通过）
 
 随后把 `<profile>/lead-presets.json` 改成坏 JSON（`{"broken": `），并把 bundle 关/开一次。`plugin_manager list_plugins` 显示带坏文件时挂载仍然成功：
 
@@ -144,13 +144,24 @@ include:preset-lead   moduleName dsh-subagent-preset-select/lead   enabled true 
 include:preset-label  moduleName dsh-subagent-preset-select        enabled true   fiberPhase active
 ```
 
-`npm run validate:preset-pool` 的 13 个场景覆盖了同一个表达式，因此「回退 `worker, reader, cordis`」在本地已验；这一场景的**真实新会话 enum 读取**在本节写成时仍待补。
+之后新开的 Lead 会话（`session-49f7a744-8785-4d88-b938-90b412692d45`）首个请求记录的就是回退后的池：
 
-### 目录弹窗底部（宿主侧通过，页面侧待补）
+```json
+"agent_preset": { "type": "string", "enum": ["worker", "reader", "cordis"] }
+```
 
-`include:preset-label`（moduleName `dsh-subagent-preset-select`）为 active，说明承载浏览器产物的包根行已挂载。但当时页面还没重新加载：`dsh.client` 产物只在页面加载时进入模块图，Desktop 的 Ctrl+R 不重载它，所以目视确认需要**完全退出并重开** DeepSeek Harness（步骤见 `docs/acceptance/preset-pool-check.md`）。
+两个探针都成功启动：`probe-w2`（`agent_preset=worker`）与 `probe-r2`（`agent_preset=reader`），子会话分别记录 `agentPreset=worker`（`73076888-…`）与 `agentPreset=reader`（`e55871f0-…`）。`npm run validate:preset-pool` 的 13 个场景在离线侧覆盖了同一个表达式。
 
-`npm run validate:client` 在离线侧覆盖了这个产物：通过桩 `window.__ModuleLoader__` 加载 `preset-label/client.js`、用桩客户端上下文执行 `apply()`、用假 session projection 渲染 footer：
+### 目录弹窗底部（通过）
+
+`include:preset-label`（moduleName `dsh-subagent-preset-select`）为 active，说明承载浏览器产物的包根行已挂载。**完全退出并重开** DeepSeek Harness（页面必须重新加载模块图；Desktop 的 Ctrl+R 不重载它）之后，用户把鼠标移到父会话头的子智能体目录：弹窗在行下方列出了两个直接子智能体及其预设——
+
+```
+Probe worker preset   worker
+Probe reader preset   reader
+```
+
+这是用户的目视确认；仓库不保存截图。`npm run validate:client` 在离线侧覆盖了产物：通过桩 `window.__ModuleLoader__` 加载 `preset-label/client.js`、用桩客户端上下文执行 `apply()`、用假 session projection 渲染 footer，结果为：
 
 ```
 OK ./preset-label/client.js (browser artifact)
@@ -158,7 +169,10 @@ OK ./preset-label/client.js (browser artifact)
  - artifact dsh-subagent-preset-select: subagent-preset-label renders child labels with preset ids
 ```
 
-它证明注册、槽位选择与渲染逻辑正确，但不证明页面真的加载了这个模块——那正是待补的重启后目视检查。
+### 本次验收之后的最终状态
+
+- 测试用的 `<profile>/lead-presets.json` 已删除，并对 bundle 做了一次关/开，可指派预设池回到 `worker, reader, cordis`，没有留下文件。
+- profile 目前仍指向本检出（`link:`），不是 registry 安装，所以运行中的 Desktop 用的是 1.5.0 源码。是否改装已发布版本是后续单独决定，不属于本次验收。
 
 ### 限制
 

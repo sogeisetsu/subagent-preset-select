@@ -35,6 +35,7 @@
 
 ### 文档
 
+- `docs/verification.md` / `docs/verification.zh.md` 记录 1.5.0 的真实验收：替换语义（`["worker","standard"]` 生效、`reader` 被拒）、坏 JSON 回退（新会话 enum 回到 `worker, reader, cordis`，两个探针分别以 `worker`/`reader` 启动）、子智能体目录弹窗底部的 preset 列表（用户目视确认），以及验收后的清理状态（测试用 `lead-presets.json` 已删除、bundle 已重载回默认池）。
 - README（中英）「修改可被指派的预设池」重写：推荐路径改为「声明自定义预设 → 在 `<profile>/lead-presets.json` 写 id → 插件页重载 bundle → 新会话生效」，并写明替换语义（文件会替换默认池）、`^[a-z0-9-]+$` 过滤与去重规则、各类失败回退默认、以及该文件属于 profile 状态不会被升级重置；用 bundle 覆盖 `lead` 声明保留为兜底路径。
 - AGENTS 与 CONTRIBUTING 同步 `lead-presets.json` 行为：架构一节说明该字段是 `!!js` 表达式、文件属于 profile 状态、表达式须同步且每条失败路径返回非空兜底；命令一节改为 `npm run validate` 跑两个校验脚本并新增 `npm run validate:preset-pool`，`scripts/` 清单补 `validate-preset-pool.cjs`；环境一节记录「行挂载时读取、改完要重载 bundle」；「To add a preset」改为写 profile 文件或整行字面量覆盖。
 - AGENTS 新增「Upstream submissions」：记录 `deepseek-ai/deepseek-harness` 只收 Discussion、不收外部 PR，提交前搜同根因帖子、注明 AI 协助并脱敏；已向 discussion #13191 补充 delete-pending 失败模式。

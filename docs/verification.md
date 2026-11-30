@@ -80,7 +80,7 @@ and client unit were live.
 - Evidence is in `verification/raw/host-session-scan.json` (`subagentTool.agentPresetEnum`
   and the two `subagent` calls with their results).
 
-### Broken-JSON fallback (mount verified, session evidence pending)
+### Broken-JSON fallback (pass)
 
 `<profile>/lead-presets.json` was then replaced with invalid JSON
 (`{"broken": `) and the bundle toggled off/on. `plugin_manager list_plugins`
@@ -91,19 +91,33 @@ include:preset-lead   moduleName dsh-subagent-preset-select/lead   enabled true 
 include:preset-label  moduleName dsh-subagent-preset-select        enabled true   fiberPhase active
 ```
 
-The 13 fixtures of `npm run validate:preset-pool` cover the same expression, so
-the fallback to `worker, reader, cordis` is exercised locally; a real new-session
-enum read for this scenario was still pending when this section was written.
+A new Lead session created afterwards (`session-49f7a744-8785-4d88-b938-90b412692d45`)
+recorded the fallback pool on its first request:
 
-### Catalog footer (host side pass, page check pending)
+```json
+"agent_preset": { "type": "string", "enum": ["worker", "reader", "cordis"] }
+```
+
+Both probes started — `probe-w2` with `agent_preset=worker` and `probe-r2` with
+`agent_preset=reader` — and their child sessions recorded `agentPreset=worker`
+(`73076888-…`) and `agentPreset=reader` (`e55871f0-…`). The 13 fixtures of
+`npm run validate:preset-pool` cover the same expression offline.
+
+### Catalog footer (pass)
 
 `include:preset-label` (moduleName `dsh-subagent-preset-select`) is active, so the
-package-root row that carries the browser artifact mounted. The page itself had
-not been reloaded at that point: a `dsh.client` bundle enters the module graph at
-page load, and Desktop's Ctrl+R does not reload it, so the visual check needs a
-full app restart (see `docs/acceptance/preset-pool-check.md`).
+package-root row that carries the browser artifact mounted. After a full app
+restart (the page had to reload the module graph; Desktop's Ctrl+R does not), the
+user hovered the subagent catalog in the parent session: the popup lists both
+direct children with their presets below the rows —
 
-`npm run validate:client` covers the artifact offline: it loads
+```
+Probe worker preset   worker
+Probe reader preset   reader
+```
+
+This is a visual check by the user; the screenshot is not stored in the
+repository. `npm run validate:client` covers the artifact offline: it loads
 `preset-label/client.js` through a stub `window.__ModuleLoader__`, runs
 `apply()` against a stub client context, and renders the footer with fake
 Session projections. Result:
@@ -114,8 +128,14 @@ OK ./preset-label/client.js (browser artifact)
  - artifact dsh-subagent-preset-select: subagent-preset-label renders child labels with preset ids
 ```
 
-That proves registration, slot choice, and rendering logic; it does not prove the
-page loads the module — that is the pending restart check.
+### Final state (after the run)
+
+- The test file `<profile>/lead-presets.json` was deleted and the bundle toggled
+  off/on, so the assignable pool is back to `worker, reader, cordis` with no files
+  left behind.
+- The profile still points at this checkout (`link:`) rather than the registry
+  install, so the running Desktop uses the 1.5.0 sources. Reinstalling the
+  published package is a deliberate follow-up decision, not part of this run.
 
 ### Limits
 
