@@ -273,6 +273,11 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   and a permission change on the wrong object destroys the evidence that would
   have named the cause. Expect this around a `link:` → registry switch, the same
   window in which the Junction above appears.
+- Published READMEs must not use `<...>` placeholders: npm strips angle-bracket
+  tags out of the registry `readme` field, even inside code spans (`<profile>`
+  vanished from the 1.5.0 npm page). Write the concrete path or the plain word in
+  `README.md` / `README.zh.md`; `<profile>` stays fine in repository-only docs
+  such as `AGENTS.md` and `CONTRIBUTING.md`.
 - `git push` can fail here with Windows schannel or TLS errors; retry once, and
   prefer `git -c credential.helper='!gh auth git-credential' push` over storing
   credentials.

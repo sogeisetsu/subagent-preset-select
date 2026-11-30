@@ -103,9 +103,9 @@ lead 会调用 `subagent` 并带上 `agent_preset`：
 
 在 **插件 → 添加插件** 里安装声明该预设的 bundle，等它的行变为启用状态。
 
-#### 2. 在 `<profile>/lead-presets.json` 里写 id
+#### 2. 在 profile 目录的 `lead-presets.json` 里写 id
 
-新建 `~/.dsh/profiles/<profile>/lead-presets.json`（Desktop 是 `~/.dsh/profiles/desktop/lead-presets.json`），内容是一个预设 id 的 JSON 数组：
+新建 `lead-presets.json` 放在 profile 目录下（Desktop 是 `~/.dsh/profiles/desktop/lead-presets.json`），内容是一个预设 id 的 JSON 数组：
 
 ```json
 ["worker", "reader", "cordis", "my-reviewer"]
@@ -126,7 +126,7 @@ lead 会调用 `subagent` 并带上 `agent_preset`：
 cp lead/preset.patch.yml ../my-lead-extended/cordis.patch.yml
 ```
 
-（如果是从已安装的包复制：`<profile>/node_modules/dsh-subagent-preset-select/lead/preset.patch.yml`。）
+（如果是从已安装的包复制：profile 目录下的 `node_modules/dsh-subagent-preset-select/lead/preset.patch.yml`。）
 
 bundle 只需要两个文件：
 
@@ -154,7 +154,7 @@ my-lead-extended/
 allowedAgentPresets: [worker, reader, cordis, my-reviewer]
 ```
 
-然后在 **插件 → 添加插件** 里填这个 bundle 目录的路径。同 id 的声明会覆盖本插件的 `preset-lead`，安装后新开会话即生效。本插件保持安装即可，`worker` / `reader` / `cordis` 仍由它提供。这里的字面量白名单不会读 `<profile>/lead-presets.json`。
+然后在 **插件 → 添加插件** 里填这个 bundle 目录的路径。同 id 的声明会覆盖本插件的 `preset-lead`，安装后新开会话即生效。本插件保持安装即可，`worker` / `reader` / `cordis` 仍由它提供。这里的字面量白名单不会读 `lead-presets.json`。
 
 ## 参与贡献
 

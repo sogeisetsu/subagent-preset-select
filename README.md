@@ -126,9 +126,9 @@ A preset is an `@deepseek-ai/dsh-agent-preset` declaration. Its `config` require
 Install the bundle that declares it from **Plugins → Add plugin**, then wait
 until its row is enabled.
 
-#### 2. List the ids in `<profile>/lead-presets.json`
+#### 2. List the ids in `lead-presets.json`
 
-Create `~/.dsh/profiles/<profile>/lead-presets.json` — for Desktop that is
+Create `lead-presets.json` in the profile directory — for Desktop,
 `~/.dsh/profiles/desktop/lead-presets.json` — holding a JSON array of preset ids:
 
 ```json
@@ -159,7 +159,8 @@ cp lead/preset.patch.yml ../my-lead-extended/cordis.patch.yml
 ```
 
 (For an installed package, copy
-`<profile>/node_modules/dsh-subagent-preset-select/lead/preset.patch.yml`.)
+`node_modules/dsh-subagent-preset-select/lead/preset.patch.yml` from the same
+profile directory.)
 
 The bundle only needs two files:
 
@@ -193,7 +194,7 @@ allowedAgentPresets: [worker, reader, cordis, my-reviewer]
 Then install that directory from **Plugins → Add plugin**. A declaration with the
 same id overrides this bundle's `preset-lead`, so it takes effect in the next new
 conversation. Keep this bundle installed; it still provides `worker`, `reader`, and
-`cordis`. A literal allowlist here ignores `<profile>/lead-presets.json`.
+`cordis`. A literal allowlist here ignores `lead-presets.json`.
 
 ## Contributing
 
