@@ -42,3 +42,24 @@ is not in the fallback pool.
 - Acceptance runs recorded in `docs/verification.md`: the exposed enum changed
   when `lead-presets.json` changed, and a child started with a preset outside the
   enum was rejected with `"agent_preset" must be one of [...]`.
+
+## The assignable pool file (since 1.5.3)
+
+`<profile>/lead-presets.json` is read by two rows of the Lead preset at mount:
+`allowedAgentPresets` (the `agent_preset` enum) and the persona `prefix` (one
+routing line per entry). Both accept either shape:
+
+```json
+["worker", "reader"]
+[{ "id": "worker", "note": "writable implementation work" }]
+```
+
+- Ids must match `^[a-z0-9-]+$`; duplicates are dropped and order is kept.
+- Only an entry with a non-empty `note` adds a prompt line; the note is folded to
+  one line, cut at 160 characters, and at most 12 lines are shown.
+- Every failure (missing file, bad JSON, non-array, empty list, no valid id)
+  falls back to the shipped ids / the base persona, so the mount never fails.
+- The two expressions are duplicated on purpose: the Loader evaluates each row's
+  config on its own, so a shared helper is not available inside `!!js`.
+- The file is read when the row mounts: a change needs a bundle toggle or a
+  restart, then a new Session.

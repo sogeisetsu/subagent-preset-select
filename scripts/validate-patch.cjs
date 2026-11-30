@@ -51,7 +51,7 @@ for (const relative of patchFiles) {
     continue
   }
   const source = fs.readFileSync(patchPath, 'utf8')
-  const { yamlSource, expressions, unparsed } = substitutePatchJs(source)
+  const { yamlSource, expressions, unparsed } = substitutePatchJs(source, yaml)
   for (const line of unparsed) {
     fail(`${relative}: unsupported !!js scalar (only single-line values are compile-checked): ${line}`)
   }
@@ -204,6 +204,11 @@ else {
       }
     }
     if (spawn.config.agentPreset !== undefined) fail('lead: agentPreset must stay unset so omission inherits the parent')
+  }
+  const persona = leadPlugins.find((plugin) => plugin.id === 'persona')
+  const prefix = persona?.config?.prefix
+  if (typeof prefix !== 'string' || !prefix.includes('lead-presets.json') || !prefix.includes('{{model}}')) {
+    fail('lead: persona.prefix must be the !!js expression reading lead-presets.json and keeping the {{model}} placeholder')
   }
   // The row list must stay the shipped `standard` composition; a new or dropped
   // row is a deliberate change that also updates this number and the docs.
