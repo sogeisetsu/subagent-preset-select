@@ -15,9 +15,10 @@
  *   - the factory registers under the package name and returns a plugin with
  *     `apply` and the `slots` injection;
  *   - `apply` registers exactly one entry on the subagent catalog footer slot;
- *   - the component lists `label · preset` for children that carry a preset,
- *     skips children that do not, and renders nothing for an empty catalog
- *     (so the popup stays exactly as shipped).
+ *   - the component groups children by preset (`<preset id> ×<count>` then their
+ *     labels joined by `、`), skips children that do not record a preset, and
+ *     renders nothing for an empty catalog (so the popup stays exactly as
+ *     shipped).
  *
  *   node scripts/validate-client.cjs
  */
@@ -128,15 +129,19 @@ if (typeof clientExport === 'string') {
                   { id: 'c1', mode: 'continuable', label: 'probe-worker' },
                   { id: 'c2', mode: 'continuable', label: 'probe-reader' },
                   { id: 'c3', mode: 'continuable', label: 'probe-inherit' },
+                  { id: 'c4', mode: 'continuable', label: 'probe-worker-2' },
                 ],
-                { c1: 'worker', c2: 'reader' },
+                { c1: 'worker', c2: 'reader', c4: 'worker' },
               ))
               const text = JSON.stringify(rendered)
               if (rendered === null || rendered === undefined) {
                 fail('artifact footer rendered nothing for a catalog whose children carry presets')
               } else {
-                for (const expected of ['probe-worker', 'worker', 'probe-reader', 'reader']) {
+                for (const expected of ['worker \u00d72', 'reader \u00d71', 'probe-worker', 'probe-reader', 'probe-worker-2']) {
                   if (!text.includes(expected)) fail(`artifact footer is missing ${JSON.stringify(expected)}`)
+                }
+                if (!text.includes('probe-worker\u3001probe-worker-2')) {
+                  fail('artifact footer does not join one preset group\u2019s labels with \u3001')
                 }
                 if (text.includes('probe-inherit')) {
                   fail('artifact footer lists a child that records no preset')
@@ -149,7 +154,7 @@ if (typeof clientExport === 'string') {
                 fail('artifact footer does not render nothing when no child records a preset')
               }
               notes.push(`artifact ${manifest.name}: 1 slot entry on ${FOOTER_SLOT}`)
-              notes.push(`artifact ${manifest.name}: ${registrations[0].options.id} renders child labels with preset ids`)
+              notes.push(`artifact ${manifest.name}: ${registrations[0].options.id} renders preset groups with child labels`)
             }
           }
         }

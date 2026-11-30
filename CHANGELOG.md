@@ -16,6 +16,7 @@
 
 ### 变更
 
+- 子智能体目录弹窗底部的 preset 列表改为按预设分组：每组一行，先写 `预设 id ×子智能体数`，再列出该组子智能体的名字（顿号分隔）；一行放不下时组内换行，不再截断，也不再像 1.5.0 那样每个子智能体各占一行。只改浏览器产物 `preset-label/client.js` 及其冒烟测试，宿主半边、补丁和两个 Session projection 都不动。
 - 插件页的四个组件标题固定为英文（`Lead preset`、`Worker preset`、`Reader preset`、`Subagent preset select`）：中文界面下也只显示英文名，不再把标题翻译成「Lead 预设声明」这类混搭写法；只有简介按界面语言本地化。
 - 重写四个组件的简介，让它们描述自己实际负责的事：`preset-label`（第 4 个组件）原先写的是 Lead 预设的介绍，改为说明它在子智能体目录弹窗底部按子智能体列出预设；Lead 的简介补上可指派池来自 profile 目录的 `lead-presets.json`（默认 `worker`、`reader`、`cordis`）——1.5.0 起的行为此前没有出现在简介里。
 - `package.json` 的 `description` 同步为「三个预设 + 目录预设标签」的说法（它同时是 npm 页面的简介）。

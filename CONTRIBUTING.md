@@ -78,6 +78,11 @@ checks. CI runs `npm run validate` on every push and pull request.
   throwing read). Keep it synchronous — config resolution is — and keep the
   fallback itself a valid non-empty config value: the tool schema requires at
   least one id. The file is profile state and never ships.
+- `lead` copies the shipped `standard` composition because DSH has no preset
+  inheritance, so it can drift when DSH changes `standard`. When bumping
+  `engines.dsh` or trying a new DSH release, diff `lead/preset.patch.yml` against
+  that release's `standard` preset rows and fold in every change other than
+  `allowedAgentPresets`. No CI check can see this — `validate` runs offline.
 - Rows are **subpath plugins** because the Plugins page derives each row's title
   and description from its module specifier; keep the matching
   `<preset>/locale/{en,zh}.json` pair when you add or rename a row.

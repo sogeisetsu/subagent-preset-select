@@ -96,9 +96,10 @@ Omit `agent_preset` and the child inherits the parent's preset.
 
 To see which preset a child runs: open its conversation — the session header
 names the preset. While the parent stays on screen, hover the subagent catalog in
-its header: the popup lists every direct child with its preset at the bottom
-(`<subagent name> · <preset id>`). The catalog's own rows cannot show it — they
-are shipped markup with no per-row extension point.
+its header: the popup bottom groups the direct children by preset, one line per
+group (`<preset id> ×<count>` followed by that group's child labels, separated by
+`、`; a long group wraps instead of truncating). The catalog's own rows cannot
+show it — they are shipped markup with no per-row extension point.
 
 ### Change the assignable preset pool
 

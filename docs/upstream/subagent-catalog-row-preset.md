@@ -26,9 +26,9 @@ different presets.
   whole tree.
 
 A bundle therefore cannot put the preset on the row itself. The workaround
-(`dsh-subagent-preset-select` 1.5.0) fills the footer with one
-`child label · preset id` line per direct child; it works, but it duplicates the
-tree shape and cannot label nested levels in place.
+(`dsh-subagent-preset-select`) fills the footer with one line per preset
+(`<preset id> ×<count>` followed by that group's child labels); it works, but it
+still repeats the tree's names and cannot label nested levels in place.
 
 ## Proposal (either is enough)
 

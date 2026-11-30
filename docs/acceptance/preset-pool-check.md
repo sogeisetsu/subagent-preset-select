@@ -38,7 +38,7 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
 
 1. **完全退出并重开 DeepSeek Harness**（浏览器产物只在页面加载时进入模块图；切换 bundle 不会重载它）。
 2. 在任意 Lead 会话里派至少两个不同预设的子智能体。
-3. 悬停会话头的子智能体目录：弹窗底部应出现 `子会话名 · 预设 id` 的行，与子会话的 `agentPreset` 一致。
+3. 悬停会话头的子智能体目录：弹窗底部应按预设分组，每组写 `预设 id ×子智能体数`，后面跟该组子智能体的名字（顿号隔开，放不下时组内换行），与子会话的 `agentPreset` 一致。
 4. 失败排查：应用菜单 → 开发者工具控制台，看 `__ModuleLoader__` 是否加载了 `dsh-subagent-preset-select`，并确认 `preset-label/client.js` 里注册的槽位是 `conversation.session.header.actions.subagent.footer`。
 
 ## 4. 清理
