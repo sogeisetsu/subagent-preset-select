@@ -55,7 +55,7 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   the workflow pins npm 11 and must not pass `registry-url` to `actions/setup-node`
   (it injects `github.token` and shadows OIDC). Keep the package publishable: no
   `private`, `publishConfig.access` public.
-- The Desktop profile installs this bundle from the npm registry (`1.5.2`), not
+- The Desktop profile installs this bundle from the npm registry (`1.5.3`), not
   from a `link:` to this checkout, so edits here are not live until you reinstall
   with this repository root or publish a new version. Verification installs the
   checkout temporarily (remove the registry install first), and a
@@ -79,12 +79,13 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   `reader/preset.patch.yml` each declare one preset beside its subpath plugin,
   `locale/`, and its own `icon.svg` (exported as `./<id>/icon`);
   `preset-label/cordis.patch.yml` declares the package-root row.
-  - `lead` — a copy of the shipped `standard` plugin list (23 rows); its only
-    intended change is the spawn `tool-subagent` row's `allowedAgentPresets`,
-    which becomes the model-visible `agent_preset` enum. That value is a `!!js`
-    expression, not a literal: it replaces the shipped `worker`, `reader`,
-    `cordis` fallback with the ids in `<profile>/lead-presets.json` and returns
-    the fallback on every failure.
+  - `lead` — a copy of the shipped `standard` plugin list (23 rows); its two
+    intended changes are the spawn `tool-subagent` row's `allowedAgentPresets`
+    (the model-visible `agent_preset` enum) and the `persona` row's `prefix`.
+    Both are `!!js` expressions reading `<profile>/lead-presets.json`: the enum
+    takes the ids, the prefix appends one routing line per `{ id, note }` entry,
+    and both return their shipped fallback on every failure. The file may hold a
+    plain string array (ids only, no persona lines) or the object form.
   - `worker` / `reader` — minimal teammate presets; `reader` mounts `tool-fs`
     with `write: false, edit: false`. Both mount `skill-filesystem` + `tool-skill`
     (project and user skill roots; the shipped `dsh-doc` directory is lead-only),
@@ -209,9 +210,10 @@ folder and patch layer, not to splitting the package.
 - Evidence first: acceptance claims cite real tool output; the curated summary
   goes to `docs/verification.md`, the runbook to `docs/acceptance/`.
 - Keep the patch insert-only and keep `lead` a faithful copy of the shipped
-  `standard` row; the only intentional config change is `allowedAgentPresets`,
-  whose `!!js` expression reads `<profile>/lead-presets.json` and falls back to
-  `worker`, `reader`, `cordis`.
+  `standard` row; the only intentional config changes are the spawn row's
+  `allowedAgentPresets` and the persona `prefix`, whose `!!js` expressions read
+  `<profile>/lead-presets.json` and fall back to `worker`, `reader`, `cordis`
+  (ids) / the base persona (text).
 - `!!js` values are evaluated against the loading plugin's context
   (`with (ctx) { return eval(expr) }`), where `baseUrl` is the root Include's base
   — the profile directory for rows a bundle patch inserts, not the declaring patch
@@ -290,8 +292,10 @@ message is lost.
   turn (`agent-preset/locked`). Verify changes in a new session.
 - `<profile>/lead-presets.json` is read when this bundle's row mounts, not per
   delegation: after editing it, toggle the bundle off/on in Plugins (or restart
-  DSH), then check the new session. `scripts/scan-sessions.cjs` records the exposed
-  `agent_preset` enum, which is the cheapest evidence that the file was picked up.
+  DSH), then check the new session. It feeds both the `agent_preset` enum and the
+  persona lines, so a `note` change is visible only after the same reload.
+  `scripts/scan-sessions.cjs` records the exposed `agent_preset` enum, which is
+  the cheapest evidence that the file was picked up.
 - A browser artifact (`dsh.client` / `exports["./client"]`) enters the page's module
   graph at page load. Toggling the bundle reloads only the Host half, and Desktop
   has no working Ctrl+R reload, so after editing `preset-label/client.js` quit

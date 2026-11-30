@@ -16,6 +16,21 @@
 
 （暂无）
 
+## [1.5.3] - 2026-12-01
+
+### 新增
+
+- `lead-presets.json` 支持 `{ "id": ..., "note": ... }` 对象数组：`note` 是给父 Agent 的路由提示，Lead 的 persona 行在挂载时读取同一个文件，为每条 note 在系统提示里追加一行（`- <id>: <note>`），于是模型知道该挑哪个子预设，而补丁里没有写死任何预设名。纯字符串数组仍然有效；最多 12 条、每条折叠成一行并截断到 160 字符；任何解析失败都回退到基础 persona 与默认预设池。
+
+### 内部
+
+- `scripts/lib/patch-io.cjs` 改为按 YAML 标量语义解析 `!!js` 值：此前手工剥引号，会把 `\n`、`\s` 当成字面反斜杠，与 Loader 实际得到的字符串不一致。
+- `validate-preset-pool.cjs` 扩展为同时校验 enum 与 persona 文本（15 个池场景 + 7 个 note 场景）；`validate-patch.cjs` 断言 persona 前缀仍保留 `{{model}}` 并读取池文件。
+
+### 文档
+
+- README（中英）的预设池一节改写为对象格式，并说明 `note` 是给模型的路由提示、会被截断与限量。
+
 ## [1.5.2] - 2026-12-01
 
 ### 变更
@@ -210,7 +225,8 @@
 - 离线校验脚本 `scripts/validate-patch.cjs` 与宿主机取证脚本 `scripts/scan-sessions.cjs`。
 - 首次验收：新会话（根 preset = `lead`）中 `agent_preset` 生效；子会话分别以 `worker`、`reader`、`cordis` 启动，省略参数时继承父 preset；Team 四个任务工具可用；官方 `standard` 未被覆盖。
 
-[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.5.2...HEAD
+[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.5.3...HEAD
+[1.5.3]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.5.2...v1.5.3
 [1.5.2]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.4.0...v1.5.0

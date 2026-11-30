@@ -1,26 +1,34 @@
 #!/usr/bin/env node
 /**
- * Offline check for the `lead` preset's externally configurable allowlist.
+ * Offline check for the `lead` preset's externally configurable pool.
  *
  * `lead/preset.patch.yml` no longer lists the assignable child presets as a
- * literal: the spawn row's `allowedAgentPresets` is a `!!js` expression that
- * reads `lead-presets.json` beside the profile directory (`baseUrl` of the tree
- * this bundle patches) and falls back to `worker`, `reader`, `cordis`.
+ * literal: two rows read `lead-presets.json` beside the profile directory
+ * (`baseUrl` of the tree this bundle patches):
  *
- * This script takes the expression out of the patch and evaluates it exactly the
- * way the Loader does — `with (ctx) { return eval(expr) }`, so a bare `baseUrl`
- * resolves from the supplied context and `process` stays the real runtime's — for
- * every case the feature promises:
+ *   - the spawn `tool-subagent` row's `allowedAgentPresets` becomes the
+ *     model-visible `agent_preset` enum;
+ *   - the `persona` row's `prefix` adds one routing line per `{ id, note }`
+ *     entry, so the model learns what each child preset is for without any
+ *     preset name being hard-coded in the bundle.
+ *
+ * The file may hold a string array (ids only) or an array of `{ id, note }`
+ * objects. Both expressions are read out of the patch, never retyped here, so
+ * the check fails when someone changes a row without changing the behavior it
+ * documents.
+ *
+ * Each expression is evaluated exactly the way the Loader does —
+ * `with (ctx) { return eval(expr) }`, so a bare `baseUrl` resolves from the
+ * supplied context and `process` stays the real runtime's — for every case the
+ * feature promises:
  *
  *   - missing file, malformed JSON, non-array JSON, empty array, empty `baseUrl`
- *     → the shipped fallback;
- *   - a string array → that list, in order, de-duplicated;
+ *     → the shipped fallback (ids) / the base persona (text);
+ *   - a legal list → those ids in order, de-duplicated; only entries with a
+ *     usable `note` contribute a persona line, capped at 12 lines of 160 chars;
  *   - illegal or non-string ids → dropped, and an all-invalid file → fallback;
  *   - `baseUrl` as a plain path or a `file:` URL, including spaces and non-ASCII
  *     directories (Windows profiles live under such paths).
- *
- * The expression is read from the patch, never retyped here, so the check fails
- * when someone changes the row without changing the behavior it documents.
  *
  *   node scripts/validate-preset-pool.cjs
  */
@@ -34,6 +42,8 @@ const { loadYaml, substitutePatchJs } = require('./lib/patch-io.cjs')
 
 const DEFAULTS = ['worker', 'reader', 'cordis']
 const FILE_NAME = 'lead-presets.json'
+/** The persona the preset ships with; the expression must always extend it. */
+const BASE_PERSONA = 'You are a coding agent powered by the {{model}} model.'
 
 const yaml = loadYaml()
 const root = path.resolve(__dirname, '..')
@@ -46,14 +56,13 @@ const fail = (message) => {
   return false
 }
 
-// ── take the expression out of the patch the way validate-patch.cjs does ─────
 if (!fs.existsSync(patchPath)) {
   console.error('FAIL')
   console.error(' - lead/preset.patch.yml does not exist')
   process.exit(1)
 }
 const source = fs.readFileSync(patchPath, 'utf8')
-const { yamlSource, unparsed } = substitutePatchJs(source)
+const { yamlSource, unparsed } = substitutePatchJs(source, yaml)
 for (const line of unparsed) fail(`lead/preset.patch.yml: unsupported !!js scalar: ${line}`)
 let patches
 try {
@@ -63,7 +72,8 @@ try {
   fail(`lead/preset.patch.yml does not parse: ${error.message}`)
 }
 
-let expression
+let poolExpression
+let personaExpression
 if (Array.isArray(patches)) {
   const lead = patches
     .flatMap((entry) => (entry && Array.isArray(entry.insert) ? entry.insert : []))
@@ -79,7 +89,14 @@ if (Array.isArray(patches)) {
   } else if (allowed.trim() === '') {
     fail('lead: tool-subagent.config.allowedAgentPresets is an empty expression')
   } else {
-    expression = allowed
+    poolExpression = allowed
+  }
+  const persona = plugins.find((plugin) => plugin && plugin.id === 'persona')
+  const prefix = persona && persona.config ? persona.config.prefix : undefined
+  if (typeof prefix !== 'string' || !prefix.includes(FILE_NAME)) {
+    fail(`lead: persona.config.prefix is ${JSON.stringify(prefix)}, expected the !!js expression reading ${FILE_NAME}`)
+  } else {
+    personaExpression = prefix
   }
 } else if (!problems.length) {
   fail('lead/preset.patch.yml is not a YAML sequence of patch entries')
@@ -89,8 +106,13 @@ if (Array.isArray(patches)) {
 // eslint-disable-next-line no-new-func
 const evaluate = new Function('ctx', 'expr', 'with (ctx) { return eval(expr) }')
 const resolvePool = (baseUrl) => {
-  const value = evaluate({ baseUrl }, expression)
+  const value = evaluate({ baseUrl }, poolExpression)
   if (!Array.isArray(value)) throw new Error(`expression returned ${typeof value}, not an array`)
+  return value
+}
+const resolvePersona = (baseUrl) => {
+  const value = evaluate({ baseUrl }, personaExpression)
+  if (typeof value !== 'string') throw new Error(`expression returned ${typeof value}, not a string`)
   return value
 }
 
@@ -107,7 +129,8 @@ function writePool(dir, content) {
   fs.writeFileSync(path.join(dir, FILE_NAME), content)
 }
 
-const scenarios = [
+/** Pool-file shapes the id expression must accept or reject. */
+const poolScenarios = [
   {
     name: 'missing file falls back to the shipped pool',
     baseUrl: (dir) => dir,
@@ -123,6 +146,18 @@ const scenarios = [
     baseUrl: (dir) => dir,
     file: JSON.stringify(['worker', 'custom-a', 'custom-a', 'reader', 'custom-b', 'worker']),
     expected: ['worker', 'custom-a', 'reader', 'custom-b'],
+  },
+  {
+    name: 'object entries contribute their id',
+    baseUrl: (dir) => dir,
+    file: JSON.stringify([{ id: 'worker', note: 'writes code' }, { id: 'reader' }]),
+    expected: ['worker', 'reader'],
+  },
+  {
+    name: 'string and object entries mix',
+    baseUrl: (dir) => dir,
+    file: JSON.stringify(['worker', { id: 'audit', note: 'reviews' }, 'reader']),
+    expected: ['worker', 'audit', 'reader'],
   },
   {
     name: 'malformed JSON falls back',
@@ -153,7 +188,7 @@ const scenarios = [
   {
     name: 'an all-invalid file falls back',
     baseUrl: (dir) => dir,
-    file: JSON.stringify(['My Preset', 'UPPER_CASE', '', 42]),
+    file: JSON.stringify(['My Preset', 'UPPER_CASE', '', 42, { note: 'no id' }]),
   },
   {
     name: 'a file: URL baseUrl reads the file',
@@ -179,7 +214,7 @@ const scenarios = [
   },
 ]
 
-for (const scenario of scenarios) {
+for (const scenario of poolScenarios) {
   const dir = makeDir()
   if (scenario.file !== undefined) writePool(dir, scenario.file)
   const baseUrl = scenario.baseUrl(dir)
@@ -192,8 +227,99 @@ for (const scenario of scenarios) {
     continue
   }
   const ok = JSON.stringify(actual) === JSON.stringify(expected)
-  checks.push({ name: scenario.name, ok, actual, expected })
+  checks.push({ name: scenario.name, actual })
   if (!ok) fail(`${scenario.name}: got ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}`)
+}
+
+/** Persona-text cases: only notes change the prompt, and only within limits. */
+const personaScenarios = [
+  {
+    name: 'no file leaves the base persona',
+    baseUrl: (dir) => dir,
+    exact: BASE_PERSONA,
+  },
+  {
+    name: 'a string array leaves the base persona (no notes to show)',
+    baseUrl: (dir) => dir,
+    file: JSON.stringify(['worker', 'reader']),
+    exact: BASE_PERSONA,
+  },
+  {
+    name: 'objects without notes leave the base persona',
+    baseUrl: (dir) => dir,
+    file: JSON.stringify([{ id: 'worker' }, { id: 'reader', note: '' }]),
+    exact: BASE_PERSONA,
+  },
+  {
+    name: 'notes become one line per preset, in pool order',
+    baseUrl: (dir) => dir,
+    file: JSON.stringify([
+      { id: 'reader', note: 'read-only investigation' },
+      { id: 'worker', note: 'writes and runs code' },
+    ]),
+    present: [
+      'agent_preset',
+      '- reader: read-only investigation',
+      '- worker: writes and runs code',
+    ],
+    ordered: ['- reader:', '- worker:'],
+  },
+  {
+    name: 'note whitespace is collapsed and long notes are capped',
+    baseUrl: (dir) => dir,
+    file: JSON.stringify([{ id: 'audit', note: `  many   spaces\n and a  ${'x'.repeat(400)}` }]),
+    present: ['- audit: many spaces and a '],
+    expectNoteLength: 160,
+  },
+  {
+    name: 'an invalid id contributes no line',
+    baseUrl: (dir) => dir,
+    file: JSON.stringify([{ id: 'Bad Id', note: 'ignored' }, { id: 'worker', note: 'kept' }]),
+    present: ['- worker: kept'],
+    absent: ['Bad Id'],
+  },
+  {
+    name: 'at most 12 notes are shown',
+    baseUrl: (dir) => dir,
+    file: JSON.stringify(Array.from({ length: 15 }, (_, index) => ({ id: `p-${index}`, note: `note ${index}` }))),
+    present: ['- p-0: note 0', '- p-11: note 11'],
+    absent: ['- p-12: note 12'],
+  },
+]
+
+for (const scenario of personaScenarios) {
+  const dir = makeDir()
+  if (scenario.file !== undefined) writePool(dir, scenario.file)
+  const baseUrl = scenario.baseUrl(dir)
+  let text
+  try {
+    text = resolvePersona(baseUrl)
+  } catch (error) {
+    fail(`${scenario.name}: expression threw: ${error.message}`)
+    continue
+  }
+  checks.push({ name: scenario.name, actual: text })
+  if (!text.startsWith(BASE_PERSONA)) fail(`${scenario.name}: persona no longer starts with the base sentence`)
+  if (scenario.exact !== undefined && text !== scenario.exact) fail(`${scenario.name}: expected exactly the base persona`)
+  for (const expected of scenario.present || []) {
+    if (!text.includes(expected)) fail(`${scenario.name}: persona is missing ${JSON.stringify(expected)}`)
+  }
+  for (const absent of scenario.absent || []) {
+    if (text.includes(absent)) fail(`${scenario.name}: persona unexpectedly contains ${JSON.stringify(absent)}`)
+  }
+  if (scenario.ordered !== undefined) {
+    const positions = scenario.ordered.map((needle) => text.indexOf(needle))
+    const sorted = positions.every((position, index) => index === 0 || positions[index - 1] < position)
+    if (positions.some((position) => position < 0) || !sorted) fail(`${scenario.name}: persona lines are out of pool order`)
+  }
+  if (scenario.expectNoteLength !== undefined) {
+    const match = /\n- audit: (.*)$/.exec(text)
+    if (match === null) fail(`${scenario.name}: the audit line is missing`)
+    else if (match[1].length > scenario.expectNoteLength) fail(`${scenario.name}: note is longer than ${scenario.expectNoteLength} characters`)
+  }
+  if (text.includes('\n') && text.split('\n').some((line) => line.length > 200)) {
+    fail(`${scenario.name}: persona contains a line longer than 200 characters`)
+  }
 }
 
 for (const dir of createdDirs) {
@@ -209,6 +335,9 @@ if (problems.length > 0) {
   for (const problem of problems) console.error(` - ${problem}`)
   process.exit(1)
 }
-console.log('OK lead/preset.patch.yml allowedAgentPresets')
-console.log(` - default pool: ${JSON.stringify(DEFAULTS)}`)
-for (const check of checks) console.log(` - ${check.name}: ${JSON.stringify(check.actual)}`)
+console.log('OK lead/preset.patch.yml allowedAgentPresets + persona notes')
+console.log(` - fallback pool: ${JSON.stringify(DEFAULTS)}`)
+for (const check of checks) {
+  const text = JSON.stringify(check.actual)
+  console.log(` - ${check.name}: ${text.length > 100 ? text.slice(0, 100) + '…' : text}`)
+}
