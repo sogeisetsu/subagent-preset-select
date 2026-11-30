@@ -1,0 +1,20 @@
+# Knowledge base
+
+Durable facts learned while developing this bundle: DSH contracts that are not
+obvious from the code, host-level traps, and publishing rules. Each file is a
+short reference — the fact, why it matters, the evidence, and how to re-check it.
+`AGENTS.md` → "Knowledge base" says when to add one.
+
+Repository-only: `docs/` is not shipped in the npm package (`package.json` `files`).
+
+| File | Answers |
+| --- | --- |
+| [`dsh-loader-patch-js.md`](dsh-loader-patch-js.md) | What `!!js` really evaluates against (`ctx`, `baseUrl`, `process`), and what a patch row may safely do |
+| [`dsh-browser-artifact.md`](dsh-browser-artifact.md) | How a bundle ships a browser unit (`dsh.client`, `exports["./client"]`, the package-name row, slots) and why a restart is required |
+| [`dsh-subagent-catalog-ui.md`](dsh-subagent-catalog-ui.md) | The subagent catalog popup: projection shapes, row fields, the one footer slot, and why per-row display needs upstream |
+| [`dsh-agent-presets.md`](dsh-agent-presets.md) | Preset declaration, `config.order`, binding at session start, `allowedAgentPresets`, and the `tool-subagent-control` requirement |
+| [`windows-delete-pending-paths.md`](windows-delete-pending-paths.md) | Unopenable-but-present paths after a delete, the link→registry Junction, and the diagnostics in `scripts/` |
+| [`npm-publishing.md`](npm-publishing.md) | Trusted Publishing via GitHub Actions, how npm mangles README text, and how to verify a release without a stale local cache |
+
+Adding a file: keep it under ~40 lines, put the date and the evidence command in
+it, and add a row to the table above.

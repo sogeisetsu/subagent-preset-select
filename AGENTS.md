@@ -250,6 +250,22 @@ folder and patch layer, not to splitting the package.
   `CHANGELOG.md`, `CONTRIBUTING.md`, `docs/`, `scripts/`, and `.github/` stay out
   of the tarball, so users install only what the plugin needs at runtime.
 
+## Knowledge base
+
+Development keeps producing facts the code cannot state about itself: DSH
+contracts, host-level traps, publishing rules. When you learn one that will
+matter again, write it into `docs/Knowledge/<topic>.md` and add it to the index in
+`docs/Knowledge/README.md` — a rule that lives only in a session log or a commit
+message is lost.
+
+- One short file per topic: the fact, why it matters, the evidence command or
+  source, and how to re-check it. Extend an existing file instead of opening a
+  near-duplicate.
+- `docs/Knowledge/` is repository-only: it is not in `package.json` `files` and
+  must not ship.
+- If the fact is also a hard rule the code must follow, state the rule here or in
+  `CONTRIBUTING.md` and link the knowledge file for the background.
+
 ## Upstream submissions
 
 - `deepseek-ai/deepseek-harness` does **not** accept external pull requests
@@ -287,11 +303,13 @@ folder and patch layer, not to splitting the package.
   harness (`"input" must be an object`); call provider methods without input.
 - Session logs (`session.v4.jsonl.zstd`) are appended as separate zstd frames;
   decompress frame by frame (the scan script does).
-- Line endings: `.gitattributes` normalizes every text file to LF (`* text=auto
-  eol=lf`); keep edits LF-only. If a file still shows CRLF in the working tree,
-  restore it from the index with `git restore --source=HEAD <path>`; only run
-  `git checkout-index -a -f` on a clean tree, because it overwrites uncommitted
-  edits (PowerShell writers may also reintroduce CRLF — check before committing).
+- Line endings: `.gitattributes` stores every text file with LF (`* text=auto
+  eol=lf`) except Windows-native scripts (`*.ps1`, `*.bat`, `*.cmd`, which are
+  pinned to CRLF); keep edits LF-only in the LF files. If a file still shows CRLF
+  in the working tree, restore it from the index with
+  `git restore --source=HEAD <path>`; only run `git checkout-index -a -f` on a
+  clean tree, because it overwrites uncommitted edits (PowerShell writers may
+  also reintroduce CRLF — check before committing).
 - The preset roster's 「模式说明 / 如何使用」 buttons are hard-coded for the four
   shipped preset ids in `@deepseek-ai/dsh-client-ui-agent-preset`; a custom preset
   cannot get them without patching that shipped package.

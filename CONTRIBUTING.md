@@ -26,12 +26,11 @@ the Agent presets, their localized docs, and the verification scripts.
 | Path | Purpose |
 | --- | --- |
 | `lead/`, `worker/`, `reader/` | one capability unit per preset: its subpath plugin, its `locale/`, its `preset.patch.yml` declaration, and its `icon.svg` |
+| `preset-label/` | the client unit: host half `index.js`, browser artifact `client.js`, and the package-root `cordis.patch.yml` |
 | `locale/{en,zh}.json` | bundle card text and the per-language `meta.detail` |
-| `scripts/validate-patch.cjs` | offline structural check of the patch |
-| `scripts/validate-preset-pool.cjs` | evaluates the `lead` allowlist expression over its fixture set |
-| `scripts/validate-client.cjs` | mounts the browser artifact against stub loader/React and renders its footer |
-| `scripts/scan-sessions.cjs` | host-side acceptance evidence from DSH session logs |
-| `docs/` | verification report and acceptance runbook |
+| `scripts/` | the validators (`validate-patch`, `validate-preset-pool`, `validate-client`), the session-log scanner, the two ghost-path diagnostics, and `release-assets`; the full list is in `AGENTS.md` |
+| `docs/` | verification report, acceptance runbook, release notes, and upstream drafts |
+| `docs/Knowledge/` | reusable DSH/host/publishing facts, indexed by its `README.md` |
 | `AGENTS.md` | conventions for coding agents |
 
 ## Setup and checks
@@ -115,11 +114,9 @@ repository root:
   every listed file, compiles every `!!js` expression, and asserts each
   declaration appears in its own unit's file. A declaration in the wrong file
   fails the check by name.
-- **Keep units decoupled.** A unit may depend on DSH's public services and on
-  documented contracts, never on another unit's files or state. Adding or removing
-  one unit must not require editing the others, and every intentional cross-unit
-  coupling is registered in `AGENTS.md` → "Decoupling"; read that section before
-  adding a unit or a shared row.
+- **Keep units decoupled.** The rules and the current list of intentional
+  cross-unit couplings live in `AGENTS.md` → "Decoupling"; read that section
+  before adding a unit or a shared row.
 - Presets are never duplicated or cross-imported: each row names its own subpath
   plugin (`dsh-subagent-preset-select/<id>`) and each `index.js` re-exports
   `@deepseek-ai/dsh-agent-preset`. Rows that must resemble a shipped preset are
@@ -195,8 +192,9 @@ Punctuation: use full-width punctuation in Chinese prose, never a dash as a verb
 Before handing a README change over, check:
 
 - Sections in this order: two-paragraph intro (Lead + teammates), Lead vs
-  `standard`, assignable preset pool, installation, usage, rollback,
-  contributing, license. No agent-team collaboration claims.
+  `standard`, assignable preset pool, installation, usage, contributing, license.
+  No agent-team collaboration claims. Rollback lives in the release notes
+  (`docs/releases/<version>.md`), not in the README.
 - Lead vs `standard` says in one sentence that Lead is `standard` with one
   change and everything else identical; the table repeats that.
 - Installation lists the UI path first (插件 → 添加插件, npm name / GitHub
@@ -265,8 +263,8 @@ it by hand.
 Install instructions must be explicit, not a bare list of package names. Spell out
 the DeepSeek Harness UI path first — **Plugins → Add plugin**, paste the npm package
 name (`dsh-subagent-preset-select@<version>`), enable it, then choose **Lead** in
-**Settings → General → Agent preset** — followed by the CLI, release tarball, Git,
-and local-checkout alternatives.
+**Settings → Agent preset** (a top-level Settings entry) — followed by the CLI,
+release tarball, Git, and local-checkout alternatives.
 
 ### npm authentication
 
