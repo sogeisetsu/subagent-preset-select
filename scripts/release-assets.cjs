@@ -23,7 +23,12 @@ const root = path.resolve(__dirname, '..')
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
 const version = manifest.version
 const outArg = process.argv.indexOf('--out')
-const outDir = path.resolve(root, outArg >= 0 ? process.argv[outArg + 1] : path.join('verification', 'release', `v${version}`))
+const outValue = outArg >= 0 ? process.argv[outArg + 1] : undefined
+if (outArg >= 0 && outValue === undefined) {
+  console.error('error: --out needs a directory')
+  process.exit(2)
+}
+const outDir = path.resolve(root, outValue === undefined ? path.join('verification', 'release', `v${version}`) : outValue)
 const scratch = path.join(root, 'verification', '.release-assets')
 const cacheDir = path.join(root, 'verification', 'npm-cache')
 
@@ -55,7 +60,6 @@ const tgzOut = path.join(outDir, packedName)
 fs.copyFileSync(packedPath, tgzOut)
 
 const unpack = path.join(scratch, 'package')
-fs.mkdirSync(unpack)
 run('tar', ['-xzf', packedPath, '-C', scratch])
 
 const zipName = `${path.basename(packedName, '.tgz')}.zip`

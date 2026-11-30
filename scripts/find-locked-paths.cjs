@@ -17,8 +17,9 @@
  *   node scripts/find-locked-paths.cjs [root] [--max-depth <n>]
  *
  * root defaults to the repository root. `.git` and `node_modules` are skipped.
- * Exit code 0 when every entry opens, 1 when at least one does not, 2 on usage
- * errors. Read-only: it never writes, deletes, or changes permissions.
+ * Exit code 0 when every entry opens (and for `--help`), 1 when at least one does
+ * not, 2 on usage errors. Read-only: it never writes, deletes, or changes
+ * permissions.
  */
 'use strict'
 
@@ -28,10 +29,10 @@ const path = require('node:path')
 const repoRoot = path.resolve(__dirname, '..')
 const SKIP = new Set(['.git', 'node_modules'])
 
-function usage(message) {
+function usage(message, code = 2) {
   if (message) console.error(`error: ${message}`)
   console.error('usage: node scripts/find-locked-paths.cjs [root] [--max-depth <n>]')
-  process.exit(2)
+  process.exit(code)
 }
 
 let root = repoRoot
@@ -45,7 +46,7 @@ for (let i = 0; i < argv.length; i += 1) {
     maxDepth = value
     i += 1
   } else if (arg === '-h' || arg === '--help') {
-    usage()
+    usage(undefined, 0)
   } else if (arg.startsWith('-')) {
     usage(`unknown option ${arg}`)
   } else {
@@ -109,7 +110,8 @@ console.log(`scanning ${root}  (max depth ${maxDepth}, skipping ${[...SKIP].join
 walk(root, 0)
 console.log(
   `checked ${stats.dirs} directories and ${stats.files} files` +
-    (stats.skipped ? ` (${stats.skipped} skipped)` : ''),
+    (stats.skipped ? ` (${stats.skipped} skipped)` : '') +
+    (stats.unstatable ? ` (${stats.unstatable} entries could not be stat-ed)` : ''),
 )
 
 if (unreadable.length === 0) {

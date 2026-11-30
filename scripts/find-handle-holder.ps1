@@ -159,30 +159,44 @@ public static class LockProbe
                 {
                     long offset = buf.ToInt64() + 16 + i * stride;
                     long handleValue = Marshal.ReadIntPtr(new IntPtr(offset)).ToInt64();
-                    uint access = (uint)Marshal.ReadInt32(new IntPtr(offset + 16));
+                    // PROCESS_HANDLE_TABLE_ENTRY_INFO on x64 is
+                    // HandleValue, HandleCount, PointerCount, GrantedAccess, ... so the
+                    // access mask is the 4-byte field at +24 (verified against a handle
+                    // opened for read: +16 reports a pointer count, +24 reports
+                    // FILE_GENERIC_READ).
+                    uint access = stride >= 28 ? (uint)Marshal.ReadInt32(new IntPtr(offset + 24)) : 0;
 
                     IntPtr duplicate;
                     if (!DuplicateHandle(proc, new IntPtr(handleValue), me, out duplicate, 0, false, 2)) continue;
 
-                    string name = null;
-                    IntPtr forThread = duplicate;
-                    var thread = new Thread(() => { name = NameOf(forThread); });
-                    thread.IsBackground = true;
-                    thread.Start();
-                    if (!thread.Join(timeoutMs)) { timeouts++; continue; }
-                    if (name == null) continue;
+                    try
+                    {
+                        string name = null;
+                        IntPtr forThread = duplicate;
+                        var thread = new Thread(() => { name = NameOf(forThread); });
+                        thread.IsBackground = true;
+                        thread.Start();
+                        if (!thread.Join(timeoutMs)) { timeouts++; continue; }
+                        if (name == null) continue;
 
-                    named++;
-                    localNamed++;
-                    string normalized = Normalize(name);
-                    if (string.Equals(normalized, want, StringComparison.OrdinalIgnoreCase))
-                    {
-                        matches++;
-                        output.Add(string.Format("MATCH|{0}|0x{1:X}|0x{2:X8}|{3}", pid, handleValue, access, name));
+                        named++;
+                        localNamed++;
+                        string normalized = Normalize(name);
+                        if (string.Equals(normalized, want, StringComparison.OrdinalIgnoreCase))
+                        {
+                            matches++;
+                            output.Add(string.Format("MATCH|{0}|0x{1:X}|0x{2:X8}|{3}", pid, handleValue, access, name));
+                        }
+                        else if (parent.Length > 1 && normalized.StartsWith(parent + "\\", StringComparison.OrdinalIgnoreCase))
+                        {
+                            output.Add(string.Format("NEAR|{0}|0x{1:X}|0x{2:X8}|{3}", pid, handleValue, access, name));
+                        }
                     }
-                    else if (parent.Length > 1 && normalized.StartsWith(parent + "\\", StringComparison.OrdinalIgnoreCase))
+                    finally
                     {
-                        output.Add(string.Format("NEAR|{0}|0x{1:X}|0x{2:X8}|{3}", pid, handleValue, access, name));
+                        // Every duplicate is closed here; a query that timed out may still
+                        // be running and then fails cleanly on the closed handle.
+                        CloseHandle(duplicate);
                     }
                 }
             }

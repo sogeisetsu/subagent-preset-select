@@ -29,6 +29,32 @@ window.__ModuleLoader__.load({
     const React = require('react')
     const h = React.createElement
 
+    /** The one extension point inside the subagent catalog popup. */
+    const FOOTER_SLOT = 'conversation.session.header.actions.subagent.footer'
+    /** Footer container: one group per line, dimmed like a caption. */
+    const FOOTER_STYLE = {
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '2px',
+      marginTop: '6px',
+      paddingTop: '6px',
+      borderTop: '1px solid var(--dsh-color-border-subtle, rgba(128,128,128,0.25))',
+      fontSize: '0.78em',
+      lineHeight: 1.4,
+      // Caption-level dimming; the preset name is dimmed further below.
+      opacity: 0.85,
+    }
+    /** One preset group: the heading stays on the first line, labels wrap. */
+    const GROUP_STYLE = {
+      display: 'flex',
+      flexWrap: 'wrap',
+      alignItems: 'baseline',
+      columnGap: '0.5em',
+      rowGap: '2px',
+    }
+    const PRESET_STYLE = { whiteSpace: 'nowrap', opacity: 0.75 }
+    const LABELS_STYLE = { flex: '1 1 auto', minWidth: 0, wordBreak: 'break-word' }
+
     /**
      * One line per preset: `<preset id> ×<count>` then the labels of the
      * children that ran it, separated by `、` so a long list stays readable and
@@ -49,9 +75,9 @@ window.__ModuleLoader__.load({
           : state.projectionsBySession[sessionId].values
         return values === undefined ? undefined : values.subagentCatalog
       })
-      /** Session summaries, for each child's own preset projection. */
+      /** Session summaries, for each child's own preset and title. */
       const summaries = useSessions((state) => state.byId)
-      if (!Array.isArray(entries) || entries.length === 0) return null
+      if (!Array.isArray(entries)) return null
       /**
        * Preset id -> child labels, kept in first-seen order so the footer
        * follows the order in which the children were spawned. Children without
@@ -60,12 +86,13 @@ window.__ModuleLoader__.load({
        */
       const groups = new Map()
       for (const entry of entries) {
-        if (entry === undefined || entry === null) continue
+        if (entry === null || entry === undefined) continue
         const preset = summaries[entry.id]?.projectionValues?.agentPreset
         if (typeof preset !== 'string' || preset === '') continue
-        const label = typeof entry.label === 'string' && entry.label !== ''
-          ? entry.label
-          : typeof entry.name === 'string' && entry.name !== '' ? entry.name : entry.id
+        // The catalog row shows `label`, then the session title; mirror that
+        // preference so a line never falls back to a raw Session id.
+        const label = entry.label || summaries[entry.id]?.title || entry.name
+        if (typeof label !== 'string' || label === '') continue
         const labels = groups.get(preset)
         if (labels === undefined) groups.set(preset, [label])
         else labels.push(label)
@@ -73,40 +100,15 @@ window.__ModuleLoader__.load({
       if (groups.size === 0) return null
       const rows = []
       for (const [preset, labels] of groups) {
+        const heading = preset + ' \u00d7' + labels.length
         const joined = labels.join('\u3001')
         rows.push(h('div', {
           key: preset,
-          className: 'dsh-subagent-preset-select__group',
-          title: preset + ' \u00d7' + labels.length + ' \u00b7 ' + joined,
-          style: {
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'baseline',
-            columnGap: '0.5em',
-            rowGap: '2px',
-          },
-        }, h('span', {
-          className: 'dsh-subagent-preset-select__preset',
-          style: { whiteSpace: 'nowrap', opacity: 0.75 },
-        }, preset + ' \u00d7' + labels.length), h('span', {
-          className: 'dsh-subagent-preset-select__labels',
-          style: { flex: '1 1 auto', minWidth: 0, wordBreak: 'break-word' },
-        }, joined)))
+          title: heading + ' \u00b7 ' + joined,
+          style: GROUP_STYLE,
+        }, h('span', { style: PRESET_STYLE }, heading), h('span', { style: LABELS_STYLE }, joined)))
       }
-      return h('div', {
-        className: 'dsh-subagent-preset-select__footer',
-        style: {
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '2px',
-          marginTop: '6px',
-          paddingTop: '6px',
-          borderTop: '1px solid var(--dsh-color-border-subtle, rgba(128,128,128,0.25))',
-          fontSize: '0.78em',
-          lineHeight: 1.4,
-          opacity: 0.85,
-        },
-      }, rows)
+      return h('div', { className: 'dsh-subagent-preset-select__footer', style: FOOTER_STYLE }, rows)
     }
 
     return {
@@ -117,8 +119,8 @@ window.__ModuleLoader__.load({
        * @param {object} ctx - browser plugin context.
        */
       apply(ctx) {
-        ctx.effect(() => ctx.slots.inject('conversation.session.header.actions.subagent.footer', () => ctx.slots.register({
-          name: 'conversation.session.header.actions.subagent.footer',
+        ctx.effect(() => ctx.slots.inject(FOOTER_SLOT, () => ctx.slots.register({
+          name: FOOTER_SLOT,
           id: 'subagent-preset-label',
           order: 10,
           label: 'Subagent presets',

@@ -2,8 +2,8 @@
 # for the `dsh-subagent-preset-select/reader` subpath plugin beside this file.
 #
 # Keeping the declaration here puts the persona, the tool list, the subpath module,
-# and the row's locale metadata in one folder. `package.json` lists this file after
-# `lead/preset.patch.yml` in `dsh.bundle.patch`.
+# and the row's locale metadata in one folder. `package.json` lists this file in
+# `dsh.bundle.patch`; the preset order comes from `config.order` (11 here).
 - insert:
     # ── reader: read-only investigator, no delegation of its own ───────────────
     - id: preset-reader

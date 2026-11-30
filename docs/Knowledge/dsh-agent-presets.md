@@ -1,0 +1,44 @@
+# Agent presets: declaration, order, binding, delegation
+
+Recorded 2026-12-01 on DSH 0.2.2-rc.5 Desktop.
+
+## Declaration
+
+A preset is a row named `@deepseek-ai/dsh-agent-preset` (or a subpath plugin that
+re-exports it) with `config: { id, name, description, order, plugins: [...] }`.
+Each `config.plugins` entry is an ordinary plugin row; `cordis:group` rows nest
+their own list.
+
+- Preset order in the roster comes from `config.order`, **not** from the order of
+  the patch files that declare them. This repo uses `lead` 2, `worker` 10,
+  `reader` 11 (the shipped `standard` is 1).
+- A subpath declaration (`dsh-subagent-preset-select/lead`) exists so the Plugins
+  page can give each row its own locale/icon; the plugin itself re-exports the
+  shipped declaration plugin unchanged.
+
+## Binding
+
+- A preset is chosen for a Session at start and is then **locked**
+  (`agent-preset/locked`); changing it needs a new Session.
+- `subagent` children inherit the parent's preset unless the spawn tool exposes
+  `agent_preset` and the caller passes one.
+- `allowedAgentPresets` on the spawn tool is the model-visible enum. It is a
+  `!!js` expression here: read `<profile>/lead-presets.json`, filter ids to
+  `^[a-z0-9-]+$`, de-duplicate, and fall back to `worker, reader, cordis` on every
+  failure.
+
+## The teammate contract
+
+A child can use only the tools its own preset declares. For a child to work in a
+team it needs `tool-subagent-control` (`send_message`, `list_agents`,
+`wait_agent`); otherwise it can neither be reached nor answer. The shipped
+`minimal` preset lacks that row, which is why `minimal` is a poor child preset and
+is not in the fallback pool.
+
+## Evidence
+
+- `lead/preset.patch.yml`, `worker/preset.patch.yml`, `reader/preset.patch.yml`.
+- `dsh-agent-preset-registry` sorts roster rows by `order` then `id`.
+- Acceptance runs recorded in `docs/verification.md`: the exposed enum changed
+  when `lead-presets.json` changed, and a child started with a preset outside the
+  enum was rejected with `"agent_preset" must be one of [...]`.

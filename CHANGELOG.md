@@ -14,7 +14,34 @@
 
 ## [未发布]
 
+（暂无）
+
+## [1.5.2] - 2026-12-01
+
+### 变更
+
+- `npm run validate` 改为组合三个别名脚本，并补齐 `validate:patch`；`prepublishOnly` 现在跑完整校验（此前只跑 patch 结构检查，发布门比 CI 弱）。
+- 子智能体目录底部的名字回退顺序改为「label → 会话标题 → name」，不再会把会话 id 显示给用户；分组标题只计算一次。
+
+### 修复
+
+- `find-handle-holder.ps1`：句柄表条目的访问掩码原来读 `+16`（实际是 `PointerCount`），改为 `+24`——同一个已知读句柄实测 `+16 = 0x00008000`、`+24 = 0x00120089`（`FILE_GENERIC_READ`）；同时给每个 `DuplicateHandle` 复制的句柄加 `finally { CloseHandle }`，修掉扫描期间的句柄泄漏，头部注释承诺的「closes every duplicate」现在成立。
+
+### 内部
+
+- 抽出 `scripts/lib/patch-io.cjs`（`loadYaml()` 与 `!!js`→`!!str` 替换），`validate-patch.cjs` / `validate-preset-pool.cjs` 共用；`!!js` 多行或块标量现在显式报错，畸形 YAML 报 FAIL 而不是抛栈。
+- `validate-patch.cjs`：删掉永不触发的 `seen` 判重分支，重复声明改报 `declared more than once`；`config.plugins` 缺失或非数组时报 FAIL 而不是 TypeError；`lead` 行数断言从 `< 20` 收紧到 `!== 23`；fallback id 检查不再绑死单引号；JSX 检查先剥注释与字符串字面量再匹配。
+- `validate-client.cjs` 拆成 load / mount / render 三段，空渲染统一断言严格 `null`；`validate-preset-pool.cjs` 删掉与场景 1 重复的兜底断言；`find-locked-paths.cjs` 汇总补上「stat 失败的条目数」、`--help` 退出码改为 0；`release-assets.cjs` 的 `--out` 缺值给出用法错误（此前抛栈）、删掉多余的 `mkdirSync`。
+- `preset-label/client.js`：内联样式提为模块常量、去掉没有消费方的 className、插槽名常量化、去掉被 `groups.size === 0` 覆盖的 `entries.length` 判断。
+- 补丁注释纠错：预设顺序由 `config.order` 决定，与 patch 文件顺序无关；包根行要等于包名的是 `name`，`id` 只标识该行。
+
 ### 文档
+
+- 新增 `docs/Knowledge/`：把开发中沉淀下来的可复用事实（Loader 的 `!!js` 语义、浏览器产物契约、子智能体目录弹窗的数据/槽位、预设声明与绑定、Windows 删除挂起与 Junction、npm 发布与校验）写成 6 篇短文档，`docs/Knowledge/README.md` 是索引；`AGENTS.md` 新增「Knowledge base」一节要求今后遇到这类知识随时写进该目录。
+- `CHANGELOG.md` 补上 `[1.5.1]`、`[1.5.0]` 的 compare 链接，`[未发布]` 改为 `v1.5.1...HEAD`；`1.0.0`/`1.1.0` 早于第一个 tag（`v1.2.0`），没有 compare 链接。
+- `CONTRIBUTING.md` 的仓库结构表补上 `preset-label/`、`scripts/`、`docs/Knowledge/`；README 章节清单去掉不存在的 rollback 节；Settings 路径统一为「Settings → Agent preset」；解耦规则改为指向 `AGENTS.md`。
+- `AGENTS.md` 的换行说明补上 `*.ps1`/`*.bat`/`*.cmd` 固定 CRLF 的例外。
+
 
 - `AGENTS.md` 新增「Decoupling」一节：把「一个功能一个单元」落成可判定的规则——单元是「文件夹 + patch 行」而不是独立 npm 包；单元之间不互相 import、不共享可变状态；删掉一个单元只能坏它自己；有意的耦合（`lead` 复制 `standard`、可指派池契约、客户端读官方 projection/槽位）必须显式登记；评审时问「删掉它坏什么」「能否只切它自己的行」。`CONTRIBUTING.md` 的 capability unit 一节加了指向该节的约束。
 
@@ -183,8 +210,13 @@
 - 离线校验脚本 `scripts/validate-patch.cjs` 与宿主机取证脚本 `scripts/scan-sessions.cjs`。
 - 首次验收：新会话（根 preset = `lead`）中 `agent_preset` 生效；子会话分别以 `worker`、`reader`、`cordis` 启动，省略参数时继承父 preset；Team 四个任务工具可用；官方 `standard` 未被覆盖。
 
-[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.4.0...HEAD
+[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.5.2...HEAD
+[1.5.2]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.5.1...v1.5.2
+[1.5.1]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.5.0...v1.5.1
+[1.5.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.2.2...v1.3.0
 [1.2.2]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.2.0...v1.2.1
+
+`1.0.0` / `1.1.0` 早于第一个 tag（`v1.2.0`），没有 compare 链接。

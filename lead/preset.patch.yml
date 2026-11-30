@@ -2,9 +2,9 @@
 # the `dsh-subagent-preset-select/lead` subpath plugin beside this file.
 #
 # Keeping the declaration here puts the plugin list, the subpath module, and the
-# row's locale metadata in one folder. `package.json` lists this file first in
-# `dsh.bundle.patch`, ahead of `worker/preset.patch.yml` and
-# `reader/preset.patch.yml`, which preserves the preset order 2 / 10 / 11.
+# row's locale metadata in one folder. `package.json` lists this file in
+# `dsh.bundle.patch`; the preset order (2, 10, 11) comes from each row's
+# `config.order`, not from the order of the patch files.
 - insert:
     # ── lead: the shipped standard composition + a preset-selectable spawn tool ──
     - id: preset-lead
@@ -52,9 +52,12 @@
               # `pluginPackages` service, which resolves an installation package to
               # its installed directory by package name, so the result does not
               # depend on which patch file declares this row. The `createRequire`
-              # branch is the shipped standard row's resolution and stays as a
-              # fallback; both are guarded so a failed lookup degrades to no custom
-              # root (an empty list is valid, a relative path would not be).
+              # branch keeps the shipped standard row's resolution as a fallback;
+              # a profile base cannot normally resolve the peer (DSH packages live
+              # in the installation, not the profile), so it usually resolves
+              # nothing. Both branches are guarded so a failed lookup degrades to
+              # no custom root (an empty list is valid, a relative path would not
+              # be).
               customSkillDirs: !!js "(() => { try { const p = process.getBuiltinModule('node:path'); try { const dir = ctx.get('pluginPackages')?.packageOf('@deepseek-ai/dsh-agent-preset', baseUrl)?.dir; if (dir !== undefined) return [p.join(dir, 'skills')] } catch {} try { const m = process.getBuiltinModule('node:module'); return [p.join(p.dirname(m.createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')] } catch {} } catch {} return [] })()"
           - id: tool-skill
             name: '@deepseek-ai/dsh-tool-skill'
@@ -137,7 +140,7 @@
                   # id shape DSH accepts for presets, de-duplicated in order, and
                   # an empty result falls back too: the tool's own schema requires
                   # at least one id.
-                  allowedAgentPresets: !!js "(() => { const fallback = ['worker', 'reader', 'cordis']; const ids = []; const seen = new Set(); try { const fs = process.getBuiltinModule('node:fs'); const path = process.getBuiltinModule('node:path'); const url = process.getBuiltinModule('node:url'); const base = typeof baseUrl === 'string' ? baseUrl : ''; if (!base) return fallback; const dir = base.startsWith('file:') ? url.fileURLToPath(new URL(base)) : base; const parsed = JSON.parse(fs.readFileSync(path.join(dir, 'lead-presets.json'), 'utf8')); if (!Array.isArray(parsed)) return fallback; for (const id of parsed) { if (typeof id !== 'string' || !/^[a-z0-9-]+$/.test(id) || seen.has(id)) continue; seen.add(id); ids.push(id) } return ids.length > 0 ? ids : fallback } catch { return fallback } })()"
+                  allowedAgentPresets: !!js "(() => { const fallback = ['worker', 'reader', 'cordis']; const ids = []; const seen = new Set(); try { const fs = process.getBuiltinModule('node:fs'); const path = process.getBuiltinModule('node:path'); const url = process.getBuiltinModule('node:url'); if (typeof baseUrl !== 'string' || baseUrl === '') return fallback; const dir = baseUrl.startsWith('file:') ? url.fileURLToPath(baseUrl) : baseUrl; const parsed = JSON.parse(fs.readFileSync(path.join(dir, 'lead-presets.json'), 'utf8')); if (!Array.isArray(parsed)) return fallback; for (const id of parsed) { if (typeof id !== 'string' || !/^[a-z0-9-]+$/.test(id) || seen.has(id)) continue; seen.add(id); ids.push(id) } return ids.length > 0 ? ids : fallback } catch { return fallback } })()"
               - id: tool-subagent-fork
                 name: '@deepseek-ai/dsh-tool-subagent'
                 config:
