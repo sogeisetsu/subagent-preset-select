@@ -115,6 +115,11 @@ repository root:
   every listed file, compiles every `!!js` expression, and asserts each
   declaration appears in its own unit's file. A declaration in the wrong file
   fails the check by name.
+- **Keep units decoupled.** A unit may depend on DSH's public services and on
+  documented contracts, never on another unit's files or state. Adding or removing
+  one unit must not require editing the others, and every intentional cross-unit
+  coupling is registered in `AGENTS.md` → "Decoupling"; read that section before
+  adding a unit or a shared row.
 - Presets are never duplicated or cross-imported: each row names its own subpath
   plugin (`dsh-subagent-preset-select/<id>`) and each `index.js` re-exports
   `@deepseek-ai/dsh-agent-preset`. Rows that must resemble a shipped preset are

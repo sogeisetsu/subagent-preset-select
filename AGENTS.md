@@ -55,7 +55,7 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   the workflow pins npm 11 and must not pass `registry-url` to `actions/setup-node`
   (it injects `github.token` and shadows OIDC). Keep the package publishable: no
   `private`, `publishConfig.access` public.
-- The Desktop profile installs this bundle from the npm registry (`1.5.0`), not
+- The Desktop profile installs this bundle from the npm registry (`1.5.1`), not
   from a `link:` to this checkout, so edits here are not live until you reinstall
   with this repository root or publish a new version. Verification installs the
   checkout temporarily (remove the registry install first), and a
@@ -141,6 +141,41 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   Layout, the load order, and how to add a preset / tool row / skill without
   touching other units are in [`CONTRIBUTING.md`](CONTRIBUTING.md) → "Capability
   units and patch files".
+
+## Decoupling
+
+This bundle is one npm package with several capability units. Keeping those units
+separable is a development invariant, not a preference — the rule applies to the
+folder and patch layer, not to splitting the package.
+
+- **One capability per unit.** A preset, a tool row, or a client artifact is one
+  folder with its plugin, patch file, `locale/`, and icon (see "Capability
+  units"). A unit is a folder plus a patch row, not a separate package: users
+  install this bundle once, and splitting it for the sake of separation would add
+  install steps and let versions skew.
+- **No cross-unit imports or shared mutable state.** A unit reaches DSH through
+  its own Loader row and the public Host/Client services (`pluginPackages`,
+  `slots`, session projections) — never through another unit's file, helper
+  module, or a global it writes.
+- **Deleting a unit must break only its feature.** If adding or removing one
+  feature requires editing another unit's patch, locale, or plugin, the boundary
+  is wrong: the shared thing belongs in a shared row or a documented contract,
+  not duplicated across units.
+- **Register every intentional coupling here when it lands.** Today: `lead` copies
+  the shipped `standard` composition (DSH has no preset inheritance), the
+  assignable-pool contract (`allowedAgentPresets` may name only presets that mount
+  `tool-subagent-control`), and `preset-label` reads the shipped
+  `subagentCatalog` / `agentPreset` projections and fills the shipped footer
+  slot. Each has a stated failure mode and mitigation in this file or in
+  `CONTRIBUTING.md`; do not add a fourth silently.
+- **Stay additive.** Patches remain insert-only. A feature that would have to
+  rewrite another unit's row or an upstream package's markup becomes a documented
+  limitation or an upstream request under `docs/upstream/`, not a patch.
+- **Check it in review.** Ask "what breaks if this unit is deleted?" and "can the
+  feature be toggled by its own row alone?" — an answer of "only that feature"
+  passes. Unit contracts stay with their unit: `validate-preset-pool.cjs` for the
+  pool expression, `validate-client.cjs` for the browser artifact, and
+  `validate-patch.cjs` for the manifest shape across units.
 
 ## Git workflow
 
