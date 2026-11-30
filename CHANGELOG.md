@@ -14,6 +14,12 @@
 
 ## [未发布]
 
+### 变更
+
+- 插件页的四个组件标题固定为英文（`Lead preset`、`Worker preset`、`Reader preset`、`Subagent preset select`）：中文界面下也只显示英文名，不再把标题翻译成「Lead 预设声明」这类混搭写法；只有简介按界面语言本地化。
+- 重写四个组件的简介，让它们描述自己实际负责的事：`preset-label`（第 4 个组件）原先写的是 Lead 预设的介绍，改为说明它在子智能体目录弹窗底部按子智能体列出预设；Lead 的简介补上可指派池来自 profile 目录的 `lead-presets.json`（默认 `worker`、`reader`、`cordis`）——1.5.0 起的行为此前没有出现在简介里。
+- `package.json` 的 `description` 同步为「三个预设 + 目录预设标签」的说法（它同时是 npm 页面的简介）。
+
 ### 文档
 
 - README（中英）把已发布文档里的 `<profile>` 占位符改成具体说法（「profile 目录」+ Desktop 的完整路径）：npm 会把 registry `readme` 字段里的尖括号当 HTML 标签剥掉（连代码块里的 `<profile>` 也会消失，导致 npm 页面显示 `/lead-presets.json`、`~/.dsh/profiles//…`）。仓库内部文档（`AGENTS.md`、`CONTRIBUTING.md`）继续用 `<profile>`，只有随包发布的 README 避开它。

@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Lead preset declaration",
-    "description": "Declares the lead Agent preset: the standard mode plus a per-subagent preset choice on the subagent tool."
+    "title": "Lead preset",
+    "description": "Declares the Lead preset: the standard tool set, plus allowedAgentPresets on the subagent tool. The assignable pool is read from lead-presets.json in the profile directory (default: worker, reader, cordis)."
   }
 }

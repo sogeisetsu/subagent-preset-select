@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Worker 预设声明",
-    "description": "声明 worker 队友预设：可写的文件工具、搜索、shell，以及子智能体控制工具。"
+    "title": "Worker preset",
+    "description": "声明 Worker 队友预设：可写的文件工具、搜索、shell，以及子智能体控制工具。"
   }
 }

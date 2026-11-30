@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Lead 预设声明",
-    "description": "声明 lead 智能体预设：相当于标准模式，另外可以让 subagent 工具为每个子智能体指定不同的预设。"
+    "title": "Lead preset",
+    "description": "声明 Lead 预设：标准模式的工具集，另在 subagent 工具上开放 allowedAgentPresets；可指派池读 profile 目录下的 lead-presets.json，默认 worker、reader、cordis。"
   }
 }

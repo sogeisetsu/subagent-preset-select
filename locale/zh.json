@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Subagent preset select",
-    "description": "新增 Lead 预设：当 Lead 作为根智能体运行时，它的 subagent 工具带 agent_preset 参数，可以为派生的每个子智能体指定不同的 Agent preset；另附 Worker 与 Reader 两个队友预设。",
+    "description": "Lead、Worker、Reader 三个预设，外加子智能体目录底部的预设标签：Lead 的 subagent 工具带 agent_preset 参数，每个子智能体可用不同预设。",
     "detail": "README.zh.md"
   }
 }
