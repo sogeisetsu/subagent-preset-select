@@ -14,7 +14,9 @@
 
 ## [未发布]
 
-（暂无）
+### 文档
+
+- README（中英）把已发布文档里的 `<profile>` 占位符改成具体说法（「profile 目录」+ Desktop 的完整路径）：npm 会把 registry `readme` 字段里的尖括号当 HTML 标签剥掉（连代码块里的 `<profile>` 也会消失，导致 npm 页面显示 `/lead-presets.json`、`~/.dsh/profiles//…`）。仓库内部文档（`AGENTS.md`、`CONTRIBUTING.md`）继续用 `<profile>`，只有随包发布的 README 避开它。
 
 ## [1.5.0] - 2026-11-29
 
