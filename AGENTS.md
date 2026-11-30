@@ -196,6 +196,11 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   `locale/<language>.json`; subpath rows read `<subpath>/locale/<language>.json`.
   Keep `meta.detail` naming the README of that language (`README.md`,
   `README.zh.md`).
+- Component titles stay English in every locale (`meta.title` is the same string
+  in `en.json` and `zh.json`): the Plugins page shows the component name, not a
+  translated product name. Only `meta.description` is localized. The package
+  root's locale file also supplies the bundle card, so its description must read
+  as a bundle summary and as that one component's summary at the same time.
 - `README.md` and `README.zh.md` cross-link with the `<kbd>English</kbd>` /
   `<kbd>中文</kbd>` switch at the top; keep both in sync when behavior changes.
 - Bilingual pairs are synced with the project skill
@@ -238,9 +243,9 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   graph at page load. Toggling the bundle reloads only the Host half, and Desktop
   has no working Ctrl+R reload, so after editing `preset-label/client.js` quit
   DeepSeek Harness completely and reopen it before judging the UI.
-- `lead` inherits `standard` and does not mount `tool-cordis`, so only the
-  `cordis` preset sees `cordis_inspect_*`. Verify lead's tool schema from its own
-  definitions or from the session log.
+- `lead` is a copy of the shipped `standard` composition and does not mount
+  `tool-cordis`, so only the `cordis` preset sees `cordis_inspect_*`. Verify
+  lead's tool schema from its own definitions or from the session log.
 - `cordis_inspect_query`'s optional `input` object is not forwarded in this
   harness (`"input" must be an object`); call provider methods without input.
 - Session logs (`session.v4.jsonl.zstd`) are appended as separate zstd frames;
