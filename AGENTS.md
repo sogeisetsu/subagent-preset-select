@@ -116,9 +116,11 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   `dsh.client`), because `dsh-client-modules` only treats a bare package-name row
   as a client row. The client half fills
   `conversation.session.header.actions.subagent.footer` — the only extension
-  point inside the subagent catalog popup — with one `child label · preset id`
-  line per direct child, read from the parent's `subagentCatalog` projection and
-  each child's `agentPreset` projection. The popup's per-child rows belong to the
+  point inside the subagent catalog popup — with one `<preset id> ×<count>` line
+  per preset, followed by that group's child labels separated by `、`; a group
+  that does not fit wraps below its preset name instead of truncating. It reads
+  the parent's `subagentCatalog` projection and each child's `agentPreset`
+  projection. The popup's per-child rows belong to the
   shipped `@deepseek-ai/dsh-client-ui-subagent` and have no per-row slot, and the
   session header label is the shipped `@deepseek-ai/dsh-client-ui-agent-preset`
   one; both stay untouched. A row-level preset display needs an upstream change —

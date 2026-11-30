@@ -11,7 +11,9 @@
  *   a bundle cannot add text to a row; the popup's one extension point is its
  *   footer (`conversation.session.header.actions.subagent.footer`, rendered
  *   below the tree by the same package). This module fills that footer with one
- *   line per direct child: `<child label> · <preset id>`.
+ *   line per preset: `<preset id> ×<count>`, then the labels of the children
+ *   running it separated by `、`. A group that does not fit wraps below its own
+ *   preset name instead of truncating.
  * - Rendering nothing is a valid state: the footer renders only while it has a
  *   contributor, so `null` leaves the popup exactly as shipped.
  *
@@ -28,8 +30,9 @@ window.__ModuleLoader__.load({
     const h = React.createElement
 
     /**
-     * One line per direct child: the label the catalog row shows, then the
-     * preset id the child was started with.
+     * One line per preset: `<preset id> ×<count>` then the labels of the
+     * children that ran it, separated by `、` so a long list stays readable and
+     * can wrap inside the group.
      * @param {object} props - slot props (the parent session and the store hook).
      * @returns {unknown} the footer content, or null when nothing is known yet.
      */
@@ -49,7 +52,13 @@ window.__ModuleLoader__.load({
       /** Session summaries, for each child's own preset projection. */
       const summaries = useSessions((state) => state.byId)
       if (!Array.isArray(entries) || entries.length === 0) return null
-      const rows = []
+      /**
+       * Preset id -> child labels, kept in first-seen order so the footer
+       * follows the order in which the children were spawned. Children without
+       * a recorded preset are skipped: they render no line rather than an
+       * "unknown" bucket.
+       */
+      const groups = new Map()
       for (const entry of entries) {
         if (entry === undefined || entry === null) continue
         const preset = summaries[entry.id]?.projectionValues?.agentPreset
@@ -57,9 +66,33 @@ window.__ModuleLoader__.load({
         const label = typeof entry.label === 'string' && entry.label !== ''
           ? entry.label
           : typeof entry.name === 'string' && entry.name !== '' ? entry.name : entry.id
-        rows.push({ id: entry.id, label, preset })
+        const labels = groups.get(preset)
+        if (labels === undefined) groups.set(preset, [label])
+        else labels.push(label)
       }
-      if (rows.length === 0) return null
+      if (groups.size === 0) return null
+      const rows = []
+      for (const [preset, labels] of groups) {
+        const joined = labels.join('\u3001')
+        rows.push(h('div', {
+          key: preset,
+          className: 'dsh-subagent-preset-select__group',
+          title: preset + ' \u00d7' + labels.length + ' \u00b7 ' + joined,
+          style: {
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'baseline',
+            columnGap: '0.5em',
+            rowGap: '2px',
+          },
+        }, h('span', {
+          className: 'dsh-subagent-preset-select__preset',
+          style: { whiteSpace: 'nowrap', opacity: 0.75 },
+        }, preset + ' \u00d7' + labels.length), h('span', {
+          className: 'dsh-subagent-preset-select__labels',
+          style: { flex: '1 1 auto', minWidth: 0, wordBreak: 'break-word' },
+        }, joined)))
+      }
       return h('div', {
         className: 'dsh-subagent-preset-select__footer',
         style: {
@@ -73,12 +106,7 @@ window.__ModuleLoader__.load({
           lineHeight: 1.4,
           opacity: 0.85,
         },
-      }, rows.map((row) => h('div', {
-        key: row.id,
-        title: row.label + ' · ' + row.preset,
-        className: 'dsh-subagent-preset-select__row',
-        style: { display: 'flex', gap: '0.35em', justifyContent: 'space-between' },
-      }, h('span', { className: 'dsh-subagent-preset-select__label' }, row.label), h('span', { className: 'dsh-subagent-preset-select__preset', style: { opacity: 0.75 } }, row.preset))))
+      }, rows)
     }
 
     return {
