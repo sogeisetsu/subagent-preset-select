@@ -14,14 +14,30 @@
 
 ## [未发布]
 
+（暂无）
+
+## [1.5.0] - 2026-11-29
+
 ### 新增
 
 - `scripts/release-assets.cjs`（`npm run release:assets`）：一条命令完成发版资产——`npm pack`、同布局 `.zip`、`SHA256SUMS.txt`，并打印 tarball 文件清单供 release notes 使用；默认输出 `verification/release/v<version>/`（已忽略）。
 - `scripts/find-locked-paths.cjs`（`npm run doctor:paths`）：扫出「存在但打不开」的条目——Windows 删除挂起留下的幽灵路径，`stat` 仍成功、任何打开（含管理员令牌与备份/还原特权）都被拒绝。只读，跳过 `.git` 与 `node_modules`，命中时退出码 1，可直接当门禁用。
 - `scripts/find-handle-holder.ps1`：逐进程枚举句柄表，指出哪个进程还开着目标路径（进程名、启动时间、句柄值），用来确认是谁让删除挂起无法完成；必须在 DSH 沙箱外运行（受限 shell 打不开其他进程的句柄，会全部报 `OPEN_FAILED err=5`）。
+- `lead` 的可指派预设池支持外部文件：`lead/preset.patch.yml` 的 `allowedAgentPresets` 改为 `!!js` 表达式，从 `<profile>/lead-presets.json` 读取字符串数组替换默认池；按 `^[a-z0-9-]+$` 过滤非法 id、去重且保序；文件缺失、JSON 损坏、非数组、空数组或空 `baseUrl` 均静默回退 `worker`、`reader`、`cordis`，不阻塞启动；`baseUrl` 同时兼容 file URL 与普通路径（含 Windows 空格/中文目录）。
+- 子智能体目录弹窗里能看到每个子智能体使用的预设：新增客户端单元 `preset-label`，注册 `conversation.session.header.actions.subagent.footer`（子智能体目录弹窗内唯一的扩展点），在每个直接子智能体下方列出 `子会话名 · 预设 id`；数据取自父会话的 `subagentCatalog` projection 和每个子会话的 `agentPreset` projection。弹窗的行属于官方 `@deepseek-ai/dsh-client-ui-subagent` 的写死标记、没有 per-row 槽位，行内显示只能走 upstream（草稿见 `docs/upstream/subagent-catalog-row-preset.md`）；会话头本身的 preset 名仍由官方 `AgentPresetLabel` 渲染。
+- `scripts/validate-preset-pool.cjs`（随 `npm run validate` 运行，另有 `npm run validate:preset-pool`）：从 patch 取出上述表达式，按 Loader 的 `with (ctx) { return eval(expr) }` 语义在 13 个场景下求值（缺失、合法数组、重复 id、坏 JSON、非数组、空数组、全非法、部分非法、file URL 带/不带尾斜杠、普通路径、空 `baseUrl`），断言回退池与过滤结果。
+
+### 变更
+
+- `package.json` 增加包根行所需的导出与清单：`exports["."]`（宿主半边）、`exports["./client"]`（浏览器产物）、`dsh.client`（`platform: web`、`immediately`）、`files` 收录 `preset-label`，`dsh.bundle.patch` 追加 `./preset-label/cordis.patch.yml`。
+- 内部：新增 `scripts/validate-client.cjs`（随 `npm run validate` 运行，另有 `npm run validate:client`）：按 `window.__ModuleLoader__` 契约加载浏览器产物、用桩 React 与桩客户端上下文执行 `apply`，断言它只往 `conversation.session.header.actions.subagent.footer` 注册一条、并且用假 projection 渲染出 `子会话名 · 预设 id`、对空目录与无预设子会话返回空。这样客户端单元在进真实页面之前就能被 CI 拦住。
+- `scripts/validate-patch.cjs` 增加包根行与客户端产物的校验：声明顺序含 `preset-label`、该行名字必须等于包名、`exports["."]`/`exports["./client"]` 指向正确文件、`dsh.client.platform` 为 `web`、产物是 `window.__ModuleLoader__.load(` 注册且 id 等于包名、不含 JSX。
 
 ### 文档
 
+- `docs/verification.md` / `docs/verification.zh.md` 记录 1.5.0 的真实验收：替换语义（`["worker","standard"]` 生效、`reader` 被拒）、坏 JSON 回退（新会话 enum 回到 `worker, reader, cordis`，两个探针分别以 `worker`/`reader` 启动）、子智能体目录弹窗底部的 preset 列表（用户目视确认），以及验收后的清理状态（测试用 `lead-presets.json` 已删除、bundle 已重载回默认池）。
+- README（中英）「修改可被指派的预设池」重写：推荐路径改为「声明自定义预设 → 在 `<profile>/lead-presets.json` 写 id → 插件页重载 bundle → 新会话生效」，并写明替换语义（文件会替换默认池）、`^[a-z0-9-]+$` 过滤与去重规则、各类失败回退默认、以及该文件属于 profile 状态不会被升级重置；用 bundle 覆盖 `lead` 声明保留为兜底路径。
+- AGENTS 与 CONTRIBUTING 同步 `lead-presets.json` 行为：架构一节说明该字段是 `!!js` 表达式、文件属于 profile 状态、表达式须同步且每条失败路径返回非空兜底；命令一节改为 `npm run validate` 跑两个校验脚本并新增 `npm run validate:preset-pool`，`scripts/` 清单补 `validate-preset-pool.cjs`；环境一节记录「行挂载时读取、改完要重载 bundle」；「To add a preset」改为写 profile 文件或整行字面量覆盖。
 - AGENTS 新增「Upstream submissions」：记录 `deepseek-ai/deepseek-harness` 只收 Discussion、不收外部 PR，提交前搜同根因帖子、注明 AI 协助并脱敏；已向 discussion #13191 补充 delete-pending 失败模式。
 - `docs/verification.md` / `docs/verification.zh.md` 补充 v1.4.0 的 npm 安装与图标验收记录（22 个文件、registry 元数据、三行图标目视确认、Junction gotcha），并把「Re-running」的安装步骤改为「npm 包或仓库根目录」两种。
 - README（中英）安装示例的钉版本从 `@1.3.0` 更新为 `@1.4.0`（跟随当前 release）。

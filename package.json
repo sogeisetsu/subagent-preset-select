@@ -1,6 +1,6 @@
 {
   "name": "dsh-subagent-preset-select",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "type": "module",
   "description": "Adds the Lead preset: when Lead runs as the root agent, its subagent tool takes an agent_preset parameter so each spawned child can run a different Agent preset; Worker and Reader ship as teammate presets.",
   "license": "MIT",
@@ -16,6 +16,8 @@
     "subagent"
   ],
   "exports": {
+    ".": "./preset-label/index.js",
+    "./client": "./preset-label/client.js",
     "./lead": "./lead/index.js",
     "./worker": "./worker/index.js",
     "./reader": "./reader/index.js",
@@ -31,6 +33,7 @@
   "files": [
     "README.md",
     "README.zh.md",
+    "preset-label",
     "lead",
     "worker",
     "reader",
@@ -38,7 +41,9 @@
     "icon.svg"
   ],
   "scripts": {
-    "validate": "node scripts/validate-patch.cjs",
+    "validate": "node scripts/validate-patch.cjs && node scripts/validate-preset-pool.cjs && node scripts/validate-client.cjs",
+    "validate:preset-pool": "node scripts/validate-preset-pool.cjs",
+    "validate:client": "node scripts/validate-client.cjs",
     "prepublishOnly": "node scripts/validate-patch.cjs",
     "release:assets": "node scripts/release-assets.cjs",
     "doctor:paths": "node scripts/find-locked-paths.cjs"
@@ -57,8 +62,14 @@
       "patch": [
         "./lead/preset.patch.yml",
         "./worker/preset.patch.yml",
-        "./reader/preset.patch.yml"
+        "./reader/preset.patch.yml",
+        "./preset-label/cordis.patch.yml"
       ]
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": ["@deepseek-ai/dsh-client-ui-subagent"]
     }
   },
   "publishConfig": {

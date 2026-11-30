@@ -29,7 +29,7 @@
 | `reader`       | 不能   | 不能   | 只读调查与汇报         |
 | `cordis`（创造模式） | 能    | 能    | 需要子智能体用创造模式开发插件 |
 
-这份列表来自 `lead` 声明里的 `allowedAgentPresets` 字段；预设必须出现在其中才能被指派。增删该字段即可**修改可被指派的预设池**。
+这份列表来自 `lead` 声明里的 `allowedAgentPresets` 字段，默认是 `worker`、`reader`、`cordis`；profile 目录下的一个 JSON 文件可以把它换成你自己的列表，见**修改可被指派的预设池**。预设必须出现在这个池里才能被指派。
 
 ## 安装
 
@@ -38,7 +38,7 @@
 1. 点击左侧边栏的 **插件**，再点 **添加插件**。
 2. 粘贴下面任意一项并确认：
    - npm：`dsh-subagent-preset-select@latest`——也可以钉版本，例如
-     `dsh-subagent-preset-select@1.4.0`。
+     `dsh-subagent-preset-select@1.5.0`。
    - GitHub：`https://github.com/sogeisetsu/subagent-preset-select`。
    - 本地仓库目录路径。
 3. 等 bundle 行出现并处于启用状态。
@@ -81,9 +81,11 @@ lead 会调用 `subagent` 并带上 `agent_preset`：
 
 省略 `agent_preset` 时，子智能体继承父级预设。
 
+想知道某个子智能体用的是哪个预设：打开它的会话，会话头会显示预设名。父会话留在主视图时，把鼠标移到会话头的子智能体目录上：弹窗底部会列出每个直接子智能体及其预设（`子会话名 · 预设 id`）。目录行本身不显示——那些行是官方包写死的标记，没有 per-row 扩展点。
+
 ### 修改可被指派的预设池
 
-这一步分两件事：先**声明**你的自定义预设，再用一个 bundle **覆盖** `lead` 的声明、把它的 `id` 加进 `allowedAgentPresets`。
+这里有两件独立的事：自定义预设仍然需要被**声明**（这需要一个 bundle），而 `lead` 能指派哪些预设，由 profile 目录下的一个小 JSON 文件决定。把预设池写进 bundle 的覆盖方式保留作兜底。
 
 #### 1. 声明自定义预设
 
@@ -99,9 +101,26 @@ lead 会调用 `subagent` 并带上 `agent_preset`：
         plugins: []
 ```
 
-#### 2. 用 bundle 覆盖 `lead` 声明
+在 **插件 → 添加插件** 里安装声明该预设的 bundle，等它的行变为启用状态。
 
-DSH 的 patch 规则里，覆盖某一行会**整份替换 `config`**（不会深合并），所以这个 bundle 需要带上 `preset-lead` 的完整声明，只改其中一行白名单。先把它复制出来：
+#### 2. 在 `<profile>/lead-presets.json` 里写 id
+
+新建 `~/.dsh/profiles/<profile>/lead-presets.json`（Desktop 是 `~/.dsh/profiles/desktop/lead-presets.json`），内容是一个预设 id 的 JSON 数组：
+
+```json
+["worker", "reader", "cordis", "my-reviewer"]
+```
+
+- 该文件会**替换**内置预设池，所以要保留的 id 都要写进去；没有这个文件时预设池仍是 `worker`、`reader`、`cordis`。
+- 只接受由小写字母、数字与连字符组成的 id；重复项会被去掉，顺序保持不变。
+- 文件缺失、JSON 损坏、内容不是数组、空数组，或没有任何合法 id 时，回退到默认预设池，DSH 仍能正常启动。
+- 预设池在本 bundle 的行挂载时读取：在 **插件** 页把这个 bundle 关一次再打开（或重启 DSH），然后**新开**一个会话。
+
+这个文件属于 profile 状态而不是包内容，升级插件不会重置它。
+
+#### 兜底：用 bundle 覆盖 `lead` 声明
+
+当预设池必须能从仓库复现、而不是放在 profile 状态里时走这条路。DSH 的 patch 规则里，覆盖某一行会**整份替换 `config`**（不会深合并），所以这个 bundle 需要带上 `preset-lead` 的完整声明，只改其中白名单一行。先把它复制出来：
 
 ```sh
 cp lead/preset.patch.yml ../my-lead-extended/cordis.patch.yml
@@ -129,13 +148,13 @@ my-lead-extended/
 }
 ```
 
-在 `cordis.patch.yml` 里改白名单这一行，并把自定义预设的声明放进同一个 `insert` 列表：
+在 `cordis.patch.yml` 里把 `allowedAgentPresets` 那行换掉（复制过来的 `!!js` 表达式会读上面那个 JSON 文件；若列表要放在这个 bundle 里，就换成字面量），并把自定义预设的声明放进同一个 `insert` 列表：
 
 ```yaml
 allowedAgentPresets: [worker, reader, cordis, my-reviewer]
 ```
 
-然后在 **插件 → 添加插件** 里填这个 bundle 目录的路径。同 id 的声明会覆盖本插件的 `preset-lead`，安装后新开会话即生效。本插件保持安装即可，`worker` / `reader` / `cordis` 仍由它提供。
+然后在 **插件 → 添加插件** 里填这个 bundle 目录的路径。同 id 的声明会覆盖本插件的 `preset-lead`，安装后新开会话即生效。本插件保持安装即可，`worker` / `reader` / `cordis` 仍由它提供。这里的字面量白名单不会读 `<profile>/lead-presets.json`。
 
 ## 参与贡献
 

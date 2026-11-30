@@ -10,8 +10,13 @@ installable package; `README.md` / `README.zh.md` are the user-facing docs and
 
 ```sh
 npm install                 # installs the validator's js-yaml (devDependency only)
-npm run validate            # node scripts/validate-patch.cjs — parses the patch,
-                            # compiles every !!js expression, asserts the declarations
+npm run validate            # validate-patch.cjs, validate-preset-pool.cjs, then
+                            # validate-client.cjs: parses the patch, compiles every
+                            # !!js expression, asserts the declarations and the
+                            # browser artifact, evaluates the allowlist expression
+npm run validate:preset-pool
+                            # only the <profile>/lead-presets.json check (13 fixtures)
+npm run validate:client     # only the browser-artifact smoke check
 node scripts/scan-sessions.cjs <encoded-workspace-dir>
                             # decodes this workspace's DSH session logs into
                             # verification/raw/ (git-ignored) as acceptance evidence
@@ -24,7 +29,11 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
 
 - `npm run validate` needs no DSH environment once `npm install` ran; inside a
   DSH-launched shell it also falls back to the profile's `js-yaml` when
-  `node_modules` is absent.
+  `node_modules` is absent. The allowlist check reads the `!!js` expression out of
+  `lead/preset.patch.yml` instead of restating it, so editing the row without
+  changing its documented behavior fails the run; `validate-client.cjs` mounts the
+  browser artifact against a stub module loader and stub React, so a registration
+  or rendering mistake fails before it reaches a page.
 - `scan-sessions.cjs` needs Node >= 22.15 (zlib zstd) and `DSH_HOME` (set by DSH
   shells); pass the encoded workspace directory explicitly.
 - `npm run doctor:paths` is read-only, skips `.git` and `node_modules`, prints the
@@ -46,9 +55,11 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   the workflow pins npm 11 and must not pass `registry-url` to `actions/setup-node`
   (it injects `github.token` and shadows OIDC). Keep the package publishable: no
   `private`, `publishConfig.access` public.
-- The Desktop profile installs this bundle from the npm registry (`1.4.0`), not
+- The Desktop profile installs this bundle from the npm registry (`1.5.0`), not
   from a `link:` to this checkout, so edits here are not live until you reinstall
-  with this repository root or publish a new version.
+  with this repository root or publish a new version. Verification installs the
+  checkout temporarily (remove the registry install first), and a
+  registry→checkout switch leaves the profile's `node_modules` entry linked.
 - Release checklist: bump `version`, date `CHANGELOG.md` (`## [未发布]` becomes
   `[x.y.z] - YYYY-MM-DD`, with a fresh `## [未发布]` left above), write
   `docs/releases/<version>.md` from the template, build `npm pack` + zip +
@@ -62,14 +73,18 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
 ## Architecture
 
 - The patch files listed in `package.json` `dsh.bundle.patch` insert exactly three
-  `@deepseek-ai/dsh-agent-preset`-shaped declarations and patch nothing else:
+  `@deepseek-ai/dsh-agent-preset`-shaped declarations plus one package-root row
+  for the browser artifact, and patch nothing else:
   `lead/preset.patch.yml`, `worker/preset.patch.yml`, and
   `reader/preset.patch.yml` each declare one preset beside its subpath plugin,
-  `locale/`, and its own `icon.svg` (exported as `./<id>/icon`).
+  `locale/`, and its own `icon.svg` (exported as `./<id>/icon`);
+  `preset-label/cordis.patch.yml` declares the package-root row.
   - `lead` — a copy of the shipped `standard` plugin list (23 rows); its only
-    intended change is `allowedAgentPresets: [worker, reader, cordis]` on the
-    spawn `tool-subagent` row, which becomes the model-visible `agent_preset`
-    enum.
+    intended change is the spawn `tool-subagent` row's `allowedAgentPresets`,
+    which becomes the model-visible `agent_preset` enum. That value is a `!!js`
+    expression, not a literal: it replaces the shipped `worker`, `reader`,
+    `cordis` fallback with the ids in `<profile>/lead-presets.json` and returns
+    the fallback on every failure.
   - `worker` / `reader` — minimal teammate presets; `reader` mounts `tool-fs`
     with `write: false, edit: false`. Both mount `skill-filesystem` + `tool-skill`
     (project and user skill roots; the shipped `dsh-doc` directory is lead-only),
@@ -80,6 +95,13 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   a team it could neither be reached nor answer. `worker`, `reader`, and `cordis`
   all mount it; the shipped `minimal` preset is deliberately excluded for exactly
   this reason.
+- The allowlist file is **profile state**, not package content:
+  `<profile>/lead-presets.json` is written by the user and never shipped. The
+  expression that reads it must stay synchronous (config resolution is), treat
+  `baseUrl` as a `file:` URL or a plain path, and return a non-empty string array
+  on every branch — the tool's schema requires at least one id, so an empty or
+  throwing result would fail the mount. Every failure path therefore returns the
+  shipped fallback; `scripts/validate-preset-pool.cjs` pins that contract.
 - Each row names its own **subpath plugin** (`dsh-subagent-preset-select/lead`,
   `/worker`, `/reader`) instead of the shared `@deepseek-ai/dsh-agent-preset`
   specifier. The Plugins page derives a component row's title and description from
@@ -88,14 +110,28 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   Each `*/index.js` re-exports the shipped declaration plugin; the package
   declares `@deepseek-ai/dsh-agent-preset` as a peer so the linked install resolves
   that import from the DSH installation.
+- The bundle also serves one **browser artifact**, the `preset-label/` unit: a
+  client unit needs a Loader row named exactly after the package
+  (`preset-label/cordis.patch.yml`, drawn by `exports["."]` and declared by
+  `dsh.client`), because `dsh-client-modules` only treats a bare package-name row
+  as a client row. The client half fills
+  `conversation.session.header.actions.subagent.footer` — the only extension
+  point inside the subagent catalog popup — with one `child label · preset id`
+  line per direct child, read from the parent's `subagentCatalog` projection and
+  each child's `agentPreset` projection. The popup's per-child rows belong to the
+  shipped `@deepseek-ai/dsh-client-ui-subagent` and have no per-row slot, and the
+  session header label is the shipped `@deepseek-ai/dsh-client-ui-agent-preset`
+  one; both stay untouched. A row-level preset display needs an upstream change —
+  the draft lives in `docs/upstream/subagent-catalog-row-preset.md`.
 - `locale/{en,zh}.json` holds the bundle card text and `meta.detail`, which points
   at `README.md` (en) or `README.zh.md` (zh) so the Plugins detail page follows the
   Harness UI language.
 - `scripts/` holds the checks and triage tools above (`validate-patch.cjs`,
-  `scan-sessions.cjs`, `find-locked-paths.cjs`, `find-handle-holder.ps1`,
-  `release-assets.cjs`). `docs/verification.md` is the curated
-  acceptance report; `docs/verification.zh.md` is the detailed Chinese report;
-  `docs/acceptance/` holds the runbook and the run's machine report.
+  `validate-preset-pool.cjs`, `validate-client.cjs`, `scan-sessions.cjs`,
+  `find-locked-paths.cjs`, `find-handle-holder.ps1`, `release-assets.cjs`).
+  `docs/verification.md` is the curated acceptance report;
+  `docs/verification.zh.md` is the detailed Chinese report; `docs/acceptance/`
+  holds the runbook and the run's machine report.
 - `verification/raw/` is regenerated evidence and is git-ignored; it contains
   machine-specific paths and session ids, so it must not be committed.
 - Capability units are the layout rule: every preset or future tool row lives in
@@ -136,7 +172,9 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
 - Evidence first: acceptance claims cite real tool output; the curated summary
   goes to `docs/verification.md`, the runbook to `docs/acceptance/`.
 - Keep the patch insert-only and keep `lead` a faithful copy of the shipped
-  `standard` row; the only intentional config change is `allowedAgentPresets`.
+  `standard` row; the only intentional config change is `allowedAgentPresets`,
+  whose `!!js` expression reads `<profile>/lead-presets.json` and falls back to
+  `worker`, `reader`, `cordis`.
 - `!!js` values are evaluated against the loading plugin's context
   (`with (ctx) { return eval(expr) }`), where `baseUrl` is the root Include's base
   — the profile directory for rows a bundle patch inserts, not the declaring patch
@@ -192,6 +230,14 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   `minimal` has no `tool-subagent-control`, so it is a poor child preset.
 - A preset is bound when an agent starts; a session cannot switch after its first
   turn (`agent-preset/locked`). Verify changes in a new session.
+- `<profile>/lead-presets.json` is read when this bundle's row mounts, not per
+  delegation: after editing it, toggle the bundle off/on in Plugins (or restart
+  DSH), then check the new session. `scripts/scan-sessions.cjs` records the exposed
+  `agent_preset` enum, which is the cheapest evidence that the file was picked up.
+- A browser artifact (`dsh.client` / `exports["./client"]`) enters the page's module
+  graph at page load. Toggling the bundle reloads only the Host half, and Desktop
+  has no working Ctrl+R reload, so after editing `preset-label/client.js` quit
+  DeepSeek Harness completely and reopen it before judging the UI.
 - `lead` inherits `standard` and does not mount `tool-cordis`, so only the
   `cordis` preset sees `cordis_inspect_*`. Verify lead's tool schema from its own
   definitions or from the session log.

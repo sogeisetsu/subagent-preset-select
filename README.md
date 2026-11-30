@@ -35,9 +35,10 @@ tools, skills, and markets — is identical to `standard`. Think of it as an
 | `reader` | no | no | read-only investigation and reporting |
 | `cordis` (Creator mode) | yes | yes | a child that develops plugins in Creator mode |
 
-The pool comes from the `allowedAgentPresets` field in the `lead` declaration; a
-preset must appear there to be assignable. Add or remove entries to **change the
-assignable preset pool**.
+The pool comes from the `allowedAgentPresets` field in the `lead` declaration.
+By default it holds `worker`, `reader`, and `cordis`, and a JSON file beside the
+profile can replace it with your own list — see **Change the assignable preset
+pool**. A preset must appear in that pool to be assignable.
 
 ## Installation
 
@@ -46,7 +47,7 @@ assignable preset pool**.
 1. Open **Plugins** in the sidebar and click **Add plugin**.
 2. Paste one of these and confirm:
    - npm: `dsh-subagent-preset-select@latest` — or pin a version, e.g.
-     `dsh-subagent-preset-select@1.4.0`.
+     `dsh-subagent-preset-select@1.5.0`.
    - GitHub: `https://github.com/sogeisetsu/subagent-preset-select`.
    - A local checkout directory path.
 3. Wait until the bundle row appears and is enabled.
@@ -93,10 +94,18 @@ The lead calls `subagent` with `agent_preset`:
 
 Omit `agent_preset` and the child inherits the parent's preset.
 
+To see which preset a child runs: open its conversation — the session header
+names the preset. While the parent stays on screen, hover the subagent catalog in
+its header: the popup lists every direct child with its preset at the bottom
+(`<subagent name> · <preset id>`). The catalog's own rows cannot show it — they
+are shipped markup with no per-row extension point.
+
 ### Change the assignable preset pool
 
-Two things are needed: **declare** your custom preset, then **override** the
-`lead` declaration with a bundle that adds its `id` to `allowedAgentPresets`.
+Two separate things: a custom preset must be **declared** (that still needs a
+bundle), while *which* presets `lead` may assign comes from a small JSON file
+beside the profile. The bundle-override route stays as the fallback when the pool
+has to live inside a versioned bundle.
 
 #### 1. Declare a custom preset
 
@@ -114,11 +123,36 @@ A preset is an `@deepseek-ai/dsh-agent-preset` declaration. Its `config` require
         plugins: []
 ```
 
-#### 2. Override the `lead` declaration with a bundle
+Install the bundle that declares it from **Plugins → Add plugin**, then wait
+until its row is enabled.
 
-In DSH's patch rules, an override **replaces the whole `config`** — it is never
-deep-merged. So the bundle must carry the complete `preset-lead` declaration and
-change only the allowlist line. Copy it first:
+#### 2. List the ids in `<profile>/lead-presets.json`
+
+Create `~/.dsh/profiles/<profile>/lead-presets.json` — for Desktop that is
+`~/.dsh/profiles/desktop/lead-presets.json` — holding a JSON array of preset ids:
+
+```json
+["worker", "reader", "cordis", "my-reviewer"]
+```
+
+- The file **replaces** the built-in pool, so list every id you want to keep.
+  Without the file the pool stays `worker`, `reader`, `cordis`.
+- Only ids made of lowercase letters, digits, and hyphens are used; duplicates
+  are dropped and the order is kept.
+- A missing file, broken JSON, a non-array, an empty array, or a file with no
+  usable id falls back to the default pool — DSH still starts.
+- The pool is read when this bundle's row mounts: toggle the bundle off and on
+  in **Plugins** (or restart DSH), then start a **new** conversation.
+
+The file is profile state, not package content, so upgrading the bundle does not
+reset it.
+
+#### Fallback: override the `lead` declaration with a bundle
+
+Pick this route when the pool must be reproducible from a repository rather than
+from profile state. In DSH's patch rules, an override **replaces the whole
+`config`** — it is never deep-merged — so the bundle must carry the complete
+`preset-lead` declaration and change only the allowlist line. Copy it first:
 
 ```sh
 cp lead/preset.patch.yml ../my-lead-extended/cordis.patch.yml
@@ -147,8 +181,10 @@ my-lead-extended/
 }
 ```
 
-In `cordis.patch.yml`, change the allowlist line and add the custom preset's
-declaration to the same `insert` list:
+In `cordis.patch.yml`, replace the `allowedAgentPresets` line — the copied
+`!!js` expression reads the JSON file above; swap it for a literal when the list
+should live in this bundle instead — and add the custom preset's declaration to
+the same `insert` list:
 
 ```yaml
 allowedAgentPresets: [worker, reader, cordis, my-reviewer]
@@ -157,7 +193,7 @@ allowedAgentPresets: [worker, reader, cordis, my-reviewer]
 Then install that directory from **Plugins → Add plugin**. A declaration with the
 same id overrides this bundle's `preset-lead`, so it takes effect in the next new
 conversation. Keep this bundle installed; it still provides `worker`, `reader`, and
-`cordis`.
+`cordis`. A literal allowlist here ignores `<profile>/lead-presets.json`.
 
 ## Contributing
 

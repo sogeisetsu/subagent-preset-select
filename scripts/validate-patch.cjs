@@ -101,12 +101,20 @@ for (const relative of patchFiles) {
 }
 
 // ── declarations in load order ────────────────────────────────────────────────
-const expected = ['lead', 'worker', 'reader'].map((preset) => ({
+/** The three preset rows, each declared by its own unit's patch file. */
+const presetItems = ['lead', 'worker', 'reader'].map((preset) => ({
   row: `preset-${preset}`,
   module: `${manifest.name}/${preset}`,
   preset,
   file: `./${preset}/preset.patch.yml`,
 }))
+/**
+ * The package-root row: a bundle serves its browser artifact from a Loader row
+ * named exactly after the package (`dsh.client` + `exports["./client"]`), so this
+ * row is not a preset and carries no `config`.
+ */
+const clientItem = { row: 'preset-label', module: manifest.name, preset: undefined, file: './preset-label/cordis.patch.yml' }
+const expected = [...presetItems, clientItem]
 if (JSON.stringify(rows.map((row) => row.id)) !== JSON.stringify(expected.map((item) => item.row))) {
   fail(`insert ids across patch files are ${JSON.stringify(rows.map((row) => row.id))}`)
 }
@@ -117,8 +125,9 @@ for (const item of expected) {
   if (seen.has(item.row)) fail(`${item.row}: declared more than once`)
   seen.add(item.row)
   if (row.name !== item.module) fail(`${item.row}: name is ${JSON.stringify(row.name)}`)
-  if (row.config?.id !== item.preset) fail(`${item.row}: config.id is ${JSON.stringify(row.config?.id)}`)
   if (row.sourceFile !== item.file) fail(`${item.row}: declared in ${row.sourceFile}, expected ${item.file}`)
+  if (item.preset === undefined) continue
+  if (row.config?.id !== item.preset) fail(`${item.row}: config.id is ${JSON.stringify(row.config?.id)}`)
   if (!Array.isArray(row.config?.plugins) || row.config.plugins.length === 0) {
     fail(`${item.row}: config.plugins is not a non-empty list`)
   }
@@ -137,6 +146,41 @@ for (const item of expected) {
   }
 }
 
+// ── the browser artifact the package-root row serves ──────────────────────────
+// client-modules resolves `exports["./client"]` from the package manifest of the
+// row whose name is the bare package name, and the browser factory registers
+// itself under that same package id. A mismatch leaves the row mounted with no
+// client module, so these are hard requirements rather than style checks.
+if (manifest.exports?.['.'] !== './preset-label/index.js') {
+  fail(`exports["."] is ${JSON.stringify(manifest.exports?.['.'])}, expected ./preset-label/index.js`)
+}
+if (manifest.exports?.['./client'] !== './preset-label/client.js') {
+  fail(`exports["./client"] is ${JSON.stringify(manifest.exports?.['./client'])}, expected ./preset-label/client.js`)
+}
+if (manifest.dsh?.client?.platform !== 'web') {
+  fail(`dsh.client.platform is ${JSON.stringify(manifest.dsh?.client?.platform)}, expected "web"`)
+}
+if (!Array.isArray(manifest.files) || !manifest.files.includes('preset-label')) {
+  fail('files does not ship the preset-label unit')
+}
+for (const relative of ['./preset-label/index.js', './preset-label/client.js']) {
+  const file = path.join(root, relative)
+  if (!fs.existsSync(file)) fail(`${relative} is missing`)
+}
+const browserArtifact = path.join(root, 'preset-label', 'client.js')
+if (fs.existsSync(browserArtifact)) {
+  const source = fs.readFileSync(browserArtifact, 'utf8')
+  if (!source.includes('window.__ModuleLoader__.load(')) {
+    fail('preset-label/client.js is not a __ModuleLoader__ artifact')
+  }
+  if (!source.includes(`id: '${manifest.name}'`)) {
+    fail(`preset-label/client.js registers under an id other than ${JSON.stringify(manifest.name)}`)
+  }
+  if (/<\/?[a-z][\w-]*[\s>]/i.test(source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, ''))) {
+    fail('preset-label/client.js contains JSX; the shipped artifact must be plain JavaScript')
+  }
+}
+
 // ── per-preset checks ─────────────────────────────────────────────────────────
 const presets = new Map(rows.map((row) => [row.config?.id, row]))
 const lead = presets.get('lead')
@@ -150,12 +194,20 @@ else {
     : undefined
   if (!spawn) fail('lead: tool-subagent row is missing')
   else {
+    // The pool is no longer a literal: `lead-presets.json` replaces it at mount.
+    // The semantics (fallback, filtering, file-URL handling) are covered by
+    // `scripts/validate-preset-pool.cjs`; here the shape and the documented
+    // fallback ids must survive.
     const allowed = spawn.config && spawn.config.allowedAgentPresets
-    if (JSON.stringify(allowed) !== JSON.stringify(['worker', 'reader', 'cordis'])) {
-      fail(`lead: allowedAgentPresets is ${JSON.stringify(allowed)}`)
+    if (typeof allowed !== 'string' || allowed.trim() === '') {
+      fail(`lead: allowedAgentPresets must be the !!js expression reading lead-presets.json, got ${JSON.stringify(allowed)}`)
+    } else {
+      for (const id of ['worker', 'reader', 'cordis']) {
+        if (!allowed.includes(`'${id}'`)) fail(`lead: allowedAgentPresets expression no longer names the fallback id ${JSON.stringify(id)}`)
+      }
     }
     if (spawn.config.agentPreset !== undefined) fail('lead: agentPreset must stay unset so omission inherits the parent')
-    notes.push(`lead: ${plugins.length} rows, spawn tool exposes agent_preset ${JSON.stringify(allowed)}`)
+    notes.push(`lead: ${plugins.length} rows, spawn tool reads allowedAgentPresets from lead-presets.json (fallback worker, reader, cordis)`)
   }
   if (plugins.length < 20) fail('lead: plugin list looks truncated')
 }
@@ -177,7 +229,10 @@ for (const id of ['worker', 'reader']) {
 }
 
 // ── row ids are unique per preset ─────────────────────────────────────────────
+// The client row carries no `config`, so only declarations with a preset id are
+// inspected here.
 for (const [id, preset] of presets) {
+  if (id === undefined || !Array.isArray(preset.config?.plugins)) continue
   const ids = preset.config.plugins.map((plugin) => plugin.id)
   const duplicates = ids.filter((value, index) => ids.indexOf(value) !== index)
   if (duplicates.length > 0) fail(`${id}: duplicate row ids ${JSON.stringify([...new Set(duplicates)])}`)

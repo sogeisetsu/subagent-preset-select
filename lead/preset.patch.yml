@@ -124,10 +124,20 @@
                   # row has no send_message / list_agents / wait_agent and could
                   # neither be reached nor reply inside a team. `minimal` is
                   # excluded for exactly that reason.
-                  allowedAgentPresets:
-                    - worker
-                    - reader
-                    - cordis
+                  #
+                  # The shipped pool stays the fallback, but `lead-presets.json`
+                  # beside the profile's cordis.patch.yml replaces it when it holds
+                  # a usable string array, so a user adds a custom preset without
+                  # re-declaring this whole row. `baseUrl` is the profile directory
+                  # of the tree this bundle patches (a file URL in a profile
+                  # launch); the file read is sync because config resolution is
+                  # synchronous, and every failure (missing file, bad JSON, wrong
+                  # shape, unreadable path, empty result) returns the fallback
+                  # instead of blocking the mount. Entries are filtered to the
+                  # id shape DSH accepts for presets, de-duplicated in order, and
+                  # an empty result falls back too: the tool's own schema requires
+                  # at least one id.
+                  allowedAgentPresets: !!js "(() => { const fallback = ['worker', 'reader', 'cordis']; const ids = []; const seen = new Set(); try { const fs = process.getBuiltinModule('node:fs'); const path = process.getBuiltinModule('node:path'); const url = process.getBuiltinModule('node:url'); const base = typeof baseUrl === 'string' ? baseUrl : ''; if (!base) return fallback; const dir = base.startsWith('file:') ? url.fileURLToPath(new URL(base)) : base; const parsed = JSON.parse(fs.readFileSync(path.join(dir, 'lead-presets.json'), 'utf8')); if (!Array.isArray(parsed)) return fallback; for (const id of parsed) { if (typeof id !== 'string' || !/^[a-z0-9-]+$/.test(id) || seen.has(id)) continue; seen.add(id); ids.push(id) } return ids.length > 0 ? ids : fallback } catch { return fallback } })()"
               - id: tool-subagent-fork
                 name: '@deepseek-ai/dsh-tool-subagent'
                 config:

@@ -118,3 +118,63 @@ scout3 [inactive] — Dump live config entries
 - Plugins 页三个组件行分别显示自己的图标：分支（lead）、铅笔（worker）、开卷书（reader）。该结论来自用户目视确认，仓库未保存截图。
 - 从 `link:` 切到 registry 安装时，profile 的 `node_modules` 里残留过 Junction，pnpm 报 `EPERM … rename`；删掉 Junction 后安装成功，`AGENTS.md` 已把该 Windows gotcha 记录下来。
 - 1.4.0 未改动 preset 行为，因此前面几次验收仍然适用；本节只覆盖打包与展示。
+
+## v1.5.0 验收（profile 预设池 + 目录弹窗）
+
+日期：2026-11-29，DSH `0.2.2-rc.5` Desktop，profile `desktop`。为了让本次改动的 patch、manifest 与客户端单元真正生效，先把 registry 的 1.4.0 `remove_bundle`，再用本仓库根目录 `install_bundle`，并对 bundle 做了一次 `set_bundle` 关/开。
+
+### 替换语义（通过）
+
+`<profile>/lead-presets.json` 写入 `["worker", "standard"]`。新开的 Lead 会话（`session-ced868c1-4063-4759-9112-d9d5129bb7f3`）首个请求里记录：
+
+```json
+"agent_preset": { "type": "string", "enum": ["worker", "standard"] }
+```
+
+- `subagent` + `agent_preset=worker` 成功启动 `probe-worker`，子会话 `a09df173-…` 的 header 记录 `agentPreset=worker`。
+- `subagent` + `agent_preset=reader` 被拒：`Error: invalid arguments: "agent_preset" must be one of ["worker","standard"]`。这是**预期**结果——文件替换了整个池，而 `reader` 没写进文件。
+- 证据在 `verification/raw/host-session-scan.json`：`subagentTool.agentPresetEnum` 与两次 `subagent` 调用的参数/结果原文。
+
+### 坏 JSON 回退（通过）
+
+随后把 `<profile>/lead-presets.json` 改成坏 JSON（`{"broken": `），并把 bundle 关/开一次。`plugin_manager list_plugins` 显示带坏文件时挂载仍然成功：
+
+```
+include:preset-lead   moduleName dsh-subagent-preset-select/lead   enabled true   fiberPhase active
+include:preset-label  moduleName dsh-subagent-preset-select        enabled true   fiberPhase active
+```
+
+之后新开的 Lead 会话（`session-49f7a744-8785-4d88-b938-90b412692d45`）首个请求记录的就是回退后的池：
+
+```json
+"agent_preset": { "type": "string", "enum": ["worker", "reader", "cordis"] }
+```
+
+两个探针都成功启动：`probe-w2`（`agent_preset=worker`）与 `probe-r2`（`agent_preset=reader`），子会话分别记录 `agentPreset=worker`（`73076888-…`）与 `agentPreset=reader`（`e55871f0-…`）。`npm run validate:preset-pool` 的 13 个场景在离线侧覆盖了同一个表达式。
+
+### 目录弹窗底部（通过）
+
+`include:preset-label`（moduleName `dsh-subagent-preset-select`）为 active，说明承载浏览器产物的包根行已挂载。**完全退出并重开** DeepSeek Harness（页面必须重新加载模块图；Desktop 的 Ctrl+R 不重载它）之后，用户把鼠标移到父会话头的子智能体目录：弹窗在行下方列出了两个直接子智能体及其预设——
+
+```
+Probe worker preset   worker
+Probe reader preset   reader
+```
+
+这是用户的目视确认；仓库不保存截图。`npm run validate:client` 在离线侧覆盖了产物：通过桩 `window.__ModuleLoader__` 加载 `preset-label/client.js`、用桩客户端上下文执行 `apply()`、用假 session projection 渲染 footer，结果为：
+
+```
+OK ./preset-label/client.js (browser artifact)
+ - artifact dsh-subagent-preset-select: 1 slot entry on conversation.session.header.actions.subagent.footer
+ - artifact dsh-subagent-preset-select: subagent-preset-label renders child labels with preset ids
+```
+
+### 本次验收之后的最终状态
+
+- 测试用的 `<profile>/lead-presets.json` 已删除，并对 bundle 做了一次关/开，可指派预设池回到 `worker, reader, cordis`，没有留下文件。
+- profile 目前仍指向本检出（`link:`），不是 registry 安装，所以运行中的 Desktop 用的是 1.5.0 源码。是否改装已发布版本是后续单独决定，不属于本次验收。
+
+### 限制
+
+- UI 操作由用户在运行中的 Desktop 里完成；本会话无法做浏览器自动化，因此仓库不保存截图。
+- 没有尝试把 preset 写进目录弹窗的**行内**：那些行属于官方 `@deepseek-ai/dsh-client-ui-subagent`，没有 per-row 槽位。相关请求已起草在 [`docs/upstream/subagent-catalog-row-preset.md`](upstream/subagent-catalog-row-preset.md)。
