@@ -14,7 +14,9 @@
 
 ## [未发布]
 
-（暂无）
+### 文档
+
+- 新增 `docs/upstream/agent-preset-schema-descriptions.md`：记录「父 Agent 只知道 preset id、不知道每个 preset 的能力」这一缺口（注册表 `list()` 有 description 但是 async，`!!js` 配置期同步拿不到），并请求上游在构建 `agent_preset` 的 schema 时带上每个预设自己的描述；与 1.5.3 的 `note` 方案互补，提交与否由维护者决定。
 
 ## [1.5.3] - 2026-12-01
 
