@@ -14,6 +14,10 @@
 
 ## [未发布]
 
+（暂无）
+
+## [1.5.2] - 2026-12-01
+
 ### 变更
 
 - `npm run validate` 改为组合三个别名脚本，并补齐 `validate:patch`；`prepublishOnly` 现在跑完整校验（此前只跑 patch 结构检查，发布门比 CI 弱）。
@@ -206,7 +210,8 @@
 - 离线校验脚本 `scripts/validate-patch.cjs` 与宿主机取证脚本 `scripts/scan-sessions.cjs`。
 - 首次验收：新会话（根 preset = `lead`）中 `agent_preset` 生效；子会话分别以 `worker`、`reader`、`cordis` 启动，省略参数时继承父 preset；Team 四个任务工具可用；官方 `standard` 未被覆盖。
 
-[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.5.1...HEAD
+[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.5.2...HEAD
+[1.5.2]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.3.0...v1.4.0
