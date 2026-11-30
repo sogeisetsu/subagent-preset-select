@@ -127,19 +127,29 @@ A preset is an `@deepseek-ai/dsh-agent-preset` declaration. Its `config` require
 Install the bundle that declares it from **Plugins → Add plugin**, then wait
 until its row is enabled.
 
-#### 2. List the ids in `lead-presets.json`
+#### 2. List the pool in `lead-presets.json`
 
 Create `lead-presets.json` in the profile directory — for Desktop,
-`~/.dsh/profiles/desktop/lead-presets.json` — holding a JSON array of preset ids:
+`~/.dsh/profiles/desktop/lead-presets.json`. It holds a JSON array of preset ids,
+or of objects that also carry a `note`:
 
 ```json
-["worker", "reader", "cordis", "my-reviewer"]
+[
+  "cordis",
+  { "id": "worker", "note": "writable implementation work" },
+  { "id": "reader", "note": "read-only investigation; no shell, no edits" }
+]
 ```
 
 - The file **replaces** the built-in pool, so list every id you want to keep.
   Without the file the pool stays `worker`, `reader`, `cordis`.
 - Only ids made of lowercase letters, digits, and hyphens are used; duplicates
-  are dropped and the order is kept.
+  are dropped and the order is kept. A plain string array is still valid.
+- A `note` is a **routing hint for the model**, not a description for the preset
+  roster: the Lead preset adds one line per note to its own prompt, so the model
+  knows which child preset to pick without any preset name being hard-coded in
+  the bundle. Notes are folded to one line, cut at 160 characters, and at most 12
+  are shown; entries without a note add nothing.
 - A missing file, broken JSON, a non-array, an empty array, or a file with no
   usable id falls back to the default pool — DSH still starts.
 - The pool is read when this bundle's row mounts: toggle the bundle off and on

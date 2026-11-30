@@ -103,16 +103,21 @@ lead 会调用 `subagent` 并带上 `agent_preset`：
 
 在 **插件 → 添加插件** 里安装声明该预设的 bundle，等它的行变为启用状态。
 
-#### 2. 在 profile 目录的 `lead-presets.json` 里写 id
+#### 2. 在 profile 目录的 `lead-presets.json` 里写预设池
 
-新建 `lead-presets.json` 放在 profile 目录下（Desktop 是 `~/.dsh/profiles/desktop/lead-presets.json`），内容是一个预设 id 的 JSON 数组：
+新建 `lead-presets.json` 放在 profile 目录下（Desktop 是 `~/.dsh/profiles/desktop/lead-presets.json`）。内容可以是预设 id 的数组，也可以是带 `note` 的对象数组：
 
 ```json
-["worker", "reader", "cordis", "my-reviewer"]
+[
+  "cordis",
+  { "id": "worker", "note": "可写实现类任务" },
+  { "id": "reader", "note": "只读调研；没有 shell，也不能改文件" }
+]
 ```
 
 - 该文件会**替换**内置预设池，所以要保留的 id 都要写进去；没有这个文件时预设池仍是 `worker`、`reader`、`cordis`。
-- 只接受由小写字母、数字与连字符组成的 id；重复项会被去掉，顺序保持不变。
+- 只接受由小写字母、数字与连字符组成的 id；重复项会被去掉，顺序保持不变。纯字符串数组仍然有效。
+- `note` 是**给模型的路由提示**，不是给预设列表看的描述：Lead 预设会为每条 note 在系统提示里加一行，于是模型知道该挑哪个子预设，而 bundle 里没有写死任何预设名。note 会被折叠成一行、截断到 160 字符，最多显示 12 条；没有 note 的条目什么都不加。
 - 文件缺失、JSON 损坏、内容不是数组、空数组，或没有任何合法 id 时，回退到默认预设池，DSH 仍能正常启动。
 - 预设池在本 bundle 的行挂载时读取：在 **插件** 页把这个 bundle 关一次再打开（或重启 DSH），然后**新开**一个会话。
 
