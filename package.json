@@ -1,6 +1,6 @@
 {
   "name": "dsh-subagent-preset-select",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "type": "module",
   "description": "Three presets (Lead, Worker, Reader) for DeepSeek Harness plus a preset label under the subagent catalog: Lead's subagent tool takes an agent_preset parameter, so each child can run a different preset.",
   "license": "MIT",
