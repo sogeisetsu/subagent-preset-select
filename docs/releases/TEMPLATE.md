@@ -59,7 +59,7 @@ dsh-subagent-preset-select-<version>.tgz
 
 ### 要求
 
-- DSH `0.2.2-rc.5` Desktop（`engines.dsh`: `>=0.2.2-rc.5 <0.3.0`）。
+- DSH `0.2.2-rc.5` 或更高版本（`engines.dsh`: `>=0.2.2-rc.5`）。
 
 ### 回滚
 
@@ -119,7 +119,7 @@ Other paths (all install the same lean package):
 
 ### Requirements
 
-- DSH `0.2.2-rc.5` Desktop (`engines.dsh`: `>=0.2.2-rc.5 <0.3.0`).
+- DSH `0.2.2-rc.5` or newer (`engines.dsh`: `>=0.2.2-rc.5`).
 
 ### Rollback
 
