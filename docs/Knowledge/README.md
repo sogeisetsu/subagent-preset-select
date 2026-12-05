@@ -15,6 +15,7 @@ Repository-only: `docs/` is not shipped in the npm package (`package.json` `file
 | [`dsh-agent-presets.md`](dsh-agent-presets.md) | Preset declaration, `config.order`, binding at session start, `allowedAgentPresets`, and the `tool-subagent-control` requirement |
 | [`windows-delete-pending-paths.md`](windows-delete-pending-paths.md) | Unopenable-but-present paths after a delete, the link→registry Junction, and the diagnostics in `scripts/` |
 | [`npm-publishing.md`](npm-publishing.md) | Trusted Publishing via GitHub Actions, how npm mangles README text, and how to verify a release without a stale local cache |
+| [`dsh-plugin-engines.md`](dsh-plugin-engines.md) | `engines.dsh` is the install/activation gate (peer is only the fallback), and why an upper bound blocks every user on a newer DSH |
 
 Adding a file: keep it under ~40 lines, put the date and the evidence command in
 it, and add a row to the table above.
