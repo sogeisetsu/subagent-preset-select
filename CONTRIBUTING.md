@@ -28,8 +28,9 @@ the Agent presets, their localized docs, and the verification scripts.
 | --- | --- |
 | `lead/`, `worker/`, `reader/` | one capability unit per preset: its subpath plugin, its `locale/`, its `preset.patch.yml` declaration, and its `icon.svg` |
 | `preset-label/` | the client unit: host half `index.js`, browser artifact `client.js`, and the package-root `cordis.patch.yml` |
+| `pool/` | the Host-only unit that seeds `<profile>/lead-presets.json` and keeps it in sync while the user has not edited it (`index.js`, `cordis.patch.yml`, `locale/`, `icon.svg`) |
 | `locale/{en,zh}.json` | bundle card text and the per-language `meta.detail` |
-| `scripts/` | the validators (`validate-patch`, `validate-preset-pool`, `validate-client`), the session-log scanner, the two ghost-path diagnostics, and `release-assets`; the full list is in `AGENTS.md` |
+| `scripts/` | the validators (`validate-patch`, `validate-preset-pool`, `validate-client`, `validate-pool-seed`), the session-log scanner, the two ghost-path diagnostics, and `release-assets`; the full list is in `AGENTS.md` |
 | `docs/` | verification report, acceptance runbook, release notes, and upstream drafts |
 | `docs/Knowledge/` | reusable DSH/host/publishing facts, indexed by its `README.md` |
 | `AGENTS.md` | conventions for coding agents |
@@ -39,10 +40,12 @@ the Agent presets, their localized docs, and the verification scripts.
 ```sh
 npm install                     # installs js-yaml for the validators (devDependency only)
 npm run validate                # patch structure + every !!js expression, the
-                                # lead-presets.json allowlist fixtures, then the
-                                # browser-artifact smoke check
-npm run validate:preset-pool    # only the allowlist fixtures
+                                # lead-presets.json allowlist and persona fixtures,
+                                # the browser-artifact smoke check, and the pool
+                                # seeding rules
+npm run validate:preset-pool    # only the allowlist + persona fixtures
 npm run validate:client         # only the browser-artifact smoke check
+npm run validate:pool-seed      # only the seeding/upgrade rules
 ```
 
 There is no test suite: the validators plus a manual acceptance run
@@ -102,6 +105,7 @@ repository root:
 | --- | --- | --- |
 | `lead/`, `worker/`, `reader/` | `index.js` (the subpath plugin), `locale/{en,zh}.json`, `preset.patch.yml`, `icon.svg` | the preset row in that `preset.patch.yml` |
 | `preset-label/` (a client unit) | `index.js` (host half), `client.js` (browser artifact), `cordis.patch.yml` | a row named **exactly the package name** in that `cordis.patch.yml`, plus `exports["."]`, `exports["./client"]`, and `dsh.client` |
+| `pool/` (a host-only unit) | `index.js` (seed + upgrade logic as exported functions for the test), `cordis.patch.yml` with `profileDir: !!js baseUrl`, `locale/`, `icon.svg` | its `cordis.patch.yml` row; `scripts/validate-pool-seed.cjs` exercises the exported logic |
 | a future host/tool unit, e.g. `foo/` | its plugin module, `locale/` if the row has a Plugins entry, `cordis.patch.yml` for non-preset rows | that `cordis.patch.yml` |
 
 - A unit needs **no README**: a subpath plugin is not a package and never reads a

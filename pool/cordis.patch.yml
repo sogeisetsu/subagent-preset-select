@@ -1,0 +1,11 @@
+- insert:
+    # The pool unit seeds the user-editable `<profile>/lead-presets.json` on the
+    # first mount and keeps it in sync only while the file is still exactly what
+    # this bundle wrote. It declares no preset and no tool of its own.
+    - id: preset-pool
+      name: 'dsh-subagent-preset-select/pool'
+      config:
+        # The Loader passes the root include base: the profile directory, as a
+        # plain path or a `file:` URL. The unit normalizes both and falls back to
+        # DSH_PROFILE_DIR when a launch omits it.
+        profileDir: !!js baseUrl

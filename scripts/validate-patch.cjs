@@ -99,7 +99,13 @@ const presetItems = ['lead', 'worker', 'reader'].map((preset) => ({
  * row is not a preset and carries no `config`.
  */
 const clientItem = { row: 'preset-label', module: manifest.name, preset: undefined, file: './preset-label/cordis.patch.yml' }
-const expected = [...presetItems, clientItem]
+/**
+ * The pool row: a Host-only unit that seeds `<profile>/lead-presets.json`. It
+ * declares no preset either, but it does take a `config` (`profileDir`), which the
+ * preset branch below never inspects.
+ */
+const poolItem = { row: 'preset-pool', module: `${manifest.name}/pool`, preset: undefined, file: './pool/cordis.patch.yml' }
+const expected = [...presetItems, clientItem, poolItem]
 const actualIds = rows.map((row) => row.id)
 if (JSON.stringify(actualIds) !== JSON.stringify(expected.map((item) => item.row))) {
   fail(`insert ids across patch files are ${JSON.stringify(actualIds)}`)
@@ -174,6 +180,25 @@ if (fs.existsSync(browserArtifact)) {
     fail('preset-label/client.js contains JSX; the shipped artifact must be plain JavaScript')
   }
 }
+
+// ── the pool unit: a Host-only row that seeds the user file ──────────────────
+if (manifest.exports?.['./pool'] !== './pool/index.js') {
+  fail(`exports["./pool"] is ${JSON.stringify(manifest.exports?.['./pool'])}, expected ./pool/index.js`)
+}
+if (!Array.isArray(manifest.files) || !manifest.files.includes('pool')) fail('files does not ship the pool unit')
+for (const relative of ['./pool/index.js', './pool/cordis.patch.yml', './pool/icon.svg']) {
+  if (!fs.existsSync(path.join(root, relative))) fail(`${relative} is missing`)
+}
+const poolRow = rows.find((row) => row.id === 'preset-pool')
+if (poolRow === undefined) fail('preset-pool row is missing')
+else {
+  const profileDir = poolRow.config && poolRow.config.profileDir
+  // After the `!!js` substitution the value is the expression source (`baseUrl`).
+  if (typeof profileDir !== 'string' || !profileDir.includes('baseUrl')) {
+    fail(`preset-pool: config.profileDir must be the !!js baseUrl expression, got ${JSON.stringify(profileDir)}`)
+  }
+}
+
 
 // ── per-preset checks ─────────────────────────────────────────────────────────
 const presets = new Map(rows.filter((row) => row.config !== undefined).map((row) => [row.config.id, row]))

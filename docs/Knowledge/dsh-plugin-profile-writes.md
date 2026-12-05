@@ -1,0 +1,66 @@
+# Writing profile state from a bundle (seeding a user-editable file)
+
+Recorded 2026-12-05 while adding the `pool` unit (v1.7.0).
+
+## Why a bundle may write at all
+
+The profile directory is user state, but it is also the only place a bundle can
+put a file the user is expected to edit. DSH gives bundle patches no install hook
+(npm's install scripts cannot know the profile), so the earliest point is the
+**Host half's `apply()`** at mount time. The rule this repository follows:
+create on the first mount, and afterwards only rewrite what the user has not
+touched.
+
+## How to find the profile directory
+
+- Best: pass it through the row config. The Loader evaluates `!!js` with
+  `baseUrl` = the root Include base, which for bundle rows is the profile
+  directory; a config value `profileDir: !!js baseUrl` hands it to `apply(ctx,
+  config)`.
+- `baseUrl` can be a plain path or a `file:` URL — normalize with
+  `fileURLToPath` when it starts with `file:`.
+- Fallback: `process.env.DSH_PROFILE_DIR` (the Host process and its tool shells
+  carry it). Never hard-code a home directory.
+
+## The seed / upgrade contract
+
+`<profile>/lead-presets.json` is written by `pool/index.js`:
+
+1. **missing file** → write the bundle's `SEED` template and a sidecar
+   `.dsh-subagent-preset-select.pool-state.json` holding `{ seededHash, version }`;
+2. **file exists, sidecar hash matches the current bytes** → the user has not
+   edited it, so a changed `SEED` replaces it (previous file kept as
+   `lead-presets.json.bak`) and the sidecar is updated;
+3. **file exists, sidecar missing or hash mismatch** → treated as user-owned:
+   never touched, no backup, no state change;
+4. **same seed, newer version** → keep the file, refresh the sidecar version so a
+   later template change still applies.
+
+Failures are swallowed (a read-only profile must not fail the mount) and written
+to the plugin logger. Writes go through a temporary file + rename so a crash
+cannot leave a half-written JSON document.
+
+## Why a sidecar instead of a marker inside the JSON
+
+The pool file's contract is a plain array (`string[]` or `{ id, note }[]`), and
+anything else would be public API. A hidden sidecar keeps the JSON exactly as
+documented, and deleting it safely downgrades the file to "user-owned".
+
+## Risks to keep in mind
+
+- Two DSH instances mounting at once can race on first creation; the worst case
+  is one of two identical seeds winning, because the write is create-or-replace
+  of the same content.
+- The user may copy a file from another machine: then the sidecar will not match
+  (or will not exist) and the file is respected.
+- Uninstalling the bundle leaves the file and sidecar behind on purpose — user
+  state is not ours to delete.
+
+## Evidence
+
+- `pool/index.js` exports `ensurePoolFile` / `resolveProfileDir` so
+  `scripts/validate-pool-seed.cjs` can pin all four branches against temp dirs
+  (9 checks, including a `.bak` assertion and a corrupt-sidecar case).
+- `pool/cordis.patch.yml` passes `profileDir: !!js baseUrl`;
+  `scripts/validate-patch.cjs` asserts that expression is present and that the
+  unit ships in `files`/`exports`.

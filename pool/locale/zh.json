@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Preset pool file",
+    "description": "首次挂载时在 profile 目录生成 lead-presets.json，并在文件仍未被手动修改时随版本同步预设池；手动改过的文件永不覆盖。"
+  }
+}

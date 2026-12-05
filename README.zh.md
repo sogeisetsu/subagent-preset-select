@@ -38,7 +38,7 @@
 1. 点击左侧边栏的 **插件**，再点 **添加插件**。
 2. 粘贴下面任意一项并确认：
    - npm：`dsh-subagent-preset-select@latest`——也可以钉版本，例如
-     `dsh-subagent-preset-select@1.6.0`。
+     `dsh-subagent-preset-select@1.7.0`。
    - GitHub：`https://github.com/sogeisetsu/subagent-preset-select`。
    - 本地仓库目录路径。
 3. 等 bundle 行出现并处于启用状态。
@@ -103,9 +103,9 @@ lead 会调用 `subagent` 并带上 `agent_preset`：
 
 在 **插件 → 添加插件** 里安装声明该预设的 bundle，等它的行变为启用状态。
 
-#### 2. 在 profile 目录的 `lead-presets.json` 里写预设池
+#### 2. 修改 profile 目录里的 `lead-presets.json`
 
-新建 `lead-presets.json` 放在 profile 目录下（Desktop 是 `~/.dsh/profiles/desktop/lead-presets.json`）。内容可以是预设 id 的数组，也可以是带 `note` 的对象数组：
+本 bundle 会在首次挂载时**自动创建** `lead-presets.json`（Desktop 是 `~/.dsh/profiles/desktop/lead-presets.json`），所以你总有一个文件可以改。内容可以是预设 id 的数组，也可以是带 `note` 的对象数组：
 
 ```json
 [
@@ -115,6 +115,8 @@ lead 会调用 `subagent` 并带上 `agent_preset`：
 ]
 ```
 
+- 想换预设池就改这个文件，下次挂载生效。
+- **只有你没改过它时，升级才会动它。** 本 bundle 会写一个隐藏的校验文件（`.dsh-subagent-preset-select.pool-state.json`）记录播种内容的哈希；文件仍与哈希一致时，升级才会更新默认池（旧文件留作 `lead-presets.json.bak`）；一旦你改过这个文件，以后升级永不覆盖。想重新播种：删掉池文件和这个校验文件即可。
 - 该文件会**替换**内置预设池，所以要保留的 id 都要写进去；没有这个文件时预设池仍是 `worker`、`reader`、`cordis`。
 - 只接受由小写字母、数字与连字符组成的 id；重复项会被去掉，顺序保持不变。纯字符串数组仍然有效。
 - `note` 是**给模型的路由提示**，不是给预设列表看的描述：Lead 预设会为每条 note 在系统提示里加一行，于是模型知道该挑哪个子预设，而 bundle 里没有写死任何预设名。note 会被折叠成一行、截断到 160 字符，最多显示 12 条；没有 note 的条目什么都不加。
