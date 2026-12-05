@@ -8,7 +8,7 @@
 
 另外附带两个现成的队友预设：可写的 **Worker** 与只读的 **Reader**。
 
-适用于 **DSH 0.2.2-rc.5 Desktop**（DeepSeek Harness）。
+适用于 **DSH 0.2.2-rc.5 及更高版本**（DeepSeek Harness），没有版本上限；已在 0.2.2-rc.5 Desktop 验证。
 
 ## Lead 与 `standard` 的对比
 
@@ -38,7 +38,7 @@
 1. 点击左侧边栏的 **插件**，再点 **添加插件**。
 2. 粘贴下面任意一项并确认：
    - npm：`dsh-subagent-preset-select@latest`——也可以钉版本，例如
-     `dsh-subagent-preset-select@1.5.3`。
+     `dsh-subagent-preset-select@1.6.0`。
    - GitHub：`https://github.com/sogeisetsu/subagent-preset-select`。
    - 本地仓库目录路径。
 3. 等 bundle 行出现并处于启用状态。

@@ -14,8 +14,18 @@
 
 ## [未发布]
 
+（暂无）
+
+## [1.6.0] - 2026-12-05
+
+### 变更
+
+- `engines.dsh` 与 `@deepseek-ai/dsh-agent-preset` 的 peer 范围去掉 `<0.3.0` 上限，改为 `>=0.2.2-rc.5`：DSH 升级到 0.3 及以后，插件不再在安装/激活时被版本门拒绝。代价是不兼容的 DSH 不再在安装阶段被拦，改由预设行挂载时暴露。
+
 ### 文档
 
+- `README`（中英）的要求一行改为「DSH 0.2.2-rc.5 及更高版本，没有上限」；`CONTRIBUTING.md` 的 Environment 与 `AGENTS.md` 首段同步。
+- 新增 `docs/Knowledge/dsh-plugin-engines.md`：记录 `engines.dsh` 是安装/激活的硬门、peer 范围只是它的兜底，以及上限为何会挡住所有升级到新 DSH 的用户。
 - 新增 `docs/upstream/agent-preset-schema-descriptions.md`：记录「父 Agent 只知道 preset id、不知道每个 preset 的能力」这一缺口（注册表 `list()` 有 description 但是 async，`!!js` 配置期同步拿不到），并请求上游在构建 `agent_preset` 的 schema 时带上每个预设自己的描述；与 1.5.3 的 `note` 方案互补，提交与否由维护者决定。
 
 ## [1.5.3] - 2026-12-01
@@ -227,7 +237,8 @@
 - 离线校验脚本 `scripts/validate-patch.cjs` 与宿主机取证脚本 `scripts/scan-sessions.cjs`。
 - 首次验收：新会话（根 preset = `lead`）中 `agent_preset` 生效；子会话分别以 `worker`、`reader`、`cordis` 启动，省略参数时继承父 preset；Team 四个任务工具可用；官方 `standard` 未被覆盖。
 
-[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.5.3...HEAD
+[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.5.3...v1.6.0
 [1.5.3]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.5.2...v1.5.3
 [1.5.2]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.5.0...v1.5.1

@@ -13,8 +13,9 @@ the Agent presets, their localized docs, and the verification scripts.
 
 ## Environment
 
-- **DSH 0.2.2-rc.5 Desktop** is the supported runtime. Say which DSH version you
-  used when reporting behavior.
+- **DSH 0.2.2-rc.5 Desktop** is the verified runtime. `engines.dsh` is
+  `>=0.2.2-rc.5` with no upper bound, so a newer DSH still installs — say which
+  DSH version you used when reporting behavior.
 - **Node.js >= 22.15** for the validation script (`node --version`). No other
   toolchain is required.
 - Windows: if `pwsh` or `git` fails with `windows-acl workspace grant failed`,

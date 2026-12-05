@@ -11,7 +11,8 @@ parent's preset: when Lead runs as the root agent, its `subagent` tool takes an
 Two teammate presets ship with it: the writable **Worker** and the read-only
 **Reader**.
 
-Requires **DSH 0.2.2-rc.5 Desktop** (DeepSeek Harness).
+Requires **DSH 0.2.2-rc.5 or newer** (DeepSeek Harness). There is no upper bound;
+the verified runtime is 0.2.2-rc.5 Desktop.
 
 ## Lead vs `standard`
 
@@ -47,7 +48,7 @@ pool**. A preset must appear in that pool to be assignable.
 1. Open **Plugins** in the sidebar and click **Add plugin**.
 2. Paste one of these and confirm:
    - npm: `dsh-subagent-preset-select@latest` — or pin a version, e.g.
-     `dsh-subagent-preset-select@1.5.3`.
+     `dsh-subagent-preset-select@1.6.0`.
    - GitHub: `https://github.com/sogeisetsu/subagent-preset-select`.
    - A local checkout directory path.
 3. Wait until the bundle row appears and is enabled.

@@ -1,6 +1,7 @@
 # subagent-preset-select
 
-A configuration-only bundle for **DSH 0.2.2-rc.5 Desktop**: it lets the lead agent
+A configuration-only bundle for **DSH 0.2.2-rc.5 or newer** (verified on 0.2.2-rc.5
+Desktop; `engines.dsh` has no upper bound): it lets the lead agent
 pass `agent_preset` when calling `subagent`, so a child can run a different Agent
 preset (`worker`, `reader`, `cordis`) than its parent. The repository root is the
 installable package; `README.md` / `README.zh.md` are the user-facing docs and
