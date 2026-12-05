@@ -224,7 +224,10 @@ Before handing a README change over, check:
 
 ## Releasing
 
-1. Rename the `## [未发布]` section of [`CHANGELOG.md`](CHANGELOG.md) to `[x.y.z] - YYYY-MM-DD`, then bump `version` in `package.json`.
+1. Pick the digit per [`AGENTS.md`](AGENTS.md) → Versioning (MAJOR only for an
+   incompatible change to the public API listed there), then rename the
+   `## [未发布]` section of [`CHANGELOG.md`](CHANGELOG.md) to `[x.y.z] - YYYY-MM-DD`
+   and bump `version` in `package.json`.
 2. Merge the release branch into `main` and push.
 3. Run `npm run release:assets` (defaults to `verification/release/v<version>/`).
    It packs the tarball, builds the `.zip`, writes `SHA256SUMS.txt`, and prints

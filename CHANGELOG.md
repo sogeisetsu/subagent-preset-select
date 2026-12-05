@@ -14,7 +14,9 @@
 
 ## [未发布]
 
-（暂无）
+### 文档
+
+- `AGENTS.md` 新增「Versioning」一节，把版本号规则落成可判定的标准：先列清楚这个 bundle 的「公开 API」（`exports` 子路径、preset id 与行 id、`agent_preset` 与 `lead-presets.json` 契约、`dsh.bundle.patch` 路径、`engines.dsh` 范围、页脚槽及其分组、安装与回滚流程），再规定 MAJOR / MINOR / PATCH / 不升号各自对应哪类改动，以及「一次发版只选一个号、发版时选、不跳号、已发布版本不可覆盖、四处编号必须一致」。同时点明历史问题：`<0.3.0` 之前的两处 breaking（1.1.0 改名与根布局、1.3.0 补丁拆分）被当成 MINOR 发行，而 1.5.3 的新功能被当成 PATCH 发行。`CONTRIBUTING.md` 的 Releasing 第 1 步改为先按该节选号。
 
 ## [1.6.0] - 2026-12-05
 
