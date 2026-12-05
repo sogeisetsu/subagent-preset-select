@@ -61,7 +61,8 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   with this repository root or publish a new version. Verification installs the
   checkout temporarily (remove the registry install first), and a
   registry→checkout switch leaves the profile's `node_modules` entry linked.
-- Release checklist: bump `version`, date `CHANGELOG.md` (`## [未发布]` becomes
+- Release checklist: pick the digit per [Versioning](#versioning) — not by release
+  count — then bump `version`, date `CHANGELOG.md` (`## [未发布]` becomes
   `[x.y.z] - YYYY-MM-DD`, with a fresh `## [未发布]` left above), write
   `docs/releases/<version>.md` from the template, build `npm pack` + zip +
   `SHA256SUMS.txt`, then `gh release create v<version>` with those assets; the
@@ -203,6 +204,74 @@ folder and patch layer, not to splitting the package.
   create the next topic branch before the next edit: do not keep editing while
   `main` is checked out. Do not push unfinished branch work to `main` and do not
   force-push.
+
+## Versioning
+
+`MAJOR.MINOR.PATCH`, per [SemVer 2.0.0](https://semver.org/). The "start at 1.0.0
+and move MAJOR only for incompatible changes" advice is npm's, not GitHub's: npm's
+[About semantic versioning](https://docs.npmjs.com/about-semantic-versioning/)
+recommends starting at `1.0.0` and incrementing the major number when a change
+breaks someone's usage. GitHub Releases prescribe no scheme at all — a release is
+just a tag plus notes and assets — so `v<version>` is our convention, and the
+digits mean something only because we keep them honest.
+
+`1.x` is the only line this package has published. `1.0.0` / `1.1.0` predate the
+first tag (`v1.2.0`), so the published history starts at `1.2.0`. MAJOR has never
+moved, and that part is fine. The drift is in the middle digit: six MINOR bumps in
+eight days (`1.1` → `1.6`), with two breaking changes shipped as MINOR (`1.1.0`
+package rename and root layout, `1.3.0` patch split) and one new feature shipped
+as PATCH (`1.5.3` notes). MINOR has to mean "new, and every documented use still
+works", not "the next release".
+
+### What the public API is
+
+A change is breaking when it alters anything a user or a downstream bundle can
+depend on today:
+
+1. the package name, or an `exports` subpath (`"."`, `./client`, `./lead`,
+   `./worker`, `./reader`, `./icon`, `./<id>/icon`, `./locale/*.json`,
+   `./<id>/locale/*.json`);
+2. a preset id (`lead`, `worker`, `reader`), a row id (`preset-lead`,
+   `preset-worker`, `preset-reader`, `preset-label`), or the rule that the
+   package-root row's `name` equals the package name;
+3. the `agent_preset` enum or the `<profile>/lead-presets.json` contract — file
+   name, profile location, the string-array and `{ id, note }` forms, the
+   `^[a-z0-9-]+$` filter, and the fallback pool `worker`, `reader`, `cordis`;
+4. a patch path listed in `dsh.bundle.patch` (users copy one to override `lead`);
+5. `engines.dsh` / the peer range — raising the floor or re-narrowing breaks
+   installs; widening or lowering never does;
+6. shipped UI behavior: the `conversation.session.header.actions.subagent.footer`
+   slot and the shape of the groups rendered in it;
+7. the documented workflow: install paths, "a preset binds at session start",
+   rollback steps.
+
+### Picking the digit
+
+| Digit | Use when | In this repository |
+| --- | --- | --- |
+| MAJOR | any item above changes incompatibly | renaming or removing a preset id, row id, package name, or export subpath; changing the `lead-presets.json` shape, name, location, or default-pool semantics; raising the `engines.dsh` floor; dropping a shipped feature |
+| MINOR | new capability, and every documented use still works | a new preset, tool row, skill mount, or UI element in an existing slot; a new optional `lead-presets.json` field; **widening** the DSH range (1.6.0); the icons of 1.4.0, the pool file and footer of 1.5.0 |
+| PATCH | a fix, with no new behavior | 1.5.1 / 1.5.2 grouping and validation fixes; locale, `description`, or README copy that ships; `scripts/`; CI; a `files` trim that removes nothing documented |
+| none | nothing shipped changes | AGENTS / CONTRIBUTING / CHANGELOG / `docs`-only edits — they stay in `## [未发布]` and ride the next release (CONTRIBUTING → Releasing) |
+
+A MAJOR release must carry a migration section in its release notes; a MINOR
+release must not make anyone edit config; a PATCH must not make anyone notice.
+
+### Release-number rules
+
+- One version per release, chosen when the release is cut — not one bump per
+  commit, and never skip a number to "look bigger".
+- Resets: MAJOR sets minor and patch to `0`; MINOR sets patch to `0`.
+- A published version is immutable: npm rejects a republish, so never reuse or
+  overwrite one — bump instead (`docs/Knowledge/npm-publishing.md`).
+- Pre-releases are only for DSH-coupled previews: `x.y.z-rc.N`, published with an
+  explicit dist-tag other than `latest`.
+- The same number appears in four places and they must agree: `package.json`
+  `version`, the tag `v<version>`, the release title `v<version>`, and the
+  `## [x.y.z] - YYYY-MM-DD` heading in `CHANGELOG.md`. npm `latest` follows the
+  newest non-prerelease.
+- When in doubt, ask: "does a documented use stop working or need an edit?" Yes →
+  MAJOR. Does it add something? → MINOR. Otherwise → PATCH.
 
 ## Conventions
 
