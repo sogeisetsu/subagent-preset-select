@@ -13,6 +13,7 @@ Repository-only: `docs/` is not shipped in the npm package (`package.json` `file
 | [`dsh-browser-artifact.md`](dsh-browser-artifact.md) | How a bundle ships a browser unit (`dsh.client`, `exports["./client"]`, the package-name row, slots) and why a restart is required |
 | [`dsh-subagent-catalog-ui.md`](dsh-subagent-catalog-ui.md) | The subagent catalog popup: projection shapes, row fields, the one footer slot, and why per-row display needs upstream |
 | [`dsh-agent-presets.md`](dsh-agent-presets.md) | Preset declaration, `config.order`, binding at session start, `allowedAgentPresets`, and the `tool-subagent-control` requirement |
+| [`dsh-plugin-profile-writes.md`](dsh-plugin-profile-writes.md) | How a bundle seeds a user-editable profile file, and when it may update it (sidecar hash, `.bak`, failure handling) |
 | [`windows-delete-pending-paths.md`](windows-delete-pending-paths.md) | Unopenable-but-present paths after a delete, the link→registry Junction, and the diagnostics in `scripts/` |
 | [`npm-publishing.md`](npm-publishing.md) | Trusted Publishing via GitHub Actions, how npm mangles README text, and how to verify a release without a stale local cache |
 | [`dsh-plugin-engines.md`](dsh-plugin-engines.md) | `engines.dsh` is the install/activation gate (peer is only the fallback), and why an upper bound blocks every user on a newer DSH |

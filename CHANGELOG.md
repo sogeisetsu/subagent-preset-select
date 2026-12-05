@@ -14,7 +14,18 @@
 
 ## [未发布]
 
+（暂无）
+
+## [1.7.0] - 2026-12-05
+
+### 新增
+
+- 新增 `pool` 单元：首次挂载时在 profile 目录**自动生成** `lead-presets.json`（种子内容带 `note`），之后只在文件仍未被手动修改时随版本更新默认池，更新前把旧文件留作 `lead-presets.json.bak`；用户改过的文件永不覆盖。是否「改过」由隐藏的 `.dsh-subagent-preset-select.pool-state.json`（记录种子哈希）判断；删掉池文件与校验文件即可重新播种。
+- `scripts/validate-pool-seed.cjs`（`npm run validate:pool-seed`，随 `npm run validate` 运行）：用临时目录钉住 9 个分支——缺失→创建、未改→保留、未改+新模板→更新并写 `.bak`、改过→逐字节保留、校验文件缺失/损坏→视为用户所有、仅版本变化→刷新校验版本、`file:` URL 探测、`apply()` 落盘。
+
 ### 文档
+
+- README（中英）的预设池一节改为「文件会自动创建」，并写明升级规则与重新播种的方法；`AGENTS.md`、`CONTRIBUTING.md` 补上 `pool` 单元的架构说明与校验命令；`docs/Knowledge/dsh-plugin-profile-writes.md` 记录「bundle 写 profile 状态」的契约与风险。
 
 - `AGENTS.md` 新增「Versioning」一节，把版本号规则落成可判定的标准：先列清楚这个 bundle 的「公开 API」（`exports` 子路径、preset id 与行 id、`agent_preset` 与 `lead-presets.json` 契约、`dsh.bundle.patch` 路径、`engines.dsh` 范围、页脚槽及其分组、安装与回滚流程），再规定 MAJOR / MINOR / PATCH / 不升号各自对应哪类改动，以及「一次发版只选一个号、发版时选、不跳号、已发布版本不可覆盖、四处编号必须一致」。同时点明历史问题：`<0.3.0` 之前的两处 breaking（1.1.0 改名与根布局、1.3.0 补丁拆分）被当成 MINOR 发行，而 1.5.3 的新功能被当成 PATCH 发行。`CONTRIBUTING.md` 的 Releasing 第 1 步改为先按该节选号。
 
@@ -239,7 +250,8 @@
 - 离线校验脚本 `scripts/validate-patch.cjs` 与宿主机取证脚本 `scripts/scan-sessions.cjs`。
 - 首次验收：新会话（根 preset = `lead`）中 `agent_preset` 生效；子会话分别以 `worker`、`reader`、`cordis` 启动，省略参数时继承父 preset；Team 四个任务工具可用；官方 `standard` 未被覆盖。
 
-[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.6.0...HEAD
+[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.5.3...v1.6.0
 [1.5.3]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.5.2...v1.5.3
 [1.5.2]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.5.1...v1.5.2

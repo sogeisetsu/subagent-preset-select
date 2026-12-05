@@ -48,7 +48,7 @@ pool**. A preset must appear in that pool to be assignable.
 1. Open **Plugins** in the sidebar and click **Add plugin**.
 2. Paste one of these and confirm:
    - npm: `dsh-subagent-preset-select@latest` — or pin a version, e.g.
-     `dsh-subagent-preset-select@1.6.0`.
+     `dsh-subagent-preset-select@1.7.0`.
    - GitHub: `https://github.com/sogeisetsu/subagent-preset-select`.
    - A local checkout directory path.
 3. Wait until the bundle row appears and is enabled.
@@ -128,11 +128,12 @@ A preset is an `@deepseek-ai/dsh-agent-preset` declaration. Its `config` require
 Install the bundle that declares it from **Plugins → Add plugin**, then wait
 until its row is enabled.
 
-#### 2. List the pool in `lead-presets.json`
+#### 2. Edit the pool in `lead-presets.json`
 
-Create `lead-presets.json` in the profile directory — for Desktop,
-`~/.dsh/profiles/desktop/lead-presets.json`. It holds a JSON array of preset ids,
-or of objects that also carry a `note`:
+The bundle **creates** `lead-presets.json` in the profile directory on its first
+mount — for Desktop, `~/.dsh/profiles/desktop/lead-presets.json` — so there is
+always a file to edit. It holds a JSON array of preset ids, or of objects that also
+carry a `note`:
 
 ```json
 [
@@ -142,6 +143,13 @@ or of objects that also carry a `note`:
 ]
 ```
 
+- Edit it whenever you want a different pool; the next mount uses your file.
+- **Upgrades only touch the file while you have not.** A hidden sidecar
+  (`.dsh-subagent-preset-select.pool-state.json`) records the hash of what the
+  bundle seeded. If the file still matches that hash, a changed default pool is
+  written on upgrade and the previous file stays as `lead-presets.json.bak`; once
+  you edit the file, upgrades leave it alone forever. Delete the pool file and the
+  sidecar to get a fresh seed.
 - The file **replaces** the built-in pool, so list every id you want to keep.
   Without the file the pool stays `worker`, `reader`, `cordis`.
 - Only ids made of lowercase letters, digits, and hyphens are used; duplicates
