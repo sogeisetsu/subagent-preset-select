@@ -8,7 +8,7 @@
 
 另外附带两个现成的队友预设：可写的 **Worker** 与只读的 **Reader**。
 
-适用于 **DSH 0.2.2-rc.5 Desktop**（DeepSeek Harness）。
+适用于 **DSH 0.2.2-rc.5 及更高版本**（DeepSeek Harness），没有版本上限；已在 0.2.2-rc.5 Desktop 验证。
 
 ## Lead 与 `standard` 的对比
 

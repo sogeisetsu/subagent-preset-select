@@ -11,7 +11,8 @@ parent's preset: when Lead runs as the root agent, its `subagent` tool takes an
 Two teammate presets ship with it: the writable **Worker** and the read-only
 **Reader**.
 
-Requires **DSH 0.2.2-rc.5 Desktop** (DeepSeek Harness).
+Requires **DSH 0.2.2-rc.5 or newer** (DeepSeek Harness). There is no upper bound;
+the verified runtime is 0.2.2-rc.5 Desktop.
 
 ## Lead vs `standard`
 
