@@ -26,14 +26,26 @@ dsh-subagent-preset-select-<version>.tgz
 ├── LICENSE                     # MIT
 ├── icon.svg                    # 插件图标（透明背景，36×36）
 ├── locale/{en,zh}.json         # bundle 卡片文案 + 按 UI 语言的 meta.detail
-├── lead/                       # lead 单元：根智能体 preset，暴露 agent_preset
+├── lead/                       # lead 单元：根智能体预设，暴露 agent_preset + preset_pool
 │   ├── index.js                # subpath plugin `dsh-subagent-preset-select/lead`
-│   ├── preset.patch.yml        # 声明：standard 工具列表 + allowedAgentPresets
+│   ├── preset.patch.yml        # 声明：standard 工具列表 + allowedAgentPresets + persona + 池工具行
+│   ├── icon.svg                # 该行在 Plugins 页的图标
 │   └── locale/{en,zh}.json     # 该行在 Plugins 页的标题/简介
 ├── worker/                     # worker 单元：可写队友 preset
-│   └── index.js, preset.patch.yml, locale/{en,zh}.json
-└── reader/                     # reader 单元：只读队友 preset
-    └── index.js, preset.patch.yml, locale/{en,zh}.json
+│   └── index.js, preset.patch.yml, icon.svg, locale/{en,zh}.json
+├── reader/                     # reader 单元：只读队友 preset
+│   └── index.js, preset.patch.yml, icon.svg, locale/{en,zh}.json
+├── preset-label/               # 客户端单元：子智能体目录弹窗底部的 preset 标签
+│   ├── index.js                # 包根行的宿主半边
+│   ├── client.js               # 浏览器产物
+│   └── cordis.patch.yml        # 包根行声明（name 等于包名）
+└── pool/                       # 池文件单元：播种 + Agent 编辑工具
+    ├── index.js                # 首次挂载播种与升级判断
+    ├── tool.js                 # `preset_pool` 工具（list / set）
+    ├── format.js               # id/note 归一化规则
+    ├── cordis.patch.yml        # profileDir: !!js baseUrl
+    ├── icon.svg
+    └── locale/{en,zh}.json
 ```
 
 ### 升级注意
@@ -85,14 +97,26 @@ dsh-subagent-preset-select-<version>.tgz
 ├── LICENSE                     # MIT
 ├── icon.svg                    # bundle icon (transparent, 36×36)
 ├── locale/{en,zh}.json         # bundle card text + meta.detail per UI language
-├── lead/                       # the lead unit: root-agent preset exposing agent_preset
+├── lead/                       # the lead unit: agent_preset + preset_pool
 │   ├── index.js                # subpath plugin `dsh-subagent-preset-select/lead`
-│   ├── preset.patch.yml        # declaration: standard tool list + allowedAgentPresets
+│   ├── preset.patch.yml        # declaration: standard tool list + allowedAgentPresets + persona + pool tool row
+│   ├── icon.svg                # row icon on the Plugins page
 │   └── locale/{en,zh}.json     # row title/description on the Plugins page
 ├── worker/                     # the worker unit: writable teammate preset
-│   └── index.js, preset.patch.yml, locale/{en,zh}.json
-└── reader/                     # the reader unit: read-only teammate preset
-    └── index.js, preset.patch.yml, locale/{en,zh}.json
+│   └── index.js, preset.patch.yml, icon.svg, locale/{en,zh}.json
+├── reader/                     # the reader unit: read-only teammate preset
+│   └── index.js, preset.patch.yml, icon.svg, locale/{en,zh}.json
+├── preset-label/               # the client unit: preset labels under the subagent catalog
+│   ├── index.js                # host half of the package-root row
+│   ├── client.js               # browser artifact
+│   └── cordis.patch.yml        # package-root row declaration (name equals package name)
+└── pool/                       # the pool unit: seeding + the agent editor
+    ├── index.js                # seeding and the upgrade decision
+    ├── tool.js                 # the `preset_pool` tool (list / set)
+    ├── format.js               # shared id/note normalization rules
+    ├── cordis.patch.yml        # profileDir: !!js baseUrl
+    ├── icon.svg
+    └── locale/{en,zh}.json
 ```
 
 ### Upgrade notes

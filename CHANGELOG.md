@@ -18,6 +18,10 @@
 
 - `preset_pool` 的 `set` 返回文本把摘要与「Reload the bundle…」提示挤在同一行，改成空行分隔；`validate-pool-tool.cjs` 增加对应断言。不改变任何行为，只改可读性。
 
+### 文档
+
+- `docs/releases/TEMPLATE.md` 的安装包树更新为当前 32 文件布局（补上 `preset-label/`、`pool/`、各单元图标、persona 与池工具行）；`docs/acceptance/preset-pool-check.md` 增加 1.7.0 播种/升级与 1.8.0 `preset_pool` 的验收步骤；`docs/verification.md` / `.zh.md` 补 1.6.0–1.8.1 的验收记录。
+
 ### 内部
 
 - 新增 `scripts/validate-changelog.cjs`（`npm run validate:changelog`，随 `npm run validate` 运行）：检查标题层级与顺序、标题不会落在正文行里、每个版本标题都有对应 compare 链接，防止再次把版本标题插进说明段；命令与脚本清单同步到 `AGENTS.md`、`CONTRIBUTING.md`。

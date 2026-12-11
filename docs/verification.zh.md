@@ -178,3 +178,28 @@ OK ./preset-label/client.js (browser artifact)
 
 - UI 操作由用户在运行中的 Desktop 里完成；本会话无法做浏览器自动化，因此仓库不保存截图。
 - 没有尝试把 preset 写进目录弹窗的**行内**：那些行属于官方 `@deepseek-ai/dsh-client-ui-subagent`，没有 per-row 槽位。相关请求已起草在 [`docs/upstream/subagent-catalog-row-preset.md`](upstream/subagent-catalog-row-preset.md)。
+
+## v1.6.0–v1.8.0 验收（DSH 范围、池文件播种、preset_pool 工具）
+
+这几版用离线校验加上对已安装包的真实运行抽查，没有复用上面的 1.5.0 会话日志跑法。
+
+### v1.6.0 — 放宽 DSH 范围（通过）
+
+- `engines.dsh` / peer 改为 `>=0.2.2-rc.5`（无上限）。只改配置：`npm run validate` 通过、运行时行为没变，所以没有重跑 UI 验收；代价（不兼容的 DSH 不再在安装期被拦）记在 `docs/Knowledge/dsh-plugin-engines.md`。
+
+### v1.7.0 — 池文件播种（通过）
+
+- 首次真实挂载生成 275 B 的 `lead-presets.json`（三条带 `note`）与 `.dsh-subagent-preset-select.pool-state.json`（`{ seededHash, version: "1.7.0" }`）。
+- 手动改过的 95 B 文件在重挂载后**逐字节保留**、没有 `.bak`；把种子内容写回后哈希重新与 sidecar 一致（`pool hash matches sidecar: true`）。
+- `scripts/validate-pool-seed.cjs` 离线钉住 9 个播种/升级分支。
+
+### v1.8.0 — `preset_pool` 工具（通过；Lead 会话抽查待用户）
+
+- `npm run validate` 通过，含 `validate-pool-tool.cjs` 六组（注册形态、list 三种来源、增删/归一化、5 种非法输入不改文件）。
+- 真实 DSH：临时 profile 级探针把同一 `pool/tool.js` 全局挂载；Host `listTools` 出现 `preset_pool`；子智能体 `list` 得到 `Current pool (seeded, 3)`；再 `set` 后磁盘变为 `worker` / `reader` / `probe-reviewer`（`cordis` 被删除）；随后还原种子、卸载探针并清理 Junction 与临时目录。
+- 待办：重启后在真实 **Lead** 会话里再调一次。探针已覆盖注册、schema、执行与文件 IO；Lead 的组合本身由 `validate-patch.cjs`（24 行、行存在）与已安装包解析覆盖。
+
+### v1.8.1（未发布）— changelog 修复与文案换行
+
+- `CHANGELOG.md` 的版本标题曾被脚本误插进说明段；已重建结构并新增 `scripts/validate-changelog.cjs`。
+- `preset_pool` 的 `set` 返回在摘要与「Reload…」提示之间加了空行，测试已断言。
