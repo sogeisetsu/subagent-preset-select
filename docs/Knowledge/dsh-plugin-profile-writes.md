@@ -64,3 +64,21 @@ documented, and deleting it safely downgrades the file to "user-owned".
 - `pool/cordis.patch.yml` passes `profileDir: !!js baseUrl`;
   `scripts/validate-patch.cjs` asserts that expression is present and that the
   unit ships in `files`/`exports`.
+
+## Agent-facing editing (since 1.8.0)
+
+The same unit's `tool.js` registers `preset_pool` inside the **Lead preset**
+(`tool-preset-pool` row), because that is where a tool must live to be visible to
+that agent. It is a plain ToolDefinition object (no DSH imports) and implements
+`name` / `description` / `parameters` / `output` / `execute`; both schemas were
+checked against the real `assertSupportedJsonSchema` from `@deepseek-ai/dsh-tools`.
+
+- `list` reports the current ids/notes and whether the file still matches the
+  seed sidecar (`seeded`) or has been edited (`edited`).
+- `set` replaces the whole pool (omitted ids are removed), normalizes ids/notes
+  the same way the file contract does, and never touches the sidecar — so a
+  tool-written file counts as user-owned from then on.
+- Writes are atomic (temp file + rename) and validated; invalid input throws and
+  leaves the file untouched.
+- The tool result tells the agent to reload the bundle and start a new
+  conversation; the change is not live in the current session.

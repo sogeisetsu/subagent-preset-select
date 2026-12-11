@@ -30,7 +30,7 @@ the Agent presets, their localized docs, and the verification scripts.
 | `preset-label/` | the client unit: host half `index.js`, browser artifact `client.js`, and the package-root `cordis.patch.yml` |
 | `pool/` | the Host-only unit that seeds `<profile>/lead-presets.json` and keeps it in sync while the user has not edited it (`index.js`, `cordis.patch.yml`, `locale/`, `icon.svg`) |
 | `locale/{en,zh}.json` | bundle card text and the per-language `meta.detail` |
-| `scripts/` | the validators (`validate-patch`, `validate-preset-pool`, `validate-client`, `validate-pool-seed`), the session-log scanner, the two ghost-path diagnostics, and `release-assets`; the full list is in `AGENTS.md` |
+| `scripts/` | the validators (`validate-patch`, `validate-preset-pool`, `validate-client`, `validate-pool-seed`, `validate-pool-tool`), the session-log scanner, the two ghost-path diagnostics, and `release-assets`; the full list is in `AGENTS.md` |
 | `docs/` | verification report, acceptance runbook, release notes, and upstream drafts |
 | `docs/Knowledge/` | reusable DSH/host/publishing facts, indexed by its `README.md` |
 | `AGENTS.md` | conventions for coding agents |
@@ -46,6 +46,7 @@ npm run validate                # patch structure + every !!js expression, the
 npm run validate:preset-pool    # only the allowlist + persona fixtures
 npm run validate:client         # only the browser-artifact smoke check
 npm run validate:pool-seed      # only the seeding/upgrade rules
+npm run validate:pool-tool      # only the preset_pool tool
 ```
 
 There is no test suite: the validators plus a manual acceptance run
@@ -105,7 +106,7 @@ repository root:
 | --- | --- | --- |
 | `lead/`, `worker/`, `reader/` | `index.js` (the subpath plugin), `locale/{en,zh}.json`, `preset.patch.yml`, `icon.svg` | the preset row in that `preset.patch.yml` |
 | `preset-label/` (a client unit) | `index.js` (host half), `client.js` (browser artifact), `cordis.patch.yml` | a row named **exactly the package name** in that `cordis.patch.yml`, plus `exports["."]`, `exports["./client"]`, and `dsh.client` |
-| `pool/` (a host-only unit) | `index.js` (seed + upgrade logic as exported functions for the test), `cordis.patch.yml` with `profileDir: !!js baseUrl`, `locale/`, `icon.svg` | its `cordis.patch.yml` row; `scripts/validate-pool-seed.cjs` exercises the exported logic |
+| `pool/` (a host-only unit) | `index.js` (seed + upgrade logic as exported functions for the test), `cordis.patch.yml` with `profileDir: !!js baseUrl`, `tool.js` (the `preset_pool` tool), `format.js`, `locale/`, `icon.svg` | its `cordis.patch.yml` row plus the `tool-preset-pool` row inside the Lead preset; `scripts/validate-pool-seed.cjs` and `scripts/validate-pool-tool.cjs` exercise the exported logic |
 | a future host/tool unit, e.g. `foo/` | its plugin module, `locale/` if the row has a Plugins entry, `cordis.patch.yml` for non-preset rows | that `cordis.patch.yml` |
 
 - A unit needs **no README**: a subpath plugin is not a package and never reads a

@@ -12,15 +12,16 @@ installable package; `README.md` / `README.zh.md` are the user-facing docs and
 ```sh
 npm install                 # installs the validator's js-yaml (devDependency only)
 npm run validate            # validate-patch.cjs, validate-preset-pool.cjs,
-                            # validate-client.cjs, validate-pool-seed.cjs: parses
+                            # validate-client.cjs, validate-pool-seed.cjs, validate-pool-tool.cjs: parses
                             # the patch, compiles every !!js expression, asserts
                             # the declarations, the browser artifact, the pool
-                            # expression and persona text, and the seeding rules
+                            # expression and persona text, the seeding rules, and the pool tool
 npm run validate:preset-pool
                             # only the <profile>/lead-presets.json check (15 pool
                             # fixtures + 7 persona-note fixtures)
 npm run validate:client     # only the browser-artifact smoke check
 npm run validate:pool-seed  # only the pool seeding/upgrade rules (9 cases)
+npm run validate:pool-tool  # only the preset_pool tool (registration, list/set, rejections)
 node scripts/scan-sessions.cjs <encoded-workspace-dir>
                             # decodes this workspace's DSH session logs into
                             # verification/raw/ (git-ignored) as acceptance evidence
@@ -59,7 +60,7 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   the workflow pins npm 11 and must not pass `registry-url` to `actions/setup-node`
   (it injects `github.token` and shadows OIDC). Keep the package publishable: no
   `private`, `publishConfig.access` public.
-- The Desktop profile installs this bundle from the npm registry (`1.7.0`), not
+- The Desktop profile installs this bundle from the npm registry (`1.8.0`), not
   from a `link:` to this checkout, so edits here are not live until you reinstall
   with this repository root or publish a new version. Verification installs the
   checkout temporarily (remove the registry install first), and a
@@ -86,25 +87,33 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   `locale/`, and its own `icon.svg` (exported as `./<id>/icon`);
   `preset-label/cordis.patch.yml` declares the package-root row, and
   `pool/cordis.patch.yml` declares the pool row.
-  - `lead` — a copy of the shipped `standard` plugin list (23 rows); its two
-    intended changes are the spawn `tool-subagent` row's `allowedAgentPresets`
-    (the model-visible `agent_preset` enum) and the `persona` row's `prefix`.
-    Both are `!!js` expressions reading `<profile>/lead-presets.json`: the enum
+  - `lead` — a copy of the shipped `standard` plugin list (23 rows) plus one
+    row of our own (24 total); its intended changes are the spawn
+    `tool-subagent` row's `allowedAgentPresets` (the model-visible
+    `agent_preset` enum), the `persona` row's `prefix`, and the
+    `tool-preset-pool` row that registers the `preset_pool` tool.
+    The first two are `!!js` expressions reading `<profile>/lead-presets.json`: the enum
     takes the ids, the prefix appends one routing line per `{ id, note }` entry,
     and both return their shipped fallback on every failure. The file may hold a
-    plain string array (ids only, no persona lines) or the object form.
+    plain string array (ids only, no persona lines) or the object form. The
+    `tool-preset-pool` row passes the same `profileDir: !!js baseUrl` and is the
+    only way an agent can change the file: the session file tools cannot write
+    the profile directory.
   - `worker` / `reader` — minimal teammate presets; `reader` mounts `tool-fs`
     with `write: false, edit: false`. Both mount `skill-filesystem` + `tool-skill`
     (project and user skill roots; the shipped `dsh-doc` directory is lead-only),
     and both mount `tool-subagent-control`. Neither mounts a delegation tool.
-  - `pool` — a Host-only unit with no preset and no tool. It resolves the profile
+  - `pool` — a Host-only unit with no preset. It resolves the profile
     directory from its row config (`profileDir: !!js baseUrl`, with
     `DSH_PROFILE_DIR` as a fallback), seeds `<profile>/lead-presets.json` on the
     first mount, and rewrites it later only while it still matches the hash this
     bundle wrote (recorded in `.dsh-subagent-preset-select.pool-state.json`). An
     edited file is never overwritten; before an automatic update the old file is
     kept as `lead-presets.json.bak`. Seeding is best effort: a read-only profile
-    must not fail the mount.
+    must not fail the mount. The same unit's `tool.js` registers `preset_pool`
+    (`list` / `set`) for the Lead preset so the agent can add, retitle, and remove
+    pool entries; a tool write leaves the sidecar alone, which makes the file
+    user-owned and therefore never auto-updated.
 - `allowedAgentPresets` lists only presets that mount `tool-subagent-control`. A
   child can use only the tools its own preset declares, so a preset without that
   row gives the teammate no `send_message`, `list_agents`, or `wait_agent`: inside
@@ -145,7 +154,7 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   at `README.md` (en) or `README.zh.md` (zh) so the Plugins detail page follows the
   Harness UI language.
 - `scripts/` holds the checks and triage tools above (`validate-patch.cjs`,
-  `validate-preset-pool.cjs`, `validate-client.cjs`, `validate-pool-seed.cjs`,
+  `validate-preset-pool.cjs`, `validate-client.cjs`, `validate-pool-seed.cjs`, `validate-pool-tool.cjs`,
   `scan-sessions.cjs`, `find-locked-paths.cjs`, `find-handle-holder.ps1`,
   `release-assets.cjs`).
   `docs/verification.md` is the curated acceptance report;
@@ -184,9 +193,9 @@ folder and patch layer, not to splitting the package.
   `tool-subagent-control`), and `preset-label` reads the shipped
   `subagentCatalog` / `agentPreset` projections and fills the shipped footer
   slot, and the `pool` unit writes `<profile>/lead-presets.json` — only while the
-  file still matches the hash it seeded, and with a `.bak` before any rewrite.
+  file still matches the hash it seeded, and with a `.bak` before any rewrite; its `preset_pool` tool writes the same file on the agent's behalf, marking it user-owned.
   Each has a stated failure mode and mitigation in this file or in
-  `CONTRIBUTING.md`; do not add a fifth silently.
+  `CONTRIBUTING.md`; do not add a sixth silently.
 - **Stay additive.** Patches remain insert-only. A feature that would have to
   rewrite another unit's row or an upstream package's markup becomes a documented
   limitation or an upstream request under `docs/upstream/`, not a patch.
@@ -245,7 +254,7 @@ A change is breaking when it alters anything a user or a downstream bundle can
 depend on today:
 
 1. the package name, or an `exports` subpath (`"."`, `./client`, `./lead`,
-   `./worker`, `./reader`, `./pool`, `./icon`, `./<id>/icon`, `./pool/icon`,
+   `./worker`, `./reader`, `./pool`, `./pool/tool`, `./pool/format`, `./icon`, `./<id>/icon`, `./pool/icon`,
    `./locale/*.json`, `./<id>/locale/*.json`, `./pool/locale/*.json`);
 2. a preset id (`lead`, `worker`, `reader`), a row id (`preset-lead`,
    `preset-worker`, `preset-reader`, `preset-label`, `preset-pool`), or the rule
@@ -266,7 +275,7 @@ depend on today:
 | Digit | Use when | In this repository |
 | --- | --- | --- |
 | MAJOR | any item above changes incompatibly | renaming or removing a preset id, row id, package name, or export subpath; changing the `lead-presets.json` shape, name, location, or default-pool semantics; raising the `engines.dsh` floor; dropping a shipped feature |
-| MINOR | new capability, and every documented use still works | a new preset, tool row, skill mount, or UI element in an existing slot; a new optional `lead-presets.json` field; **widening** the DSH range (1.6.0); pool-file seeding (1.7.0); the icons of 1.4.0, the pool file and footer of 1.5.0 |
+| MINOR | new capability, and every documented use still works | a new preset, tool row, skill mount, or UI element in an existing slot; a new optional `lead-presets.json` field; **widening** the DSH range (1.6.0); pool-file seeding (1.7.0); the agent-editable pool tool (1.8.0); the icons of 1.4.0, the pool file and footer of 1.5.0 |
 | PATCH | a fix, with no new behavior | 1.5.1 / 1.5.2 grouping and validation fixes; locale, `description`, or README copy that ships; `scripts/`; CI; a `files` trim that removes nothing documented |
 | none | nothing shipped changes | AGENTS / CONTRIBUTING / CHANGELOG / `docs`-only edits — they stay in `## [未发布]` and ride the next release (CONTRIBUTING → Releasing) |
 
@@ -296,8 +305,9 @@ release must not make anyone edit config; a PATCH must not make anyone notice.
 - Evidence first: acceptance claims cite real tool output; the curated summary
   goes to `docs/verification.md`, the runbook to `docs/acceptance/`.
 - Keep the patch insert-only and keep `lead` a faithful copy of the shipped
-  `standard` row; the only intentional config changes are the spawn row's
-  `allowedAgentPresets` and the persona `prefix`, whose `!!js` expressions read
+  `standard` row; the intentional config changes are the spawn row's
+  `allowedAgentPresets`, the persona `prefix`, and the `tool-preset-pool` row.
+  The first two are `!!js` expressions reading
   `<profile>/lead-presets.json` and fall back to `worker`, `reader`, `cordis`
   (ids) / the base persona (text).
 - `!!js` values are evaluated against the loading plugin's context
@@ -385,7 +395,7 @@ message is lost.
   only while it is untouched (sidecar `.dsh-subagent-preset-select.pool-state.json`,
   old copy kept as `lead-presets.json.bak`); an edited file is never rewritten.
   `scripts/scan-sessions.cjs` records the exposed `agent_preset` enum, which is
-  the cheapest evidence that the file was picked up.
+  the cheapest evidence that the file was picked up. The Lead preset also mounts `preset_pool` (`list` / `set`) — the only way an agent can edit the file, because the session file tools cannot write the profile directory; a tool write leaves the sidecar untouched, so upgrades never overwrite it.
 - A browser artifact (`dsh.client` / `exports["./client"]`) enters the page's module
   graph at page load. Toggling the bundle reloads only the Host half, and Desktop
   has no working Ctrl+R reload, so after editing `preset-label/client.js` quit

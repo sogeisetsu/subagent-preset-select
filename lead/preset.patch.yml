@@ -166,6 +166,13 @@
                 name: '@deepseek-ai/dsh-tool-workflow'
           - id: tool-ask-user
             name: '@deepseek-ai/dsh-tool-ask-user'
+          # The pool editor. It runs in the Host process because the session file
+          # tools cannot write the profile directory (the workspace sandbox stops
+          # at the workspace); it owns exactly `<profile>/lead-presets.json`.
+          - id: tool-preset-pool
+            name: 'dsh-subagent-preset-select/pool/tool'
+            config:
+              profileDir: !!js baseUrl
           - id: tool-todo
             name: '@deepseek-ai/dsh-tool-todo'
             config:
