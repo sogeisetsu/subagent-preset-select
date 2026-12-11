@@ -131,8 +131,9 @@ repository root:
   relative path.
 - Every preset unit exports its own icon: add `"./<id>/icon": "./<id>/icon.svg"` to
   `exports` and keep the SVG transparent, 36×36, and free of text/scripts. The
-  Plugins page draws that icon on the component row, so the three rows stay
-  distinguishable; `scripts/validate-patch.cjs` fails when one is missing.
+  Plugins page draws that icon on the component row, so the preset rows stay
+  distinguishable; `scripts/validate-patch.cjs` fails when one is missing. The
+  `preset-label` and `pool` units ship their own icons the same way.
 - `!!js` expressions must be **position-independent**: do not resolve anything
   relative to the patch file. Ask `pluginPackages` by package name instead (see
   above), and keep the fallback a valid config value.

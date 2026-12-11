@@ -1,6 +1,6 @@
-# PRESET-POOL-CHECK — 1.5.0 的可指派预设池与子智能体预设显示
+# PRESET-POOL-CHECK — 可指派预设池、池文件播种与 Agent 编辑工具
 
-这是一份可重跑的人工验收脚本：验证 `<profile>/lead-presets.json` 的替换/回退语义，以及子智能体目录弹窗底部的 preset 列表。**不要**在自动化会话里直接照做——需要真实 Desktop 界面与一次应用重启。
+这是一份可重跑的人工验收脚本：验证 `<profile>/lead-presets.json` 的替换/回退语义（1.5.0）、首次挂载自动播种与「用户改过就不覆盖」的升级规则（1.7.0），以及 Lead 的 `preset_pool` 工具（1.8.0）。**不要**在自动化会话里直接照做——需要真实 Desktop 界面与一次应用重启。
 
 ## 0. 前置
 
@@ -34,14 +34,30 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
 2. 再次关/开 bundle；新开 Lead 会话，派 `worker` 与 `reader` 各一个。
 3. 期望：`enum` 为 `["worker","reader","cordis"]`（回退默认三项），两个子智能体都成功；DSH 启动日志里没有 preset 挂载失败。
 
-## 3. 弹窗里的 preset（客户端产物）
+## 3. 播种与升级（1.7.0）
+
+1. 删除 `<profile>/lead-presets.json` 与 `<profile>/.dsh-subagent-preset-select.pool-state.json`。
+2. 插件页关/开 bundle（或重启 DSH）。
+3. 期望：两个文件都被重建；池文件是带 `note` 的三条种子（`worker` / `reader` / `cordis`）；校验文件记录 `seededHash` 与当前版本。
+4. 手动改池文件（例如把 `cordis` 删掉），再关/开 bundle：期望文件**逐字节保留**、没有生成 `.bak`。
+5. 把文件改回种子内容，再关/开 bundle：期望只刷新校验文件里的版本，不改内容。
+
+## 4. Agent 编辑工具（1.8.0）
+
+1. 新开一个 **Lead** 会话，对 Agent 说：「列出当前的子智能体池」。
+2. 期望：它调用 `preset_pool`（`action: "list"`），返回 `Current pool (seeded|edited, N):` 与各 id/note。
+3. 再说：「只保留 worker 和 reader，另外加一个 my-reviewer，note 写「只读代码审查」」。
+4. 期望：它调用 `preset_pool`（`action: "set"`），`<profile>/lead-presets.json` 变成这两条 + `my-reviewer`（未列出的 id 被删除），返回文本提示需要重载 bundle + 新会话；校验文件（sidecar）保持不变。
+5. 重载 bundle、新开会话：`agent_preset` 的枚举应只剩新池内容。
+
+## 5. 弹窗里的 preset（客户端产物）
 
 1. **完全退出并重开 DeepSeek Harness**（浏览器产物只在页面加载时进入模块图；切换 bundle 不会重载它）。
 2. 在任意 Lead 会话里派至少两个不同预设的子智能体。
 3. 悬停会话头的子智能体目录：弹窗底部应按预设分组，每组写 `预设 id ×子智能体数`，后面跟该组子智能体的名字（顿号隔开，放不下时组内换行），与子会话的 `agentPreset` 一致。
 4. 失败排查：应用菜单 → 开发者工具控制台，看 `__ModuleLoader__` 是否加载了 `dsh-subagent-preset-select`，并确认 `preset-label/client.js` 里注册的槽位是 `conversation.session.header.actions.subagent.footer`。
 
-## 4. 清理
+## 6. 清理
 
-1. 删除 `<profile>/lead-presets.json`，关/开 bundle 一次，可指派池回到默认三项。
-2. 若要回到 registry 安装：`remove_bundle` 本 bundle，再 `install_bundle` npm 包名（或等 1.5.0 发布后装最新版）。
+1. 删除 `<profile>/lead-presets.json`、`<profile>/.dsh-subagent-preset-select.pool-state.json`，以及可能存在的 `lead-presets.json.bak`，关/开 bundle 一次，可指派池回到默认三项（也会重新播种）。
+2. 若要回到 registry 安装：`remove_bundle` 本 bundle，再 `install_bundle` npm 包名（或装最新发布版）。

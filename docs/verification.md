@@ -145,6 +145,54 @@ OK ./preset-label/client.js (browser artifact)
   `@deepseek-ai/dsh-client-ui-subagent` and have no per-row slot. The request for
   one is drafted in [`docs/upstream/subagent-catalog-row-preset.md`](upstream/subagent-catalog-row-preset.md).
 
+## 1.6.0–1.8.0 verification (engines, pool seeding, `preset_pool`)
+
+These releases were checked with the offline suite plus targeted runs against the
+installed bundle; they did not reuse the 1.5.0 session-log run above.
+
+### 1.6.0 — DSH range widening (pass)
+
+- `engines.dsh` / the peer range became `>=0.2.2-rc.5` (no upper bound). Config-only
+  change: `npm run validate` passed, no runtime behavior changed, so no new UI
+  acceptance was run. The trade-off (an incompatible DSH is no longer rejected at
+  install) is documented in `docs/Knowledge/dsh-plugin-engines.md`.
+
+### 1.7.0 — pool seeding (pass)
+
+- First real mount created `<profile>/lead-presets.json` (275 B, three presets with
+  `note`) and `.dsh-subagent-preset-select.pool-state.json`
+  (`{ seededHash, version: "1.7.0" }`).
+- A hand-edited file (95 B, custom ids) survived a bundle remount **byte-for-byte**,
+  with no `.bak` written; restoring the seed bytes made the hash match the sidecar
+  again (`pool hash matches sidecar: true`).
+- `scripts/validate-pool-seed.cjs` pins the nine seeding/upgrade branches offline.
+
+### 1.8.0 — `preset_pool` tool (pass, with one user-side spot check pending)
+
+- `npm run validate` passed, including the six `validate-pool-tool.cjs` groups
+  (registration shape, three `list` sources, add/remove/normalization, five rejected
+  payloads that leave the file untouched).
+- Real DSH: a temporary profile-level probe mounted the same `pool/tool.js`
+  globally. The host `listTools` inspection showed `preset_pool`; a subagent invoked
+  `list` and received `Current pool (seeded, 3)` with the three notes; a second
+  invocation used `set` and the on-disk pool changed to `worker` / `reader` /
+  `probe-reviewer` (the omitted `cordis` was removed). The file was restored to the
+  seed afterwards (hash matched the sidecar), and the probe bundle, its Junction,
+  and its temporary directory were removed.
+- Still pending: the same call from a real **Lead** session after a restart. The
+  probe proves registration, schema acceptance, execution, and file IO; the Lead
+  preset composition itself is covered by `validate-patch.cjs` (row present, 24
+  rows) and resolves from the installed package.
+
+### 1.8.1 (unreleased) — changelog repair and message newline
+
+- `CHANGELOG.md` had a released heading pushed into the "how to write this log"
+  instructions (scripted replace matched the literal `## [未发布]` inside that
+  prose). Rebuilt the header + 1.8.0 section, added `scripts/validate-changelog.cjs`
+  (headings shape/order, compare links) to `npm run validate`.
+- `preset_pool` `set` now separates its summary from the "Reload the bundle…" hint
+  with a blank line; `validate-pool-tool.cjs` asserts it.
+
 ## Limits
 
 - The run was driven through the running Desktop app by a person; the Agent side
