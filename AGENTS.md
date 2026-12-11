@@ -15,13 +15,15 @@ npm run validate            # validate-patch.cjs, validate-preset-pool.cjs,
                             # validate-client.cjs, validate-pool-seed.cjs, validate-pool-tool.cjs: parses
                             # the patch, compiles every !!js expression, asserts
                             # the declarations, the browser artifact, the pool
-                            # expression and persona text, the seeding rules, and the pool tool
+                            # expression and persona text, the seeding rules, the pool tool, and the changelog
 npm run validate:preset-pool
                             # only the <profile>/lead-presets.json check (15 pool
                             # fixtures + 7 persona-note fixtures)
 npm run validate:client     # only the browser-artifact smoke check
 npm run validate:pool-seed  # only the pool seeding/upgrade rules (9 cases)
 npm run validate:pool-tool  # only the preset_pool tool (registration, list/set, rejections)
+npm run validate:changelog  # only CHANGELOG.md structure (headings, order, compare links)
+npm run release:assets      # builds the release tarball + zip + SHA256SUMS under verification/release/v<version>/
 node scripts/scan-sessions.cjs <encoded-workspace-dir>
                             # decodes this workspace's DSH session logs into
                             # verification/raw/ (git-ignored) as acceptance evidence
@@ -154,7 +156,7 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   at `README.md` (en) or `README.zh.md` (zh) so the Plugins detail page follows the
   Harness UI language.
 - `scripts/` holds the checks and triage tools above (`validate-patch.cjs`,
-  `validate-preset-pool.cjs`, `validate-client.cjs`, `validate-pool-seed.cjs`, `validate-pool-tool.cjs`,
+  `validate-preset-pool.cjs`, `validate-client.cjs`, `validate-pool-seed.cjs`, `validate-pool-tool.cjs`, `validate-changelog.cjs`,
   `scan-sessions.cjs`, `find-locked-paths.cjs`, `find-handle-holder.ps1`,
   `release-assets.cjs`).
   `docs/verification.md` is the curated acceptance report;

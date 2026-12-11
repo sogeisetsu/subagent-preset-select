@@ -47,12 +47,13 @@
     "icon.svg"
   ],
   "scripts": {
-    "validate": "npm run validate:patch && npm run validate:preset-pool && npm run validate:client && npm run validate:pool-seed && npm run validate:pool-tool",
+    "validate": "npm run validate:patch && npm run validate:preset-pool && npm run validate:client && npm run validate:pool-seed && npm run validate:pool-tool && npm run validate:changelog",
     "validate:patch": "node scripts/validate-patch.cjs",
     "validate:preset-pool": "node scripts/validate-preset-pool.cjs",
     "validate:client": "node scripts/validate-client.cjs",
     "validate:pool-seed": "node scripts/validate-pool-seed.cjs",
     "validate:pool-tool": "node scripts/validate-pool-tool.cjs",
+    "validate:changelog": "node scripts/validate-changelog.cjs",
     "prepublishOnly": "npm run validate",
     "release:assets": "node scripts/release-assets.cjs",
     "doctor:paths": "node scripts/find-locked-paths.cjs"
