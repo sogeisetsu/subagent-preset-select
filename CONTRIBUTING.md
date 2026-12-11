@@ -41,8 +41,8 @@ the Agent presets, their localized docs, and the verification scripts.
 npm install                     # installs js-yaml for the validators (devDependency only)
 npm run validate                # patch structure + every !!js expression, the
                                 # lead-presets.json allowlist and persona fixtures,
-                                # the browser-artifact smoke check, and the pool
-                                # seeding rules
+                                # the browser-artifact smoke check, the pool seeding
+                                # rules, the pool tool, and the changelog structure
 npm run validate:preset-pool    # only the allowlist + persona fixtures
 npm run validate:client         # only the browser-artifact smoke check
 npm run validate:pool-seed      # only the seeding/upgrade rules
@@ -75,19 +75,21 @@ checks. CI runs `npm run validate` on every push and pull request.
 - Keep the patch **insert-only** and never patch `preset-standard` or the Host
   rows; a bare `tool-subagent` / `delegation` id in a profile patch hits the
   wrong row.
-- Keep `lead` a faithful copy of the shipped `standard` plugin list; the only
-  intentional config change is `allowedAgentPresets`. That field is a `!!js`
-  expression, not a literal: it reads `<profile>/lead-presets.json`, filters ids
+- Keep `lead` a faithful copy of the shipped `standard` plugin list plus exactly
+  three intentional changes: the spawn row's `allowedAgentPresets`, the persona
+  `prefix`, and the `tool-preset-pool` row. Both expressions are `!!js` values
+  reading `<profile>/lead-presets.json`: `allowedAgentPresets` filters ids
   to `^[a-z0-9-]+$`, de-duplicates them, and returns `worker`, `reader`, `cordis`
   on every failure (a missing file, bad JSON, a non-array, an empty result, a
-  throwing read). Keep it synchronous — config resolution is — and keep the
+  throwing read); the persona `prefix` adds one routing line per `{ id, note }`.
+  Keep the config read synchronous — config resolution is — and keep each
   fallback itself a valid non-empty config value: the tool schema requires at
   least one id. The file is profile state and never ships.
 - `lead` copies the shipped `standard` composition because DSH has no preset
   inheritance, so it can drift when DSH changes `standard`. When bumping
   `engines.dsh` or trying a new DSH release, diff `lead/preset.patch.yml` against
-  that release's `standard` preset rows and fold in every change other than
-  `allowedAgentPresets`. No CI check can see this — `validate` runs offline.
+  that release's `standard` preset rows and fold in every change other than the
+  three listed above. No CI check can see this — `validate` runs offline.
 - Rows are **subpath plugins** because the Plugins page derives each row's title
   and description from its module specifier; keep the matching
   `<preset>/locale/{en,zh}.json` pair when you add or rename a row.
@@ -133,7 +135,8 @@ repository root:
   `exports` and keep the SVG transparent, 36×36, and free of text/scripts. The
   Plugins page draws that icon on the component row, so the preset rows stay
   distinguishable; `scripts/validate-patch.cjs` fails when one is missing. The
-  `preset-label` and `pool` units ship their own icons the same way.
+  `pool` unit also exports `./pool/icon`; the package-root (`preset-label/`) row
+  uses the bundle icon `./icon` instead of a per-unit one.
 - `!!js` expressions must be **position-independent**: do not resolve anything
   relative to the patch file. Ask `pluginPackages` by package name instead (see
   above), and keep the fallback a valid config value.
@@ -203,8 +206,9 @@ Before handing a README change over, check:
   `standard`, assignable preset pool, installation, usage, contributing, license.
   No agent-team collaboration claims. Rollback lives in the release notes
   (`docs/releases/<version>.md`), not in the README.
-- Lead vs `standard` says in one sentence that Lead is `standard` with one
-  change and everything else identical; the table repeats that.
+- Lead vs `standard` names all three changes (`allowedAgentPresets`, the persona
+  routing lines, and `preset_pool`) and says the remaining composition is
+  identical; the table repeats that.
 - Installation lists the UI path first (插件 → 添加插件, npm name / GitHub
   address / local path) and the CLI second.
 - Examples use `@latest`; a pinned example version matches the current release.

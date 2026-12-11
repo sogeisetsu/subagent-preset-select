@@ -16,15 +16,20 @@ the verified runtime is 0.2.2-rc.5 Desktop.
 
 ## Lead vs `standard`
 
-**`lead` changes one thing in the `standard` preset**: its `subagent` tool can
-assign a different preset to each child. Everything else — persona, instructions,
-tools, skills, and markets — is identical to `standard`. Think of it as an
-**enhanced `standard` that can pick a preset for every subagent**.
+**`lead` adds three things to the `standard` preset**: its `subagent` tool can
+assign a different preset to each child (`allowedAgentPresets`), its persona adds
+one routing line per preset `note` from `<profile>/lead-presets.json`, and it
+mounts the `preset_pool` tool so the agent can edit that file. The rest of the
+composition — instructions, skills, markets, and the other tools — is identical to
+`standard`. Think of it as an **enhanced `standard` that can pick a preset for every
+subagent**.
 
 | | `standard` (built-in) | `lead` (this bundle) |
 |---|---|---|
 | child preset | inherits the parent's preset | chosen per child via `agent_preset` |
 | `agent_preset` values | — | `worker`, `reader`, `cordis` (configurable) |
+| persona routing hints | — | one line per `note` in `<profile>/lead-presets.json` |
+| preset-pool editing | — | `preset_pool` tool (`list` / `set`) |
 | everything else | the standard composition | identical to `standard` |
 | use it for | default sessions | sessions that delegate with a chosen preset |
 

@@ -12,7 +12,7 @@ installable package; `README.md` / `README.zh.md` are the user-facing docs and
 ```sh
 npm install                 # installs the validator's js-yaml (devDependency only)
 npm run validate            # validate-patch.cjs, validate-preset-pool.cjs,
-                            # validate-client.cjs, validate-pool-seed.cjs, validate-pool-tool.cjs: parses
+                            # validate-client.cjs, validate-pool-seed.cjs, validate-pool-tool.cjs, validate-changelog.cjs: parses
                             # the patch, compiles every !!js expression, asserts
                             # the declarations, the browser artifact, the pool
                             # expression and persona text, the seeding rules, the pool tool, and the changelog

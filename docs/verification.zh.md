@@ -150,7 +150,7 @@ include:preset-label  moduleName dsh-subagent-preset-select        enabled true 
 "agent_preset": { "type": "string", "enum": ["worker", "reader", "cordis"] }
 ```
 
-两个探针都成功启动：`probe-w2`（`agent_preset=worker`）与 `probe-r2`（`agent_preset=reader`），子会话分别记录 `agentPreset=worker`（`73076888-…`）与 `agentPreset=reader`（`e55871f0-…`）。`npm run validate:preset-pool` 的 13 个场景在离线侧覆盖了同一个表达式。
+两个探针都成功启动：`probe-w2`（`agent_preset=worker`）与 `probe-r2`（`agent_preset=reader`），子会话分别记录 `agentPreset=worker`（`73076888-…`）与 `agentPreset=reader`（`e55871f0-…`）。`npm run validate:preset-pool` 的场景在离线侧覆盖了同一个表达式（今天 15 个池场景 + 7 个 persona 场景；本次运行时是 13 个）。
 
 ### 目录弹窗底部（通过）
 

@@ -1,6 +1,6 @@
 # LEAD-VERIFY — 在 lead preset 的新会话里自检
 
-你是 **lead preset** 的根会话（root agent，名字 `lead`）。本文件是一份自检脚本说明：逐条执行下面各步，把**原始输出**写进 `verification/raw/`，最后写汇总 `verification/lead-report.json`，然后回复 `DONE`。
+你是 **lead preset** 的根会话（root agent，名字 `lead`）。本文件是一份自检脚本说明：逐条执行下面各步，把**原始输出**写进 `verification/raw/`，最后写汇总 `docs/acceptance/lead-report.json`，然后回复 `DONE`。
 
 ## 0. 环境与纪律
 
@@ -43,7 +43,7 @@ New-Item -ItemType Directory -Force '<repo>\verification\raw' | Out-Null
   "description": "Probe worker preset",
   "name": "wprobe",
   "agent_preset": "worker",
-  "prompt": "你被用来验证 worker preset 是否生效。请只做一件事：调用 cordis_inspect_query（platform=host, provider=Tool, method=listTools）拿到你自己可见的全部工具，然后把结果写成 JSON 文件 <repo>\\verification\\raw\\02-wprobe.json，内容形如 {\"toolNames\":[...],\"hasWrite\":true,\"hasEdit\":true,\"hasSubagent\":false,\"hasSendMessage\":true,\"hasListAgents\":true,\"hasWaitAgent\":true,\"personaFirstLine\":\"<你自己的系统提示第一句原文>\"}。hasXxx 按工具名精确判断。写完后回复 PROBE-WORKER-DONE。"
+  "prompt": "你被用来验证 worker preset 是否生效。请只做一件事：从你自己的工具定义（上下文里每个工具的名称与描述）列出你自己可见的全部工具——不要调用 cordis_inspect_query（只有 cordis preset 挂载它）——然后把结果写成 JSON 文件 <repo>\\verification\\raw\\02-wprobe.json，内容形如 {\"toolNames\":[...],\"hasWrite\":true,\"hasEdit\":true,\"hasSubagent\":false,\"hasSendMessage\":true,\"hasListAgents\":true,\"hasWaitAgent\":true,\"personaFirstLine\":\"<你自己的系统提示第一句原文>\"}。hasXxx 按工具名精确判断。写完后回复 PROBE-WORKER-DONE。"
 }
 ```
 
@@ -59,7 +59,7 @@ New-Item -ItemType Directory -Force '<repo>\verification\raw' | Out-Null
 {
   "description": "Probe inherited preset",
   "name": "inher",
-  "prompt": "你被用来验证子智能体是否继承父会话的 preset。请调用 cordis_inspect_query（platform=host, provider=Tool, method=listTools）拿到自己的工具，把结果写成 <repo>\\verification\\raw\\03-inherit.json，内容形如 {\"toolNames\":[...],\"subagentHasAgentPreset\":true,\"subagentAgentPresetEnum\":[\"worker\",\"reader\",\"cordis\"],\"personaFirstLine\":\"<你自己的系统提示第一句原文>\"}。subagentHasAgentPreset 表示你自己的工具列表里 subagent 工具的参数是否含 agent_preset。写完后回复 PROBE-INHERIT-DONE。"
+  "prompt": "你被用来验证子智能体是否继承父会话的 preset。请从你自己的工具定义列出自己的工具（不要调用 cordis_inspect_query），把结果写成 <repo>\\verification\\raw\\03-inherit.json，内容形如 {\"toolNames\":[...],\"subagentHasAgentPreset\":true,\"subagentAgentPresetEnum\":[\"worker\",\"reader\",\"cordis\"],\"personaFirstLine\":\"<你自己的系统提示第一句原文>\"}。subagentHasAgentPreset 表示你自己的工具列表里 subagent 工具的参数是否含 agent_preset。写完后回复 PROBE-INHERIT-DONE。"
 }
 ```
 
@@ -74,7 +74,7 @@ New-Item -ItemType Directory -Force '<repo>\verification\raw' | Out-Null
   "description": "Probe reader preset",
   "name": "rprobe",
   "agent_preset": "reader",
-  "prompt": "你被用来验证 reader preset 是否生效。请调用 cordis_inspect_query（platform=host, provider=Tool, method=listTools），把工具名与判定写成 <repo>\\verification\\raw\\04-rprobe.json，形如 {\"toolNames\":[...],\"hasWrite\":false,\"hasEdit\":false,\"hasRead\":true,\"hasSendMessage\":true,\"hasListAgents\":true,\"hasWaitAgent\":true,\"personaFirstLine\":\"...\"}。写完后回复 PROBE-READER-DONE。注意：read 工具写文件时若被拒绝，说明 reader 只读生效，直接在你的最终回答里报告这一点即可。"
+  "prompt": "你被用来验证 reader preset 是否生效。请从你自己的工具定义列出工具名（不要调用 cordis_inspect_query；你也没有写文件的工具，所以把结果放在最终回答里），把工具名与判定写成 <repo>\\verification\\raw\\04-rprobe.json，形如 {\"toolNames\":[...],\"hasWrite\":false,\"hasEdit\":false,\"hasRead\":true,\"hasSendMessage\":true,\"hasListAgents\":true,\"hasWaitAgent\":true,\"personaFirstLine\":\"...\"}。写完后回复 PROBE-READER-DONE。注意：read 工具写文件时若被拒绝，说明 reader 只读生效，直接在你的最终回答里报告这一点即可。"
 }
 ```
 
@@ -106,15 +106,16 @@ Team 工具只在根会话打开「使用智能体团队」时可用。先看 `0
   1. `team_task_create`（`subject`: `verify team board`, `description`: `Created by lead-preset verification probe.`）
   2. `team_task_list`（`limit`: 10）
   3. `team_task_get`（上一步返回的 task id）
-  4. `team_task_update`（`action`: `complete`，`expected_revision` 用 `team_task_get` 返回的 revision）
+  4. `team_task_update`（`action`: `claim`，`expected_revision` 用 `team_task_get` 返回的 revision）
+  5. `team_task_update`（`action`: `complete`，`expected_revision` 用 claim 返回的 revision）
 
-  把四次的返回原文按顺序写进 `verification/raw/06-team.json`（形如 `{"create":{...},"list":{...},"get":{...},"update":{...}}`）。
+  把五次的返回原文按顺序写进 `verification/raw/06-team.json`（形如 `{"create":{...},"list":{...},"get":{...},"update":{...}}`）。
 
-判定点：四个工具全部可用，且 `create/list/get/update` 都成功返回（没有 error 字段）。
+判定点：四个工具全部可用，且 `create/list/get/claim/complete` 都成功返回（没有 error 字段）。
 
 ## 7. 汇总
 
-把以上结果写成 `verification/lead-report.json`：
+把以上结果写成 `docs/acceptance/lead-report.json`：
 
 ```json
 {
