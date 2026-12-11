@@ -100,8 +100,8 @@ recorded the fallback pool on its first request:
 
 Both probes started — `probe-w2` with `agent_preset=worker` and `probe-r2` with
 `agent_preset=reader` — and their child sessions recorded `agentPreset=worker`
-(`73076888-…`) and `agentPreset=reader` (`e55871f0-…`). The 13 fixtures of
-`npm run validate:preset-pool` cover the same expression offline.
+(`73076888-…`) and `agentPreset=reader` (`e55871f0-…`). The pool-fixture suite covers the same expression offline
+(15 pool + 7 persona cases today; 13 at the time of this run).
 
 ### Catalog footer (pass)
 

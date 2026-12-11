@@ -36,6 +36,6 @@ Inside the expression `ctx` is the plugin context of the loading row, so:
 - `lead/preset.patch.yml` → `allowedAgentPresets` and `customSkillDirs` rows.
 - `scripts/validate-preset-pool.cjs` evaluates the allowlist expression exactly as
   the Loader does (`new Function('ctx', 'expr', 'with (ctx) { return eval(expr) }')`)
-  across 13 fixtures, including `file:` URL and plain-path `baseUrl`.
+  across 15 pool fixtures and 7 persona-note fixtures, including `file:` URL and plain-path `baseUrl`.
 - `scripts/validate-patch.cjs` compiles every expression with
   `new Function('baseUrl', 'ctx', 'process', ...)` and fails on non-compiling input.

@@ -12,12 +12,14 @@
 
 ## Lead 与 `standard` 的对比
 
-**`lead` 就是在 `standard` 预设上改了一个地方**：它的 `subagent` 工具可以为每个子智能体指定不同的预设。其余部分——人设、指令、工具、技能与市场——都和 `standard` 完全一样。它可以看作是一个**在调用子智能体时能给每个子智能体指定不同预设的 `standard` 加强版**。
+**`lead` 在 `standard` 预设上增加了三处**：`subagent` 工具可以为每个子智能体指定不同预设（`allowedAgentPresets`）；人设为 `<profile>/lead-presets.json` 里的每条 `note` 追加一行路由提示；并挂载 `preset_pool` 工具，让 Agent 能编辑这个文件。其余部分——指令、技能、市场以及其他工具——都和 `standard` 完全一样。它可以看作是一个**在调用子智能体时能给每个子智能体指定不同预设的 `standard` 加强版**。
 
 |                   | `standard`（内置） | `lead`（本插件）                     |
 | ----------------- | -------------- | ------------------------------- |
 | 子智能体的预设           | 继承父级预设         | 通过 `agent_preset` 按子智能体指定       |
 | `agent_preset` 取值 | —              | `worker`、`reader`、`cordis`（可扩展） |
+| 人设路由提示            | —              | 按 `<profile>/lead-presets.json` 的 `note` 每条一行 |
+| 池文件编辑             | —              | `preset_pool` 工具（`list` / `set`） |
 | 其余部分              | 标准组合           | 与 `standard` 完全相同               |
 | 适用场景              | 默认会话           | 需要为子智能体挑选预设的会话                  |
 
