@@ -185,6 +185,9 @@ if (fs.existsSync(browserArtifact)) {
 if (manifest.exports?.['./pool'] !== './pool/index.js') {
   fail(`exports["./pool"] is ${JSON.stringify(manifest.exports?.['./pool'])}, expected ./pool/index.js`)
 }
+if (manifest.exports?.['./pool/tool'] !== './pool/tool.js') {
+  fail(`exports["./pool/tool"] is ${JSON.stringify(manifest.exports?.['./pool/tool'])}, expected ./pool/tool.js`)
+}
 if (!Array.isArray(manifest.files) || !manifest.files.includes('pool')) fail('files does not ship the pool unit')
 for (const relative of ['./pool/index.js', './pool/cordis.patch.yml', './pool/icon.svg']) {
   if (!fs.existsSync(path.join(root, relative))) fail(`${relative} is missing`)
@@ -235,9 +238,19 @@ else {
   if (typeof prefix !== 'string' || !prefix.includes('lead-presets.json') || !prefix.includes('{{model}}')) {
     fail('lead: persona.prefix must be the !!js expression reading lead-presets.json and keeping the {{model}} placeholder')
   }
-  // The row list must stay the shipped `standard` composition; a new or dropped
-  // row is a deliberate change that also updates this number and the docs.
-  if (leadPlugins.length !== 23) fail(`lead: expected the shipped 23-row composition, found ${leadPlugins.length}`)
+  // The row list is the shipped `standard` composition plus the pool editor row;
+  // a new or dropped row is a deliberate change that also updates this number and
+  // the docs.
+  if (leadPlugins.length !== 24) fail(`lead: expected 23 shipped rows plus the pool editor, found ${leadPlugins.length}`)
+  const poolTool = leadPlugins.find((plugin) => plugin.id === 'tool-preset-pool')
+  if (poolTool === undefined) fail('lead: the tool-preset-pool row is missing')
+  else {
+    if (poolTool.name !== `${manifest.name}/pool/tool`) fail(`lead: tool-preset-pool name is ${JSON.stringify(poolTool.name)}`)
+    const profileDir = poolTool.config && poolTool.config.profileDir
+    if (typeof profileDir !== 'string' || !profileDir.includes('baseUrl')) {
+      fail(`lead: tool-preset-pool config.profileDir must be the !!js baseUrl expression, got ${JSON.stringify(profileDir)}`)
+    }
+  }
   notes.push(`lead: ${leadPlugins.length} rows, spawn tool reads allowedAgentPresets from lead-presets.json (fallback worker, reader, cordis)`)
 }
 

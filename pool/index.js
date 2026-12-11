@@ -17,8 +17,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
+import { POOL_FILE } from './format.js'
 
-export const POOL_FILE = 'lead-presets.json'
+export { POOL_FILE }
 export const STATE_FILE = '.dsh-subagent-preset-select.pool-state.json'
 
 /** What a fresh install gets: the shipped defaults plus a routing hint each. */

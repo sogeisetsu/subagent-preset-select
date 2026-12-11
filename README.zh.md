@@ -38,7 +38,7 @@
 1. 点击左侧边栏的 **插件**，再点 **添加插件**。
 2. 粘贴下面任意一项并确认：
    - npm：`dsh-subagent-preset-select@latest`——也可以钉版本，例如
-     `dsh-subagent-preset-select@1.7.0`。
+     `dsh-subagent-preset-select@1.8.0`。
    - GitHub：`https://github.com/sogeisetsu/subagent-preset-select`。
    - 本地仓库目录路径。
 3. 等 bundle 行出现并处于启用状态。
@@ -124,6 +124,17 @@ lead 会调用 `subagent` 并带上 `agent_preset`：
 - 预设池在本 bundle 的行挂载时读取：在 **插件** 页把这个 bundle 关一次再打开（或重启 DSH），然后**新开**一个会话。
 
 这个文件属于 profile 状态而不是包内容，升级插件不会重置它。
+
+#### 让 Agent 帮你改池子
+
+Lead 预设自带一个 `preset_pool` 工具，所以你可以直接对 Agent 说：
+
+- 「列出当前子智能体池，并说明每个适合什么任务」
+- 「把 `my-reviewer` 加进池子，note 写：只读代码审查」
+- 「只保留 `worker` 和 `reader`」——`set` 是**整份替换**，没列出的 id 会被删除
+- 「把 `cordis` 的 note 改成：改 DSH 配置时用」
+
+工具会把结果写进同一个 `lead-presets.json`，并把它标记为「用户所有」：之后插件升级不会再覆盖它。改完不会立刻生效——**重载 bundle（或重启 DSH）后新开会话**才会用上新池子；工具返回里也会提醒 Agent 这一点。
 
 #### 兜底：用 bundle 覆盖 `lead` 声明
 

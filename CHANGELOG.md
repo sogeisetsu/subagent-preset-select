@@ -6,7 +6,11 @@
 
 ## 怎么写这份日志
 
-- **每次提交都要更新 `## [未发布]`**。用户可见的改动按「新增 / 变更 / 修复 / 文档」归类；纯内部改动写一行「内部：…」。
+- **每次提交都要更新 `## [未发布]
+
+（暂无）
+
+## [1.8.0] - 2026-12-11`**。用户可见的改动按「新增 / 变更 / 修复 / 文档」归类；纯内部改动写一行「内部：…」。
 - `## [未发布]` 表示这些改动**还没有对应的 Release Tag**。发版时把这一节改名为 `[x.y.z] - YYYY-MM-DD`（日期写发版日），同时把 `package.json` 的 `version` 改成同一个号并打 tag。
 - 已发布的版本不再改动；发版之后的新改动继续写进新的 `## [未发布]`。
 - 只保留实际用到的分类：新增、变更、废弃、移除、修复、安全、文档。
@@ -14,7 +18,15 @@
 
 ## [未发布]
 
-（暂无）
+### 新增
+
+- Lead 预设新增 `preset_pool` 工具（`list` / `set`）：Agent 可以直接读取或整份替换 `<profile>/lead-presets.json`——新增、改 note、删除预设（`set` 未列出的 id 会被删掉）。工具的写入走 Host 进程，只碰这一个文件；写完把文件留成「用户所有」，之后插件升级不会覆盖。
+- `scripts/validate-pool-tool.cjs`（`npm run validate:pool-tool`，随 `npm run validate` 运行）：验证注册形态、`list` 的三种来源、`set` 的增删/归一化/不写 sidecar、以及 5 种非法输入被拒且不改文件。
+
+### 文档
+
+- README（中英）新增「让 Agent 帮你改池子」：可直接对 Agent 说的四类指令，以及「改完要重载 bundle + 新会话」的提醒。
+- `AGENTS.md`、`CONTRIBUTING.md` 与 `docs/Knowledge/dsh-plugin-profile-writes.md` 同步工具行、导出与测试说明；Lead 预设从 23 行变为 24 行（多出 `tool-preset-pool`）。
 
 ## [1.7.0] - 2026-12-05
 
@@ -250,7 +262,8 @@
 - 离线校验脚本 `scripts/validate-patch.cjs` 与宿主机取证脚本 `scripts/scan-sessions.cjs`。
 - 首次验收：新会话（根 preset = `lead`）中 `agent_preset` 生效；子会话分别以 `worker`、`reader`、`cordis` 启动，省略参数时继承父 preset；Team 四个任务工具可用；官方 `standard` 未被覆盖。
 
-[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.7.0...HEAD
+[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.5.3...v1.6.0
 [1.5.3]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.5.2...v1.5.3

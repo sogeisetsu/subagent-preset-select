@@ -48,7 +48,7 @@ pool**. A preset must appear in that pool to be assignable.
 1. Open **Plugins** in the sidebar and click **Add plugin**.
 2. Paste one of these and confirm:
    - npm: `dsh-subagent-preset-select@latest` — or pin a version, e.g.
-     `dsh-subagent-preset-select@1.7.0`.
+     `dsh-subagent-preset-select@1.8.0`.
    - GitHub: `https://github.com/sogeisetsu/subagent-preset-select`.
    - A local checkout directory path.
 3. Wait until the bundle row appears and is enabled.
@@ -166,6 +166,21 @@ carry a `note`:
 
 The file is profile state, not package content, so upgrading the bundle does not
 reset it.
+
+#### Ask the agent to change the pool
+
+The Lead preset ships a `preset_pool` tool, so you can talk to the agent directly:
+
+- "List the current child-preset pool and what each one is for."
+- "Add `my-reviewer` to the pool with the note: read-only code review."
+- "Keep only `worker` and `reader`." — `set` replaces the whole pool, so ids you
+  omit are removed.
+- "Change the note of `cordis` to: use it when changing DSH configuration."
+
+The tool writes the same `lead-presets.json` and leaves it marked as user-owned,
+so later bundle upgrades will not overwrite it. Nothing takes effect immediately:
+**reload the bundle (or restart DSH) and start a new conversation**; the tool
+result tells the agent the same thing.
 
 #### Fallback: override the `lead` declaration with a bundle
 
