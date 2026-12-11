@@ -136,6 +136,7 @@ async function main() {
     if (fs.readFileSync(statePath(dir), 'utf8') !== sidecarBefore) fail('set add: the seed sidecar was changed')
     if (result.reloadRequired !== true) fail('set: reloadRequired should be true')
     if (!result.message.includes('Reload the bundle')) fail('set: message does not tell the agent to reload')
+    if (!result.message.includes('\n\nReload the bundle')) fail('set: the reload hint is not separated from the summary by a blank line')
     const rendered = tool.output.render({ action: 'set' }, result)
     if (!Array.isArray(rendered) || rendered[0].type !== 'text' || rendered[0].text !== result.message) fail('render does not return the message text')
   }

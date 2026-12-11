@@ -173,7 +173,7 @@ export function apply(ctx, config = {}) {
           presets: normalized.presets,
           source: 'edited',
           reloadRequired: true,
-          message: `${poolSummary('Pool updated', normalized.presets, 'edited')} Reload the bundle (toggle it in Plugins, or restart DSH) and start a new conversation for the change to take effect.`,
+          message: `${poolSummary('Pool updated', normalized.presets, 'edited')}\n\nReload the bundle (toggle it in Plugins, or restart DSH) and start a new conversation for the change to take effect.`,
         }
       }
       throw new Error('action must be "list" or "set"')
