@@ -6,19 +6,23 @@
 
 ## 怎么写这份日志
 
-- **每次提交都要更新 `## [未发布]
-
-### 修复
-
-- `preset_pool` 的 `set` 返回文本把摘要与「Reload the bundle…」提示挤在同一行，改成空行分隔；`validate-pool-tool.cjs` 增加对应断言。不改变任何行为，只改可读性。
-
-## [1.8.0] - 2026-12-11`**。用户可见的改动按「新增 / 变更 / 修复 / 文档」归类；纯内部改动写一行「内部：…」。
+- **每次提交都要更新 `## [未发布]`**。用户可见的改动按「新增 / 变更 / 修复 / 文档」归类；纯内部改动写一行「内部：…」。
 - `## [未发布]` 表示这些改动**还没有对应的 Release Tag**。发版时把这一节改名为 `[x.y.z] - YYYY-MM-DD`（日期写发版日），同时把 `package.json` 的 `version` 改成同一个号并打 tag。
 - 已发布的版本不再改动；发版之后的新改动继续写进新的 `## [未发布]`。
 - 只保留实际用到的分类：新增、变更、废弃、移除、修复、安全、文档。
 - **写入位置**：新条目放在 `## [未发布]` 与下一个版本标题之间；不要用「第一个 `### 新增`」来定位——发版后第一个分类标题属于已发布版本，之前两次就是这样把条目写进了旧版本。
 
 ## [未发布]
+
+### 修复
+
+- `preset_pool` 的 `set` 返回文本把摘要与「Reload the bundle…」提示挤在同一行，改成空行分隔；`validate-pool-tool.cjs` 增加对应断言。不改变任何行为，只改可读性。
+
+### 内部
+
+- 新增 `scripts/validate-changelog.cjs`（`npm run validate:changelog`，随 `npm run validate` 运行）：检查标题层级与顺序、标题不会落在正文行里、每个版本标题都有对应 compare 链接，防止再次把版本标题插进说明段；命令与脚本清单同步到 `AGENTS.md`、`CONTRIBUTING.md`。
+
+## [1.8.0] - 2026-12-11
 
 ### 新增
 
@@ -40,7 +44,6 @@
 ### 文档
 
 - README（中英）的预设池一节改为「文件会自动创建」，并写明升级规则与重新播种的方法；`AGENTS.md`、`CONTRIBUTING.md` 补上 `pool` 单元的架构说明与校验命令；`docs/Knowledge/dsh-plugin-profile-writes.md` 记录「bundle 写 profile 状态」的契约与风险。
-
 - `AGENTS.md` 新增「Versioning」一节，把版本号规则落成可判定的标准：先列清楚这个 bundle 的「公开 API」（`exports` 子路径、preset id 与行 id、`agent_preset` 与 `lead-presets.json` 契约、`dsh.bundle.patch` 路径、`engines.dsh` 范围、页脚槽及其分组、安装与回滚流程），再规定 MAJOR / MINOR / PATCH / 不升号各自对应哪类改动，以及「一次发版只选一个号、发版时选、不跳号、已发布版本不可覆盖、四处编号必须一致」。同时点明历史问题：`<0.3.0` 之前的两处 breaking（1.1.0 改名与根布局、1.3.0 补丁拆分）被当成 MINOR 发行，而 1.5.3 的新功能被当成 PATCH 发行。`CONTRIBUTING.md` 的 Releasing 第 1 步改为先按该节选号。
 
 ## [1.6.0] - 2026-12-05
@@ -277,4 +280,4 @@
 [1.2.2]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.2.0...v1.2.1
 
-`1.0.0` / `1.1.0` 早于第一个 tag（`v1.2.0`），没有 compare 链接。
+`1.0.0` / `1.1.0` 早于第一个 tag（`v1.2.0`），`1.2.0` 本身是第一个 tag，三者都没有对比基线，因此没有 compare 链接。

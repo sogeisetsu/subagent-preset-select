@@ -30,7 +30,7 @@ the Agent presets, their localized docs, and the verification scripts.
 | `preset-label/` | the client unit: host half `index.js`, browser artifact `client.js`, and the package-root `cordis.patch.yml` |
 | `pool/` | the Host-only unit that seeds `<profile>/lead-presets.json` and keeps it in sync while the user has not edited it (`index.js`, `cordis.patch.yml`, `locale/`, `icon.svg`) |
 | `locale/{en,zh}.json` | bundle card text and the per-language `meta.detail` |
-| `scripts/` | the validators (`validate-patch`, `validate-preset-pool`, `validate-client`, `validate-pool-seed`, `validate-pool-tool`), the session-log scanner, the two ghost-path diagnostics, and `release-assets`; the full list is in `AGENTS.md` |
+| `scripts/` | the validators (`validate-patch`, `validate-preset-pool`, `validate-client`, `validate-pool-seed`, `validate-pool-tool`, `validate-changelog`), the session-log scanner, the two ghost-path diagnostics, and `release-assets`; the full list is in `AGENTS.md` |
 | `docs/` | verification report, acceptance runbook, release notes, and upstream drafts |
 | `docs/Knowledge/` | reusable DSH/host/publishing facts, indexed by its `README.md` |
 | `AGENTS.md` | conventions for coding agents |
@@ -47,6 +47,7 @@ npm run validate:preset-pool    # only the allowlist + persona fixtures
 npm run validate:client         # only the browser-artifact smoke check
 npm run validate:pool-seed      # only the seeding/upgrade rules
 npm run validate:pool-tool      # only the preset_pool tool
+npm run validate:changelog      # only CHANGELOG.md structure
 ```
 
 There is no test suite: the validators plus a manual acceptance run
