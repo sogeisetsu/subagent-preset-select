@@ -377,8 +377,13 @@ message is lost.
   over opening a new one; open a new thread only for a distinct failure mode.
 - Disclose AI assistance, redact local paths, usernames, session-log bodies, and
   secrets; never paste an unredacted log.
-- Recorded submission: discussion #13191 (chokidar watcher left on a deleted
-  directory, Windows) — added the delete-pending failure mode on 2026-11-29.
+- Recorded submissions:
+  - #13191 (chokidar watcher left on a deleted directory, Windows) — added the
+    delete-pending failure mode on 2026-11-29.
+  - #15411 (Ideas, 2026-12-12): show each child's Agent preset in the subagent catalog
+    rows — `docs/upstream/subagent-catalog-row-preset.md`.
+  - #15412 (Ideas, 2026-12-12): expose per-preset descriptions on the `agent_preset`
+    schema — `docs/upstream/agent-preset-schema-descriptions.md`.
 
 ## Environment and gotchas
 

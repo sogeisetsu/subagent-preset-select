@@ -4,6 +4,8 @@ Discussion draft for `deepseek-ai/deepseek-harness` (Discussions only — the
 repository does not accept external pull requests). Not shipped with the bundle;
 this file is repository-internal.
 
+> Submitted 2026-12-12 to Ideas: https://github.com/deepseek-ai/deepseek-harness/discussions/15412
+
 ## Summary
 
 `subagent`'s `agent_preset` parameter tells the model **that** it may choose a
