@@ -36,6 +36,10 @@ of the repository (see `.gitignore`): `scripts/scan-sessions.cjs` writes them to
   with that resolution kept as a fallback, so the row no longer depends on which
   patch file declares it; this run predates that change.
 
+> The 1.4.0 and 1.5.0 sections below are records of those runs. Fixture counts and
+> the catalog popup format have changed since; current behavior is in
+> "1.6.0–1.8.0 verification" below.
+
 ## 1.4.0 package verification (npm install)
 
 Date: 2026-11-29. This run replaced the earlier `link:` install with the
