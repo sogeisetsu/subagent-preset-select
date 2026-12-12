@@ -50,8 +50,9 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   unrestricted token: under the DSH sandbox every foreign process reports
   `OPEN_FAILED err=5`, so it finds nothing there (`danger-full-access` is enough;
   elevation is not needed for same-user processes).
-- There is no build step and no other test framework. CI
-  (`.github/workflows/validate.yml`) runs `npm run validate`.
+- There is no build step, no linter, formatter, or typecheck, and no test
+  framework beyond these validators. CI (`.github/workflows/validate.yml`, Node
+  22) runs `npm install --no-audit --no-fund` and then `npm run validate`.
 - Packaging check: `npm pack --dry-run --json` must list only runtime files
   (patch, subpath plugins, locale, icon, and the READMEs `meta.detail` names).
 - Publishing runs on GitHub Actions: `.github/workflows/publish.yml` publishes a
@@ -158,7 +159,10 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
 - `scripts/` holds the checks and triage tools above (`validate-patch.cjs`,
   `validate-preset-pool.cjs`, `validate-client.cjs`, `validate-pool-seed.cjs`, `validate-pool-tool.cjs`, `validate-changelog.cjs`,
   `scan-sessions.cjs`, `find-locked-paths.cjs`, `find-handle-holder.ps1`,
-  `release-assets.cjs`).
+  `release-assets.cjs`), plus `lib/patch-io.cjs` — the shared reader that swaps
+  each inline `!!js` scalar for `!!str` so `js-yaml` parses the patch and the
+  expression text reaches the validators byte for byte. A block `!!js` scalar is
+  reported as unparsed instead of being dropped.
   `docs/verification.md` is the curated acceptance report;
   `docs/verification.zh.md` is the detailed Chinese report; `docs/acceptance/`
   holds the runbook and the run's machine report.
@@ -452,8 +456,34 @@ message is lost.
 - `git push` can fail here with Windows schannel or TLS errors; retry once, and
   prefer `git -c credential.helper='!gh auth git-credential' push` over storing
   credentials.
+- Linked worktrees live under `.agents/worktrees/<type>/<slug>`; that directory's
+  own `.gitignore` (`*`) keeps them out of the repository. A branch checked out in
+  a worktree cannot be checked out twice — `git switch <branch>` from the main
+  checkout fails with `fatal: '<branch>' is already checked out at '<path>'` —
+  so run `git worktree list` before assuming a branch is free, and remove a stale
+  one with `git worktree remove <path>` rather than deleting the directory.
 - Windows: if `pwsh`/`git` fail with `windows-acl workspace grant failed`, run the
   repair script of the `diagnose-windows-sandbox-acl` skill first.
+
+## More instructions
+
+DSH loads only this file. The other rule sources in this repository are *not*
+auto-loaded, so read the relevant one before a task that depends on it:
+
+- `CONTRIBUTING.md` — repository layout, setup and checks, the patch/preset
+  editing rules, localization and the Chinese terminology table, the documentation
+  checklist, and the Releasing steps. Start here for any change that touches a
+  shipped file.
+- `docs/Knowledge/README.md` — the index of DSH contracts and host traps the code
+  cannot state about itself (see "Knowledge base" above).
+- `docs/acceptance/lead-check.md`, `docs/acceptance/preset-pool-check.md` — the
+  manual runbooks for claims a validator cannot make (UI, reload, new session);
+  `docs/acceptance/lead-report.json` is the last run's machine report.
+- `docs/releases/TEMPLATE.md` — the skeleton every `docs/releases/<version>.md`
+  starts from; `docs/verification.md` / `docs/verification.zh.md` are the curated
+  acceptance reports.
+- `.agents/skills/bilingual-sync/SKILL.md` — the bilingual sync procedure
+  (mounted as the `bilingual-sync` skill).
 
 ## Do not
 
