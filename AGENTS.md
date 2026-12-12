@@ -235,6 +235,14 @@ folder and patch layer, not to splitting the package.
   create the next topic branch before the next edit: do not keep editing while
   `main` is checked out. Do not push unfinished branch work to `main` and do not
   force-push.
+- **The `git` tool's batch modes are allowlisted; `args` is not.** `queries`
+  accepts only `status`/`log`/`diff`/`show`/`branch`/`remote`/`tag` (list forms),
+  `stash list`, `rev-list`, `rev-parse`, `worktree list`, and `merge-base` — and
+  one rejected command voids the **whole batch**, so a `config --get …` in the
+  third slot also loses the other three results. `chain` accepts only
+  `add`/`commit`/`switch`/`checkout`/`merge`/`mv`/`rm`/`apply`/`restore`: no push,
+  no `tag -a`. Everything else (`config`, `ls-files`, a `-C <path>` prefix,
+  network commands) goes to `args` as one command.
 
 ## Versioning
 
@@ -348,6 +356,12 @@ release must not make anyone edit config; a PATCH must not make anyone notice.
   `.agents/skills/bilingual-sync/SKILL.md`: `README.md` ↔ `README.zh.md` are both
   committed, while `AGENTS.md` → `docs/Agents-zh.md` is a local-only mirror kept
   out of git by `.gitignore`.
+- **Give `edit` a unique anchor.** `CHANGELOG.md` repeats `### 新增` / `### 修复`
+  in every released section, and the README / `AGENTS.md` wording repeats across
+  nearby sections, so an `old_string` written from memory either misses
+  (`old_string was not found`) or matches several places (`matched 8 times`).
+  Read the block first and quote enough of it — for `CHANGELOG.md` include the
+  `## [未发布]` / `## [x.y.z]` heading — so the match is unique.
 - Packaging: `package.json` `files` stays runtime-only — the patch, the subpath
   plugins with their locales and icons (including the Host-only `pool` unit),
   `locale/*.json`, the bundle icon, and the two READMEs that the plugin page's
@@ -414,6 +428,12 @@ message is lost.
 - `lead` is a copy of the shipped `standard` composition and does not mount
   `tool-cordis`, so only the `cordis` preset sees `cordis_inspect_*`. Verify
   lead's tool schema from its own definitions or from the session log.
+- The DSH implementation checkout is a single **asar archive**
+  (`<DSH_INSTALL_DIR>/resources/app.asar`, ~209 MB), not a directory: `read`
+  opens paths inside it, but `grep` / `glob` spawn `ripgrep` and fail with
+  `IO error for operation`, and it holds published output only (no `src/`, no
+  `lib/types/`, no `docs/user/`). Read a known path, or use `cordis_inspect_*`
+  for runtime facts — see `docs/Knowledge/dsh-installed-checkout-asar.md`.
 - `cordis_inspect_query`'s optional `input` object is not forwarded in this
   harness (`"input" must be an object`); call provider methods without input.
 - Session logs (`session.v4.jsonl.zstd`) are appended as separate zstd frames;
