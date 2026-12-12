@@ -235,6 +235,14 @@ folder and patch layer, not to splitting the package.
   create the next topic branch before the next edit: do not keep editing while
   `main` is checked out. Do not push unfinished branch work to `main` and do not
   force-push.
+- **The `git` tool's batch modes are allowlisted; `args` is not.** `queries`
+  accepts only `status`/`log`/`diff`/`show`/`branch`/`remote`/`tag` (list forms),
+  `stash list`, `rev-list`, `rev-parse`, `worktree list`, and `merge-base` — and
+  one rejected command voids the **whole batch**, so a `config --get …` in the
+  third slot also loses the other three results. `chain` accepts only
+  `add`/`commit`/`switch`/`checkout`/`merge`/`mv`/`rm`/`apply`/`restore`: no push,
+  no `tag -a`. Everything else (`config`, `ls-files`, a `-C <path>` prefix,
+  network commands) goes to `args` as one command.
 
 ## Versioning
 
