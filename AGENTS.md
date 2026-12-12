@@ -356,6 +356,12 @@ release must not make anyone edit config; a PATCH must not make anyone notice.
   `.agents/skills/bilingual-sync/SKILL.md`: `README.md` ↔ `README.zh.md` are both
   committed, while `AGENTS.md` → `docs/Agents-zh.md` is a local-only mirror kept
   out of git by `.gitignore`.
+- **Give `edit` a unique anchor.** `CHANGELOG.md` repeats `### 新增` / `### 修复`
+  in every released section, and the README / `AGENTS.md` wording repeats across
+  nearby sections, so an `old_string` written from memory either misses
+  (`old_string was not found`) or matches several places (`matched 8 times`).
+  Read the block first and quote enough of it — for `CHANGELOG.md` include the
+  `## [未发布]` / `## [x.y.z]` heading — so the match is unique.
 - Packaging: `package.json` `files` stays runtime-only — the patch, the subpath
   plugins with their locales and icons (including the Host-only `pool` unit),
   `locale/*.json`, the bundle icon, and the two READMEs that the plugin page's

@@ -16,6 +16,7 @@
 
 - 内部：新增 `docs/Knowledge/dsh-installed-checkout-asar.md`（DSH 安装目录是一个 asar 归档：`read` 能穿进去，`grep`/`glob` 必然 `IO error`，归档里只有发布产物），`docs/Knowledge/README.md` 加索引行，`AGENTS.md`「Environment and gotchas」加一条指向它。
 - 内部：`AGENTS.md`「Git workflow」写明 `git` 工具 `queries` / `chain` 的允许列表，并记下一条不合法命令会让整批作废（其余命令走 `args` 单条执行）。
+- 内部：`AGENTS.md`「Conventions」写明 `edit` 要用唯一锚点：`CHANGELOG.md` 的 `### 新增` / `### 修复` 每个版本都有，改它时要带上版本小节标题。
 
 ## [1.8.1] - 2026-12-12
 
