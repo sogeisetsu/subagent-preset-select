@@ -202,7 +202,7 @@ OK ./preset-label/client.js (browser artifact)
 - 真实 DSH：临时 profile 级探针把同一 `pool/tool.js` 全局挂载；Host `listTools` 出现 `preset_pool`；子智能体 `list` 得到 `Current pool (seeded, 3)`；再 `set` 后磁盘变为 `worker` / `reader` / `probe-reviewer`（`cordis` 被删除）；随后还原种子、卸载探针并清理 Junction 与临时目录。
 - 待办：重启后在真实 **Lead** 会话里再调一次。探针已覆盖注册、schema、执行与文件 IO；Lead 的组合本身由 `validate-patch.cjs`（24 行、行存在）与已安装包解析覆盖。
 
-### v1.8.1（未发布）— changelog 修复与文案换行
+### v1.8.1 — changelog 修复与文案换行
 
 - `CHANGELOG.md` 的版本标题曾被脚本误插进说明段；已重建结构并新增 `scripts/validate-changelog.cjs`。
 - `preset_pool` 的 `set` 返回在摘要与「Reload…」提示之间加了空行，测试已断言。

@@ -14,6 +14,10 @@
 
 ## [未发布]
 
+（暂无）
+
+## [1.8.1] - 2026-12-12
+
 ### 修复
 
 - `preset_pool` 的 `set` 返回文本把摘要与「Reload the bundle…」提示挤在同一行，改成空行分隔；`validate-pool-tool.cjs` 增加对应断言。不改变任何行为，只改可读性。
@@ -274,7 +278,8 @@
 - 离线校验脚本 `scripts/validate-patch.cjs` 与宿主机取证脚本 `scripts/scan-sessions.cjs`。
 - 首次验收：新会话（根 preset = `lead`）中 `agent_preset` 生效；子会话分别以 `worker`、`reader`、`cordis` 启动，省略参数时继承父 preset；Team 四个任务工具可用；官方 `standard` 未被覆盖。
 
-[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.8.0...HEAD
+[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.8.1...HEAD
+[1.8.1]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.5.3...v1.6.0

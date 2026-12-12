@@ -188,7 +188,7 @@ installed bundle; they did not reuse the 1.5.0 session-log run above.
   preset composition itself is covered by `validate-patch.cjs` (row present, 24
   rows) and resolves from the installed package.
 
-### 1.8.1 (unreleased) — changelog repair and message newline
+### 1.8.1 — changelog repair and message newline
 
 - `CHANGELOG.md` had a released heading pushed into the "how to write this log"
   instructions (scripted replace matched the literal `## [未发布]` inside that
