@@ -20,6 +20,7 @@
 
 ### 文档
 
+- `docs/verification.md` / `.zh.md` 的 1.4.0 / 1.5.0 小节加上「历史快照」提示：内容与数字保持原样，只说明当前行为看 1.6+ 小节。
 - `docs/releases/TEMPLATE.md` 的安装包树更新为当前 32 文件布局（补上 `preset-label/`、`pool/`、各单元图标、persona 与池工具行）；`docs/acceptance/preset-pool-check.md` 增加 1.7.0 播种/升级与 1.8.0 `preset_pool` 的验收步骤；`docs/verification.md` / `.zh.md` 补 1.6.0–1.8.1 的验收记录。另修正 README 的「Lead vs standard」：现在写明三处改动（不再是「只改一处」），并把 `preset-label` 没有独立图标、`pool` 有 `./pool/icon` 的事实写进 `CONTRIBUTING.md`；`docs/acceptance/lead-check.md` 里不再要求 worker/lead/reader 子智能体调用 `cordis_inspect_query`（它们没有该工具），Team 验收改为先 `claim` 再 `complete`，汇总写到 `docs/acceptance/lead-report.json`。
 
 ### 内部

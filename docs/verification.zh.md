@@ -109,6 +109,9 @@ scout3 [inactive] — Dump live config entries
 - 未在真实浏览器里自动点击 GUI：本会话的 Windows 沙箱令牌无法连接 browser-skill 的守护进程（`bsk` 报 named pipe access denied），GUI 操作（新会话、preset 选择、Team 开关）由用户完成；本报告用的是 Host 侧会话日志，不是界面截图。
 - `selectedDefault` 从未被改成 `lead`（保持 `standard`）；lead 根会话是"新会话创建后用预设选择器在空会话上切到 lead"（`agent-preset/selected` 事件序列 lead, standard, lead）。"把 lead 设为新会话默认"需要在 Settings → 通用 → 智能体预设 点一次，等价回滚也是点一次 Standard。
 
+> 下面的 v1.4.0 与 v1.5.0 小节是当时运行的记录；fixture 数量与目录弹窗格式此后已变化。
+> 当前行为见后面的「v1.6.0–v1.8.0 验收」。
+
 ## v1.4.0 安装与图标验收
 
 日期：2026-11-29。本次把 Desktop profile 里的 `link:` 安装换成了 npm 上的正式包，并核对 1.4.0 的展示变化。
