@@ -414,6 +414,12 @@ message is lost.
 - `lead` is a copy of the shipped `standard` composition and does not mount
   `tool-cordis`, so only the `cordis` preset sees `cordis_inspect_*`. Verify
   lead's tool schema from its own definitions or from the session log.
+- The DSH implementation checkout is a single **asar archive**
+  (`<DSH_INSTALL_DIR>/resources/app.asar`, ~209 MB), not a directory: `read`
+  opens paths inside it, but `grep` / `glob` spawn `ripgrep` and fail with
+  `IO error for operation`, and it holds published output only (no `src/`, no
+  `lib/types/`, no `docs/user/`). Read a known path, or use `cordis_inspect_*`
+  for runtime facts — see `docs/Knowledge/dsh-installed-checkout-asar.md`.
 - `cordis_inspect_query`'s optional `input` object is not forwarded in this
   harness (`"input" must be an object`); call provider methods without input.
 - Session logs (`session.v4.jsonl.zstd`) are appended as separate zstd frames;
