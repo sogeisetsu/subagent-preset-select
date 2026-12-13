@@ -90,11 +90,15 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   `locale/`, and its own `icon.svg` (exported as `./<id>/icon`);
   `preset-label/cordis.patch.yml` declares the package-root row, and
   `pool/cordis.patch.yml` declares the pool row.
-  - `lead` — a copy of the shipped `standard` plugin list (23 rows) plus one
-    row of our own (24 total); its intended changes are the spawn
-    `tool-subagent` row's `allowedAgentPresets` (the model-visible
-    `agent_preset` enum), the `persona` row's `prefix`, and the
-    `tool-preset-pool` row that registers the `preset_pool` tool.
+  - `lead` — a copy of the shipped `standard` plugin list (23 of its 24 rows:
+    `tool-cordis` is deliberately left out) plus one extra row for the pre-0.2.3
+    Office package name and our `tool-preset-pool` row (25 total); its intended
+    changes are the spawn `tool-subagent` row's `allowedAgentPresets` (the
+    model-visible `agent_preset` enum), the `persona` row's `prefix`, the
+    `tool-office` / `tool-document` pair (each disables itself through the Host
+    inventory probe, because a preset row needs a literal `name` and a disabled
+    row is never imported), and the `tool-preset-pool` row that registers the
+    `preset_pool` tool.
     The first two are `!!js` expressions reading `<profile>/lead-presets.json`: the enum
     takes the ids, the prefix appends one routing line per `{ id, note }` entry,
     and both return their shipped fallback on every failure. The file may hold a
@@ -325,7 +329,9 @@ release must not make anyone edit config; a PATCH must not make anyone notice.
   goes to `docs/verification.md`, the runbook to `docs/acceptance/`.
 - Keep the patch insert-only and keep `lead` a faithful copy of the shipped
   `standard` row; the intentional config changes are the spawn row's
-  `allowedAgentPresets`, the persona `prefix`, and the `tool-preset-pool` row.
+  `allowedAgentPresets`, the persona `prefix`, the `tool-office` /
+  `tool-document` pair (literal `name`s, each disabled by the inventory probe),
+  and the `tool-preset-pool` row.
   The first two are `!!js` expressions reading
   `<profile>/lead-presets.json` and fall back to `worker`, `reader`, `cordis`
   (ids) / the base persona (text).

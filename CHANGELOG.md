@@ -16,7 +16,7 @@
 
 ### 修复
 
-- Lead 预设在新版 DSH 上显示「加载失败」。DSH 0.2.3-alpha.2 把 `@deepseek-ai/dsh-tool-office` 改名为 `@deepseek-ai/dsh-tool-document`（`docs/upgrade-guide/v0.2.3-alpha.2/office-tools-renamed-document`，其中写明自定义 Agent 预设「将无法解析」），而 `lead/preset.patch.yml` 还挂着旧包名，整个预设因此无法挂载。现在该行改用 `tool-document`，并用一条只读的 `!!js` 探测：只有 Host 清单里确实存在旧包时才继续用旧名，因此 `engines.dsh` 下限 0.2.2-rc.5 仍然可用，0.2.3+ 解析改名后的包。
+- Lead 预设在新版 DSH 上显示「加载失败」。DSH 0.2.3-alpha.2 把 `@deepseek-ai/dsh-tool-office` 改名为 `@deepseek-ai/dsh-tool-document`（`docs/upgrade-guide/v0.2.3-alpha.2/office-tools-renamed-document`，其中写明自定义 Agent 预设「将无法解析」），而 `lead/preset.patch.yml` 还挂着旧包名，整个预设因此无法挂载。因为预设注册表要求每一行有**字面量** `name`（`entryListProblem`：「names no plugin」），一个行名无法用表达式切换，所以改成两行：`tool-document` 与 `tool-office`，各自用一条只读的 `!!js` 探测把「本机没装的那一个」设成 `disabled`——禁用行不会被 import，缺失的模块因此不会拖垮挂载。`engines.dsh` 下限 0.2.2-rc.5 仍然拿到 Office 工具，0.2.3+ 拿到 `document_*`。
 
 ### 变更
 
