@@ -27,6 +27,7 @@
 - `README.md` / `README.zh.md`：查看子智能体预设的路径改成「打开会话头的会话面板 → 子智能体预设」，并说明面板里的子智能体行本身没有 per-row 扩展点。
 - `AGENTS.md`：「Architecture」的 `preset-label` 描述、「Decoupling」的耦合清单、以及「公开 API」第 6 条（shipped UI behavior）改为会话面板活动分区与其行形状。
 - 新增 `docs/Knowledge/dsh-session-panel-activities.md`（会话面板的活动 API、旧页脚槽的删除版本、行只能有一行文本＋悬浮卡的事实），在 `docs/Knowledge/README.md` 加索引，并在 `dsh-subagent-catalog-ui.md` 顶部标注它已被取代；`docs/acceptance/preset-pool-check.md` 的验收步骤改成看会话面板，`docs/upstream/subagent-catalog-row-preset.md` 注明弹窗与页脚槽已被删除、缺口移到面板行。
+- `docs/Knowledge/dsh-agent-presets.md` 补记 0.3.0 的两条硬约束（预设行的 `name` 必须是字面量字符串、`disabled` 可以是 `!!js` 且禁用行不会被 import）；`docs/verification.md` / `.zh.md` 增加 1.9.0 一节，记录两条根因、解析与探测的真实输出、`npm run validate` 结果和界面确认。
 
 ### 内部
 

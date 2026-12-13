@@ -197,6 +197,69 @@ installed bundle; they did not reuse the 1.5.0 session-log run above.
 - `preset_pool` `set` now separates its summary from the "Reload the bundle…" hint
   with a blank line; `validate-pool-tool.cjs` asserts it.
 
+## 1.9.0 verification (DSH 0.3.0-rc.1 compatibility)
+
+Run on 2026-12-13 against DSH Desktop `0.3.0-rc.1` (build `644b8bfa`), after the
+user upgraded from the 0.2.x line. Two regressions showed up at once; both were
+fixed and verified separately. The bundle was installed from this checkout as a
+`link:` (the Plugin Manager reported `dsh-subagent-preset-select 1.8.1 <-
+E:\DSH some plugin\subagent-preset-select`).
+
+### Lead preset failed to mount (pass, fixed)
+
+- Symptom: the Plugins preset list showed the Lead card with a red「加载失败」badge.
+- Cause: DSH 0.2.3-alpha.2 renamed the Office package
+  (`@deepseek-ai/dsh-tool-office` → `@deepseek-ai/dsh-tool-document`,
+  `docs/upgrade-guide/v0.2.3-alpha.2/office-tools-renamed-document`, which states
+  that saved or custom Agent presets "will not resolve"). `lead/preset.patch.yml`
+  still named the old package, so the whole preset disappeared from the registry.
+- A preset row needs a literal `name` string (`entryListProblem`: "names no
+  plugin"), so an expression on `name` is rejected — the first attempt at a
+  one-row fix produced `row 22 names no plugin (a "name" string is required)`.
+  The shipped fix keeps one literal row per package and disables the one this
+  DSH does not install; `cordis-plugin-loader`'s `Entry.update()` returns before
+  `init()` while a row is disabled, so an absent module is never imported.
+- Evidence (`verification/raw/resolve-lead-rows.cjs`, run with the installation's
+  own runtime): every one of the 31 module names in the preset resolves, then
+
+  ```
+  OK   @deepseek-ai/dsh-tool-document (office/document candidates)
+  FAIL @deepseek-ai/dsh-tool-office (office/document candidates) -> MODULE_NOT_FOUND
+  PROBE no inventory -> @deepseek-ai/dsh-tool-document
+  PROBE legacy present -> @deepseek-ai/dsh-tool-office
+  ```
+
+  and `plugin_manager` `list_plugins` reported `preset-lead` (module
+  `dsh-subagent-preset-select/lead`) as `fiberPhase: "active"`, as it did for
+  `preset-worker`, `preset-reader`, `preset-label`, and `preset-pool`.
+- The user then started a Lead session and delegated with different presets; the
+  card no longer showed the badge.
+
+### Preset display moved out of the deleted footer slot (pass)
+
+- Symptom: the parent's subagent area showed the children but no preset grouping.
+- Cause: `conversation.session.header.actions.subagent.footer` was removed in
+  DSH 0.2.2-rc.3 when the subagent entry moved into the Session panel
+  (`docs/upgrade-guide/v0.2.2-rc.3/session-panel-entries`). A registration on the
+  removed slot throws nothing and renders nothing.
+- Fix: `preset-label` registers an activity on `sessionPanelActivities`
+  (`id: subagent-presets`, `order: 210`, `showOnIsland: false`), one row per
+  preset, with the group's child labels in the row's detail card.
+- Evidence: `npm run validate` (all six checks, `lead: 25 rows`,
+  `9 !!js expression(s)` in `lead/preset.patch.yml`, and the client contract
+  assertions) passed; after a full app restart the Session panel showed
+  「子智能体预设」 with `reader ×1` and `worker ×1` under「子智能体 2」, which the
+  user confirmed on screen (screenshots are not stored in this repository).
+
+### 1.9.0 — offline suite
+
+- `npm run validate`: `validate-patch.cjs` (patch parse, nine `!!js` expressions
+  compiled, 25 lead rows, the office/document pair pinned to literal names plus
+  the inventory probe), `validate-preset-pool.cjs` (15 pool + 7 persona fixtures),
+  `validate-client.cjs` (activity contract and grouping), `validate-pool-seed.cjs`
+  (9 cases), `validate-pool-tool.cjs` (registration, list/set, 5 rejections), and
+  `validate-changelog.cjs` all OK.
+
 ## Limits
 
 - The run was driven through the running Desktop app by a person; the Agent side
