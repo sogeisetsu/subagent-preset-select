@@ -184,8 +184,27 @@
               searchTimeoutMs: 60000
           - id: present
             name: '@deepseek-ai/dsh-tool-present'
+          # The Office tools were renamed in DSH 0.2.3-alpha.2: the package became
+          # `@deepseek-ai/dsh-tool-document` and the tools `document_*`
+          # (`docs/upgrade-guide/v0.2.3-alpha.2/office-tools-renamed-document`). A
+          # preset is a resolved module list, so the old name fails the whole mount
+          # on 0.3.0 and later — that is what "加载失败" on the Lead card meant.
+          #
+          # The preset registry requires a literal `name` string per row
+          # (`entryListProblem`: "names no plugin"), so an expression on `name` is
+          # rejected and one row cannot cover both names. Keep one row per package
+          # and disable the one this DSH does not have: `Entry.update` returns
+          # before `init()` while a row is disabled, so a disabled row's module is
+          # never imported and cannot fail the mount. The probe is a read-only Host
+          # inventory lookup (`packageOf` returns undefined for an absent package);
+          # every failure keeps the current-version row, so `engines.dsh` floor
+          # 0.2.2-rc.5 still gets Office tools and 0.2.3+ gets the document tools.
+          - id: tool-document
+            name: '@deepseek-ai/dsh-tool-document'
+            disabled: !!js "(() => { try { return ctx.get('pluginPackages')?.packageOf('@deepseek-ai/dsh-tool-office', baseUrl) !== undefined } catch { return false } })()"
           - id: tool-office
             name: '@deepseek-ai/dsh-tool-office'
+            disabled: !!js "(() => { try { return ctx.get('pluginPackages')?.packageOf('@deepseek-ai/dsh-tool-office', baseUrl) === undefined } catch { return true } })()"
           - id: tool-plugin-manager
             name: '@deepseek-ai/dsh-plugin-manager/tools'
             disabled: !!js "!ctx.get('profileContext')"

@@ -50,12 +50,12 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
 4. 期望：它调用 `preset_pool`（`action: "set"`），`<profile>/lead-presets.json` 变成这两条 + `my-reviewer`（未列出的 id 被删除），返回文本提示需要重载 bundle + 新会话；校验文件（sidecar）保持不变。
 5. 重载 bundle、新开会话：`agent_preset` 的枚举应只剩新池内容。
 
-## 5. 弹窗里的 preset（客户端产物）
+## 5. 会话面板里的 preset（客户端产物）
 
 1. **完全退出并重开 DeepSeek Harness**（浏览器产物只在页面加载时进入模块图；切换 bundle 不会重载它）。
 2. 在任意 Lead 会话里派至少两个不同预设的子智能体。
-3. 悬停会话头的子智能体目录：弹窗底部应按预设分组，每组写 `预设 id ×子智能体数`，后面跟该组子智能体的名字（顿号隔开，放不下时组内换行），与子会话的 `agentPreset` 一致。
-4. 失败排查：应用菜单 → 开发者工具控制台，看 `__ModuleLoader__` 是否加载了 `dsh-subagent-preset-select`，并确认 `preset-label/client.js` 里注册的槽位是 `conversation.session.header.actions.subagent.footer`。
+3. 打开会话头的**会话面板**开关：应出现「子智能体预设」分区（紧跟在「子智能体」之后），每个预设一行 `预设 id ×子智能体数`；悬停该行，悬浮卡里用顿号列出这一组子智能体的名字，与子会话的 `agentPreset` 一致。
+4. 失败排查：应用菜单 → 开发者工具控制台，看 `__ModuleLoader__` 是否加载了 `dsh-subagent-preset-select`，并确认 `preset-label/client.js` 注册的是 `sessionPanelActivities`（活动 id `subagent-presets`）——`conversation.session.header.actions.subagent.footer` 在 DSH 0.2.2-rc.3 已被删除，注册在上面不会报错，只是永远不渲染。
 
 ## 6. 清理
 

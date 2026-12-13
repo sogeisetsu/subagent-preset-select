@@ -1,7 +1,7 @@
 # subagent-preset-select
 
 A configuration-only bundle for **DSH 0.2.2-rc.5 or newer** (verified on 0.2.2-rc.5
-Desktop; `engines.dsh` has no upper bound): it lets the lead agent
+and 0.3.0-rc.1 Desktop; `engines.dsh` has no upper bound): it lets the lead agent
 pass `agent_preset` when calling `subagent`, so a child can run a different Agent
 preset (`worker`, `reader`, `cordis`) than its parent. The repository root is the
 installable package; `README.md` / `README.zh.md` are the user-facing docs and
@@ -90,11 +90,15 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   `locale/`, and its own `icon.svg` (exported as `./<id>/icon`);
   `preset-label/cordis.patch.yml` declares the package-root row, and
   `pool/cordis.patch.yml` declares the pool row.
-  - `lead` — a copy of the shipped `standard` plugin list (23 rows) plus one
-    row of our own (24 total); its intended changes are the spawn
-    `tool-subagent` row's `allowedAgentPresets` (the model-visible
-    `agent_preset` enum), the `persona` row's `prefix`, and the
-    `tool-preset-pool` row that registers the `preset_pool` tool.
+  - `lead` — a copy of the shipped `standard` plugin list (23 of its 24 rows:
+    `tool-cordis` is deliberately left out) plus one extra row for the pre-0.2.3
+    Office package name and our `tool-preset-pool` row (25 total); its intended
+    changes are the spawn `tool-subagent` row's `allowedAgentPresets` (the
+    model-visible `agent_preset` enum), the `persona` row's `prefix`, the
+    `tool-office` / `tool-document` pair (each disables itself through the Host
+    inventory probe, because a preset row needs a literal `name` and a disabled
+    row is never imported), and the `tool-preset-pool` row that registers the
+    `preset_pool` tool.
     The first two are `!!js` expressions reading `<profile>/lead-presets.json`: the enum
     takes the ids, the prefix appends one routing line per `{ id, note }` entry,
     and both return their shipped fallback on every failure. The file may hold a
@@ -143,16 +147,19 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   (`preset-label/cordis.patch.yml`, drawn by `exports["."]` and declared by
   `dsh.client`), because `dsh-client-modules` only treats a bare package-name row
   as a client row. The client half fills
-  `conversation.session.header.actions.subagent.footer` — the only extension
-  point inside the subagent catalog popup — with one `<preset id> ×<count>` line
-  per preset, followed by that group's child labels separated by `、`; a group
-  that does not fit wraps below its preset name instead of truncating. It reads
-  the parent's `subagentCatalog` projection and each child's `agentPreset`
-  projection. The popup's per-child rows belong to the
-  shipped `@deepseek-ai/dsh-client-ui-subagent` and have no per-row slot, and the
-  session header label is the shipped `@deepseek-ai/dsh-client-ui-agent-preset`
-  one; both stay untouched. A row-level preset display needs an upstream change —
-  the draft lives in `docs/upstream/subagent-catalog-row-preset.md`.
+  one activity section on the shipped `sessionPanelActivities` service: one
+  `<preset id> ×<count>` row per preset, with that group's child labels joined by
+  `、` in the row's hover card (`details.description`), because the panel owns row
+  markup and a row carries a single line. It reads the parent's `subagentCatalog`
+  projection and each child's `agentPreset` projection. The old extension point
+  (`conversation.session.header.actions.subagent.footer`, the catalog popup's
+  footer) was removed in DSH 0.2.2-rc.3 — `docs/upgrade-guide/v0.2.2-rc.3/
+  session-panel-entries` — so a registration there is silently dead and must never
+  come back. The panel's per-child rows belong to the shipped
+  `@deepseek-ai/dsh-client-ui-subagent` and have no per-row slot, and the session
+  header label is the shipped `@deepseek-ai/dsh-client-ui-agent-preset` one; both
+  stay untouched. A row-level preset display needs an upstream change — the draft
+  lives in `docs/upstream/subagent-catalog-row-preset.md`.
 - `locale/{en,zh}.json` holds the bundle card text and `meta.detail`, which points
   at `README.md` (en) or `README.zh.md` (zh) so the Plugins detail page follows the
   Harness UI language.
@@ -197,8 +204,9 @@ folder and patch layer, not to splitting the package.
   the shipped `standard` composition (DSH has no preset inheritance), the
   assignable-pool contract (`allowedAgentPresets` may name only presets that mount
   `tool-subagent-control`), and `preset-label` reads the shipped
-  `subagentCatalog` / `agentPreset` projections and fills the shipped footer
-  slot, and the `pool` unit writes `<profile>/lead-presets.json` — only while the
+  `subagentCatalog` / `agentPreset` projections and registers an activity on the
+  shipped `sessionPanelActivities` service, and the `pool` unit writes
+  `<profile>/lead-presets.json` — only while the
   file still matches the hash it seeded, and with a `.bak` before any rewrite; its `preset_pool` tool writes the same file on the agent's behalf, marking it user-owned.
   Each has a stated failure mode and mitigation in this file or in
   `CONTRIBUTING.md`; do not add a sixth silently.
@@ -279,8 +287,9 @@ depend on today:
 4. a patch path listed in `dsh.bundle.patch` (users copy one to override `lead`);
 5. `engines.dsh` / the peer range — raising the floor or re-narrowing breaks
    installs; widening or lowering never does;
-6. shipped UI behavior: the `conversation.session.header.actions.subagent.footer`
-   slot and the shape of the groups rendered in it;
+6. shipped UI behavior: the Session panel's `subagent-presets` activity section —
+   its id, `order` (after the shipped subagents activity), its title, and the
+   `<preset id> ×<count>` row whose child labels live in `details.description`;
 7. the documented workflow: install paths, "a preset binds at session start",
    rollback steps.
 
@@ -320,7 +329,9 @@ release must not make anyone edit config; a PATCH must not make anyone notice.
   goes to `docs/verification.md`, the runbook to `docs/acceptance/`.
 - Keep the patch insert-only and keep `lead` a faithful copy of the shipped
   `standard` row; the intentional config changes are the spawn row's
-  `allowedAgentPresets`, the persona `prefix`, and the `tool-preset-pool` row.
+  `allowedAgentPresets`, the persona `prefix`, the `tool-office` /
+  `tool-document` pair (literal `name`s, each disabled by the inventory probe),
+  and the `tool-preset-pool` row.
   The first two are `!!js` expressions reading
   `<profile>/lead-presets.json` and fall back to `worker`, `reader`, `cordis`
   (ids) / the base persona (text).

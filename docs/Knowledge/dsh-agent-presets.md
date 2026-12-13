@@ -35,6 +35,21 @@ team it needs `tool-subagent-control` (`send_message`, `list_agents`,
 `minimal` preset lacks that row, which is why `minimal` is a poor child preset and
 is not in the fallback pool.
 
+## A row's `name` must be a literal string (0.3.0)
+
+The registry validates the declared composition before mounting it
+(`entryListProblem` in `@deepseek-ai/dsh-agent-preset-registry`): every row needs
+a non-empty `name` string, and a `!!js` expression there fails the whole preset
+with `row N names no plugin (a "name" string is required)`. `disabled` may be a
+`!!js` expression (`PresetDefinition.plugins` types it as `EntryOptions['disabled']
+| JsExpr`), and `cordis-plugin-loader`'s `Entry.update()` returns before `init()`
+while a row is disabled — so a disabled row's module is never imported.
+
+That pair of facts is how one composition can cover a renamed package: keep one
+row per package with a literal `name`, and disable the one this DSH does not
+install (`lead/preset.patch.yml` does this for `tool-office` / `tool-document`).
+Re-check with `scripts/validate-patch.cjs`, which pins both rows to literal names.
+
 ## Evidence
 
 - `lead/preset.patch.yml`, `worker/preset.patch.yml`, `reader/preset.patch.yml`.

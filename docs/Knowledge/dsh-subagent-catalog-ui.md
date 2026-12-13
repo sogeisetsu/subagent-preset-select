@@ -2,6 +2,14 @@
 
 Recorded 2026-12-01 on DSH 0.2.2-rc.5 Desktop.
 
+**Superseded (2026-12-13).** The popup and its footer slot were removed in DSH
+0.2.2-rc.3, when the header's subagent entry moved into the Session panel
+(`docs/upgrade-guide/v0.2.2-rc.3/session-panel-entries`). Everything below still
+describes the projection shapes correctly, but the slot no longer exists: today's
+extension point is the Session panel activity API —
+[`dsh-session-panel-activities.md`](dsh-session-panel-activities.md). A footer
+registration on 0.2.2-rc.3+ is inert (no error, nothing renders).
+
 ## What it is
 
 The parent Session's header shows `N 个子智能体`; hovering it opens a popup with

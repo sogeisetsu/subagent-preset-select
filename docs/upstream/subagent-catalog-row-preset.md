@@ -6,6 +6,16 @@ this file is repository-internal.
 
 > Submitted 2026-12-12 to Ideas: https://github.com/deepseek-ai/deepseek-harness/discussions/15411
 
+> **Status 2026-12-13 (DSH 0.3.0-rc.1):** the catalog popup and its footer slot
+> described below were removed in 0.2.2-rc.3 — the subagent entry moved into the
+> Session panel. The gap is the same, in a new place: the panel's subagent rows
+> (`sessionPanelActivities`, activity `subagents`) still show no preset, and a
+> bundle can only add a hover-card line through
+> `conversation.session.panel.activity.item.details` (keyed by the activity id),
+> because the row's `text` is composed by the shipped package. Our current
+> workaround registers its own section instead — see
+> `docs/Knowledge/dsh-session-panel-activities.md`.
+
 ## Summary
 
 A root Session's header renders a subagent catalog popup

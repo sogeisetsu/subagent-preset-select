@@ -206,3 +206,35 @@ OK ./preset-label/client.js (browser artifact)
 
 - `CHANGELOG.md` 的版本标题曾被脚本误插进说明段；已重建结构并新增 `scripts/validate-changelog.cjs`。
 - `preset_pool` 的 `set` 返回在摘要与「Reload…」提示之间加了空行，测试已断言。
+
+## v1.9.0 验收（DSH 0.3.0-rc.1 兼容）
+
+2026-12-13 在 DSH Desktop `0.3.0-rc.1`（build `644b8bfa`）上完成，起因是用户从 0.2.x 升级后同时出现两处回归。bundle 以 `link:` 方式安装本仓库（Plugin Manager 输出 `dsh-subagent-preset-select 1.8.1 <- E:\DSH some plugin\subagent-preset-select`）。
+
+### Lead 预设挂载失败（通过，已修复）
+
+- 现象：预设列表里 Lead 卡片带红色「加载失败」。
+- 根因：DSH 0.2.3-alpha.2 把 Office 包改名（`@deepseek-ai/dsh-tool-office` → `@deepseek-ai/dsh-tool-document`，见 `docs/upgrade-guide/v0.2.3-alpha.2/office-tools-renamed-document`，其中写明自定义 Agent 预设「将无法解析」），而 `lead/preset.patch.yml` 还挂着旧包名，整个预设因此进不了注册表。
+- 预设行要求**字面量** `name`（`entryListProblem`：「names no plugin」），所以「用一个表达式切包名」的第一版被校验挡下（`row 22 names no plugin (a "name" string is required)`）。最终做法是每个包一行、字面量名，用 `disabled` 表达式把本机没装的那行禁用；`cordis-plugin-loader` 的 `Entry.update()` 在禁用时于 `init()` 之前返回，缺失模块永远不会被 import。
+- 证据（`verification/raw/resolve-lead-rows.cjs`，用安装自带的运行时执行）：预设里 31 个模块名全部可解析，随后
+
+  ```
+  OK   @deepseek-ai/dsh-tool-document (office/document candidates)
+  FAIL @deepseek-ai/dsh-tool-office (office/document candidates) -> MODULE_NOT_FOUND
+  PROBE no inventory -> @deepseek-ai/dsh-tool-document
+  PROBE legacy present -> @deepseek-ai/dsh-tool-office
+  ```
+
+  `plugin_manager` 的 `list_plugins` 中 `preset-lead`（模块 `dsh-subagent-preset-select/lead`）为 `fiberPhase: "active"`，`preset-worker` / `preset-reader` / `preset-label` / `preset-pool` 同样 active。
+- 用户随后开 Lead 会话并用不同预设派生子智能体，卡片不再报错。
+
+### 预设显示迁出已删除的页脚槽（通过）
+
+- 现象：父会话的子智能体区域只有子会话，没有按预设分组。
+- 根因：`conversation.session.header.actions.subagent.footer` 在 DSH 0.2.2-rc.3 随子智能体入口并入会话面板时删除（`docs/upgrade-guide/v0.2.2-rc.3/session-panel-entries`）；注册在已删除的 slot 上既不报错也不渲染。
+- 修复：`preset-label` 改为在 `sessionPanelActivities` 注册活动（`id: subagent-presets`、`order: 210`、`showOnIsland: false`），每个预设一行，该组子会话名放在行的悬浮卡里。
+- 证据：`npm run validate` 六项全绿（`lead: 25 rows`、`lead/preset.patch.yml: 9 !!js expression(s)`、客户端契约断言通过）；完全退出并重开 DSH 后，会话面板出现「子智能体预设」分区，显示 `reader ×1` / `worker ×1`，位于「子智能体 2」之后，用户已在界面上目视确认（截图不入库）。
+
+### v1.9.0 — 离线套件
+
+- `npm run validate`：`validate-patch.cjs`（补丁解析、9 条 `!!js` 编译、lead 25 行、office/document 两行必须是字面量名＋清单探测）、`validate-preset-pool.cjs`（15 池 + 7 人设夹具）、`validate-client.cjs`（活动契约与分组）、`validate-pool-seed.cjs`（9 例）、`validate-pool-tool.cjs`（注册、list/set、5 种拒绝）、`validate-changelog.cjs` 全部 OK。

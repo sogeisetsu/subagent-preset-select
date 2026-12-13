@@ -238,10 +238,31 @@ else {
   if (typeof prefix !== 'string' || !prefix.includes('lead-presets.json') || !prefix.includes('{{model}}')) {
     fail('lead: persona.prefix must be the !!js expression reading lead-presets.json and keeping the {{model}} placeholder')
   }
-  // The row list is the shipped `standard` composition plus the pool editor row;
-  // a new or dropped row is a deliberate change that also updates this number and
-  // the docs.
-  if (leadPlugins.length !== 24) fail(`lead: expected 23 shipped rows plus the pool editor, found ${leadPlugins.length}`)
+  // The row list is the shipped `standard` composition (24 rows) minus `tool-cordis`
+  // (deliberate: only the `cordis` preset sees `cordis_inspect_*`), plus the Office
+  // compatibility pair and the pool editor row; a new or dropped row is a deliberate
+  // change that also updates this number and the docs.
+  if (leadPlugins.length !== 25) {
+    fail(`lead: expected 23 shipped rows plus the office/document pair and the pool editor, found ${leadPlugins.length}`)
+  }
+  // DSH 0.2.3-alpha.2 renamed the Office package. A preset row needs a literal
+  // `name` (the registry rejects an expression), so the two names are two rows and
+  // the one this DSH does not install disables itself through the Host inventory.
+  // A disabled row is never imported, so its absent module cannot fail the mount.
+  const renamed = ['tool-document', 'tool-office'].map((id) => leadPlugins.find((plugin) => plugin.id === id))
+  if (renamed.some((row) => row === undefined)) {
+    fail('lead: the office/document compatibility rows are missing')
+  } else {
+    for (const row of renamed) {
+      if (typeof row.name !== 'string' || row.name.startsWith('(') || !row.name.includes('@deepseek-ai/dsh-tool-')) {
+        fail(`lead: ${row.id} must carry a literal module name, got ${JSON.stringify(row.name)}`)
+      }
+      if (typeof row.disabled !== 'string' || !row.disabled.includes('pluginPackages')) {
+        fail(`lead: ${row.id} must disable itself through the !!js pluginPackages probe`)
+      }
+    }
+    if (renamed[0].name === renamed[1].name) fail('lead: the office/document rows must name different packages')
+  }
   const poolTool = leadPlugins.find((plugin) => plugin.id === 'tool-preset-pool')
   if (poolTool === undefined) fail('lead: the tool-preset-pool row is missing')
   else {
