@@ -22,6 +22,12 @@
 
 - 子智能体的预设显示从已被删除的页脚槽迁到**会话面板**：`preset-label` 不再注册 `conversation.session.header.actions.subagent.footer`（该 slot 在 DSH 0.2.2-rc.3 随子智能体入口并入会话面板时删除，注册在上面不会报错，只是永远不渲染），改为在 `sessionPanelActivities` 上注册一个活动分区 `subagent-presets`（order 210，紧跟在「子智能体」分区之后；`showOnIsland: false`，不进标题栏的活动岛）。每个预设一行 `<预设 id> ×<子智能体数>`，该组子智能体的名字放在该行的悬浮卡里（`details.description`，顿号分隔）；没有子会话记录预设时不渲染任何分区。
 
+### 文档
+
+- `README.md` / `README.zh.md`：查看子智能体预设的路径改成「打开会话头的会话面板 → 子智能体预设」，并说明面板里的子智能体行本身没有 per-row 扩展点。
+- `AGENTS.md`：「Architecture」的 `preset-label` 描述、「Decoupling」的耦合清单、以及「公开 API」第 6 条（shipped UI behavior）改为会话面板活动分区与其行形状。
+- 新增 `docs/Knowledge/dsh-session-panel-activities.md`（会话面板的活动 API、旧页脚槽的删除版本、行只能有一行文本＋悬浮卡的事实），在 `docs/Knowledge/README.md` 加索引，并在 `dsh-subagent-catalog-ui.md` 顶部标注它已被取代；`docs/acceptance/preset-pool-check.md` 的验收步骤改成看会话面板，`docs/upstream/subagent-catalog-row-preset.md` 注明弹窗与页脚槽已被删除、缺口移到面板行。
+
 ### 内部
 
 - `scripts/validate-client.cjs` 按新契约重写：不再桩 React，改为断言产物只注册一个活动（id `subagent-presets`、order 在「子智能体」之后、`showOnIsland: false`、标题、`observe` 快照），以及分组、标签用顿号连接、跳过没有记录预设的子会话、空目录返回空列表、新快照会重算。

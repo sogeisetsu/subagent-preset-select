@@ -101,11 +101,11 @@ The lead calls `subagent` with `agent_preset`:
 Omit `agent_preset` and the child inherits the parent's preset.
 
 To see which preset a child runs: open its conversation — the session header
-names the preset. While the parent stays on screen, hover the subagent catalog in
-its header: the popup bottom groups the direct children by preset, one line per
-group (`<preset id> ×<count>` followed by that group's child labels, separated by
-`、`; a long group wraps instead of truncating). The catalog's own rows cannot
-show it — they are shipped markup with no per-row extension point.
+names the preset. While the parent stays on screen, open the Session panel (the
+toggle in its header): a **Subagent presets** section lists one row per preset
+(`<preset id> ×<count>`), and the row's hover card names the children running it,
+separated by `、`. The panel's own subagent rows cannot show it — they are shipped
+markup with no per-row extension point.
 
 ### Change the assignable preset pool
 

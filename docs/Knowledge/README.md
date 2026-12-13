@@ -12,6 +12,7 @@ Repository-only: `docs/` is not shipped in the npm package (`package.json` `file
 | [`dsh-loader-patch-js.md`](dsh-loader-patch-js.md) | What `!!js` really evaluates against (`ctx`, `baseUrl`, `process`), and what a patch row may safely do |
 | [`dsh-browser-artifact.md`](dsh-browser-artifact.md) | How a bundle ships a browser unit (`dsh.client`, `exports["./client"]`, the package-name row, slots) and why a restart is required |
 | [`dsh-subagent-catalog-ui.md`](dsh-subagent-catalog-ui.md) | The subagent catalog popup: projection shapes, row fields, the one footer slot, and why per-row display needs upstream |
+| [`dsh-session-panel-activities.md`](dsh-session-panel-activities.md) | Where the subagent catalog went in 0.2.2-rc.3+, the `sessionPanelActivities` contract, and why a footer-slot registration is now inert |
 | [`dsh-agent-presets.md`](dsh-agent-presets.md) | Preset declaration, `config.order`, binding at session start, `allowedAgentPresets`, and the `tool-subagent-control` requirement |
 | [`dsh-plugin-profile-writes.md`](dsh-plugin-profile-writes.md) | How a bundle seeds a user-editable profile file, and when it may update it (sidecar hash, `.bak`, failure handling) |
 | [`windows-delete-pending-paths.md`](windows-delete-pending-paths.md) | Unopenable-but-present paths after a delete, the link→registry Junction, and the diagnostics in `scripts/` |
