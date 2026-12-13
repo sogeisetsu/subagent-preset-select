@@ -18,6 +18,14 @@
 
 - Lead 预设在新版 DSH 上显示「加载失败」。DSH 0.2.3-alpha.2 把 `@deepseek-ai/dsh-tool-office` 改名为 `@deepseek-ai/dsh-tool-document`（`docs/upgrade-guide/v0.2.3-alpha.2/office-tools-renamed-document`，其中写明自定义 Agent 预设「将无法解析」），而 `lead/preset.patch.yml` 还挂着旧包名，整个预设因此无法挂载。现在该行改用 `tool-document`，并用一条只读的 `!!js` 探测：只有 Host 清单里确实存在旧包时才继续用旧名，因此 `engines.dsh` 下限 0.2.2-rc.5 仍然可用，0.2.3+ 解析改名后的包。
 
+### 变更
+
+- 子智能体的预设显示从已被删除的页脚槽迁到**会话面板**：`preset-label` 不再注册 `conversation.session.header.actions.subagent.footer`（该 slot 在 DSH 0.2.2-rc.3 随子智能体入口并入会话面板时删除，注册在上面不会报错，只是永远不渲染），改为在 `sessionPanelActivities` 上注册一个活动分区 `subagent-presets`（order 210，紧跟在「子智能体」分区之后；`showOnIsland: false`，不进标题栏的活动岛）。每个预设一行 `<预设 id> ×<子智能体数>`，该组子智能体的名字放在该行的悬浮卡里（`details.description`，顿号分隔）；没有子会话记录预设时不渲染任何分区。
+
+### 内部
+
+- `scripts/validate-client.cjs` 按新契约重写：不再桩 React，改为断言产物只注册一个活动（id `subagent-presets`、order 在「子智能体」之后、`showOnIsland: false`、标题、`observe` 快照），以及分组、标签用顿号连接、跳过没有记录预设的子会话、空目录返回空列表、新快照会重算。
+
 - 内部：新增 `docs/Knowledge/dsh-installed-checkout-asar.md`（DSH 安装目录是一个 asar 归档：`read` 能穿进去，`grep`/`glob` 必然 `IO error`，归档里只有发布产物），`docs/Knowledge/README.md` 加索引行，`AGENTS.md`「Environment and gotchas」加一条指向它。
 - 内部：`AGENTS.md`「Git workflow」写明 `git` 工具 `queries` / `chain` 的允许列表，并记下一条不合法命令会让整批作废（其余命令走 `args` 单条执行）。
 - 内部：`AGENTS.md`「Conventions」写明 `edit` 要用唯一锚点：`CHANGELOG.md` 的 `### 新增` / `### 修复` 每个版本都有，改它时要带上版本小节标题。

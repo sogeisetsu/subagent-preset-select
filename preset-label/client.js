@@ -5,126 +5,132 @@
  * - A Session's own Agent preset is already named in its conversation header by
  *   the shipped `@deepseek-ai/dsh-client-ui-agent-preset` entry, so a child
  *   opened in the main view needs nothing from this bundle.
- * - The place the user actually looks while the parent stays on screen is the
- *   **subagent catalog popup** in the parent's header (`dsh-client-ui-subagent`).
- *   Its per-child rows are hard-coded markup with no per-row extension slot, so
- *   a bundle cannot add text to a row; the popup's one extension point is its
- *   footer (`conversation.session.header.actions.subagent.footer`, rendered
- *   below the tree by the same package). This module fills that footer with one
- *   line per preset: `<preset id> ×<count>`, then the labels of the children
- *   running it separated by `、`. A group that does not fit wraps below its own
- *   preset name instead of truncating.
- * - Rendering nothing is a valid state: the footer renders only while it has a
- *   contributor, so `null` leaves the popup exactly as shipped.
+ * - The place the user looks while the parent stays on screen is the **Session
+ *   panel**, the list the header toggle opens. It replaced the header's subagent
+ *   catalog popup and that popup's footer slot
+ *   (`conversation.session.header.actions.subagent.footer`) in DSH 0.2.2-rc.3
+ *   (`docs/upgrade-guide/v0.2.2-rc.3/session-panel-entries`), so a footer
+ *   registration is silently dead on every later release: the slot no longer
+ *   exists, nothing throws, and the preset line never renders.
+ * - This module therefore registers its own activity on the shipped
+ *   `sessionPanelActivities` service and shows one row per preset:
+ *   `<preset id> ×<count>`, with the labels of the children running it in the
+ *   row's hover card (the panel owns row markup, so a row carries one line and
+ *   the rest moves into its details card).
+ * - Reporting nothing is a valid state: a preset section with no rows renders
+ *   nothing at all, so the panel looks exactly as shipped until a child records
+ *   a preset.
  *
  * Data comes from two Session projections the Host already computes: the
  * parent's `subagentCatalog` (direct children and their labels) and each child's
- * `agentPreset`. Projections of children are refreshed when the catalog opens,
- * so a first open may briefly render nothing and fill in on the next state
- * update; that is why the component renders nothing instead of a placeholder.
+ * `agentPreset`. Projections of children are refreshed when the panel opens, so
+ * a first open may briefly render nothing and fill in on the next state update.
  */
 window.__ModuleLoader__.load({
   id: 'dsh-subagent-preset-select',
-  factory(require) {
-    const React = require('react')
-    const h = React.createElement
-
-    /** The one extension point inside the subagent catalog popup. */
-    const FOOTER_SLOT = 'conversation.session.header.actions.subagent.footer'
-    /** Footer container: one group per line, dimmed like a caption. */
-    const FOOTER_STYLE = {
-      display: 'flex',
-      flexDirection: 'column',
-      gap: '2px',
-      marginTop: '6px',
-      paddingTop: '6px',
-      borderTop: '1px solid var(--dsh-color-border-subtle, rgba(128,128,128,0.25))',
-      fontSize: '0.78em',
-      lineHeight: 1.4,
-      // Caption-level dimming; the preset name is dimmed further below.
-      opacity: 0.85,
-    }
-    /** One preset group: the heading stays on the first line, labels wrap. */
-    const GROUP_STYLE = {
-      display: 'flex',
-      flexWrap: 'wrap',
-      alignItems: 'baseline',
-      columnGap: '0.5em',
-      rowGap: '2px',
-    }
-    const PRESET_STYLE = { whiteSpace: 'nowrap', opacity: 0.75 }
-    const LABELS_STYLE = { flex: '1 1 auto', minWidth: 0, wordBreak: 'break-word' }
+  factory() {
+    /** Activity id; it is also the panel section id and the item key scope. */
+    const ACTIVITY_ID = 'subagent-presets'
+    /** Section order: directly after the shipped subagents activity (200). */
+    const SECTION_ORDER = 210
+    /** Section title, resolved through the client locale fallback chain. */
+    const SECTION_TITLE = { en: 'Subagent presets', zh: '子智能体预设' }
+    /** Separator between two child labels inside one preset group. */
+    const JOIN = '\u3001'
+    /** Multiplication sign of the `×<count>` heading. */
+    const TIMES = '\u00d7'
+    /** Shared empty result: an activity with no rows renders no section. */
+    const EMPTY = Object.freeze([])
 
     /**
-     * One line per preset: `<preset id> ×<count>` then the labels of the
-     * children that ran it, separated by `、` so a long list stays readable and
-     * can wrap inside the group.
-     * @param {object} props - slot props (the parent session and the store hook).
-     * @returns {unknown} the footer content, or null when nothing is known yet.
+     * Group one Session's direct children by the preset each child recorded.
+     * @param {object} list - `ctx.sessions.list` snapshot.
+     * @param {string} sessionId - parent Session id.
+     * @returns {readonly object[]} one activity item per preset, in first-seen order.
      */
-    function SubagentPresetFooter(props) {
-      const { sessionId, useSessions } = props
-      /**
-       * Direct children of this Session. The Host projects `subagentCatalog` as
-       * a plain array of catalog entries (see the shipped TeamBoard footer,
-       * which counts it with `.length`), not the client-side snapshot object.
-       */
-      const entries = useSessions((state) => {
-        const values = state.projectionsBySession[sessionId] === undefined
-          ? undefined
-          : state.projectionsBySession[sessionId].values
-        return values === undefined ? undefined : values.subagentCatalog
-      })
-      /** Session summaries, for each child's own preset and title. */
-      const summaries = useSessions((state) => state.byId)
-      if (!Array.isArray(entries)) return null
-      /**
-       * Preset id -> child labels, kept in first-seen order so the footer
-       * follows the order in which the children were spawned. Children without
-       * a recorded preset are skipped: they render no line rather than an
-       * "unknown" bucket.
-       */
+    function itemsFor(list, sessionId) {
+      const parent = list.projectionsBySession[sessionId]
+      const entries = parent === undefined ? undefined : parent.values.subagentCatalog
+      if (!Array.isArray(entries)) return EMPTY
+      /** Preset id -> child labels, in the order the children were spawned. */
       const groups = new Map()
       for (const entry of entries) {
         if (entry === null || entry === undefined) continue
-        const preset = summaries[entry.id]?.projectionValues?.agentPreset
+        const summary = list.byId[entry.id]
+        const values = summary === undefined ? undefined : summary.projectionValues
+        const preset = values === undefined ? undefined : values.agentPreset
         if (typeof preset !== 'string' || preset === '') continue
         // The catalog row shows `label`, then the session title; mirror that
         // preference so a line never falls back to a raw Session id.
-        const label = entry.label || summaries[entry.id]?.title || entry.name
+        const label = entry.label || (summary === undefined ? undefined : summary.title) || entry.name
         if (typeof label !== 'string' || label === '') continue
         const labels = groups.get(preset)
         if (labels === undefined) groups.set(preset, [label])
         else labels.push(label)
       }
-      if (groups.size === 0) return null
-      const rows = []
+      if (groups.size === 0) return EMPTY
+      const items = []
       for (const [preset, labels] of groups) {
-        const heading = preset + ' \u00d7' + labels.length
-        const joined = labels.join('\u3001')
-        rows.push(h('div', {
-          key: preset,
-          title: heading + ' \u00b7 ' + joined,
-          style: GROUP_STYLE,
-        }, h('span', { style: PRESET_STYLE }, heading), h('span', { style: LABELS_STYLE }, joined)))
+        items.push({
+          id: preset,
+          // Presets are configuration, not work in progress, so they show no
+          // live timer; `null` keeps the panel from inventing one.
+          status: 'inactive',
+          text: preset + ' ' + TIMES + labels.length,
+          time: null,
+          details: { description: [labels.join(JOIN)] },
+        })
       }
-      return h('div', { className: 'dsh-subagent-preset-select__footer', style: FOOTER_STYLE }, rows)
+      return items
+    }
+
+    /**
+     * Build the activity's per-Session snapshot: the item list is recomputed
+     * only when the Session store publishes a new snapshot.
+     * @param {object} ctx - browser plugin context.
+     * @param {string} sessionId - Session whose direct children to report.
+     * @returns {{ getSnapshot: () => readonly object[], subscribe: (fn: () => void) => () => void }}
+     */
+    function observeSession(ctx, sessionId) {
+      let cachedList
+      let cachedItems = EMPTY
+      return {
+        getSnapshot() {
+          const list = ctx.sessions.list.getSnapshot()
+          if (list !== cachedList) {
+            cachedList = list
+            cachedItems = itemsFor(list, sessionId)
+          }
+          return cachedItems
+        },
+        subscribe(listener) {
+          return ctx.sessions.list.subscribe(listener)
+        },
+      }
     }
 
     return {
-      inject: ['slots'],
+      // Both are read lazily inside `observe`/`title`, but they must exist for
+      // the plugin to load at all: without `sessions` there is nothing to group.
+      inject: ['sessions', 'locale'],
       /**
-       * Register the catalog footer. `slots.inject` defers registration until
-       * the slot exists, so load order against ui-subagent does not matter.
+       * Register the preset activity. `ctx.inject` waits for the Session panel
+       * service, so load order against `dsh-client-ui-session-panel` does not
+       * matter and the activity disappears with its plugin.
        * @param {object} ctx - browser plugin context.
        */
       apply(ctx) {
-        ctx.effect(() => ctx.slots.inject(FOOTER_SLOT, () => ctx.slots.register({
-          name: FOOTER_SLOT,
-          id: 'subagent-preset-label',
-          order: 10,
-          label: 'Subagent presets',
-        }, SubagentPresetFooter)), 'subagent-preset-select: catalog preset footer')
+        ctx.inject(['sessionPanelActivities'], (scope) => {
+          scope.effect(() => scope.sessionPanelActivities.register({
+            id: ACTIVITY_ID,
+            order: SECTION_ORDER,
+            // The header island reports ongoing work; a preset roster is static
+            // reference information and has no business there.
+            showOnIsland: false,
+            title: () => ctx.locale.resolveText(SECTION_TITLE),
+            observe: (sessionId) => observeSession(ctx, sessionId),
+          }), 'subagent-preset-select: preset activity')
+        })
       },
     }
   },

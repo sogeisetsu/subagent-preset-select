@@ -7,18 +7,21 @@
  * browser loads `preset-label/client.js` as a `window.__ModuleLoader__` factory.
  * A mistake there is only visible in a running Desktop page, and a page reload
  * needs a full app restart, so this script runs the artifact the way the module
- * loader does — stub `window.__ModuleLoader__`, stub `react`, call the factory,
- * mount the plugin against a fake client context, and render the component with
- * fake Session projections.
+ * loader does — stub `window.__ModuleLoader__`, call the factory, mount the
+ * plugin against a fake client context — and then reads the registered activity
+ * with fake Session projections.
  *
  * It asserts:
  *   - the factory registers under the package name and returns a plugin with
- *     `apply` and the `slots` injection;
- *   - `apply` registers exactly one entry on the subagent catalog footer slot;
- *   - the component groups children by preset (`<preset id> ×<count>` then their
- *     labels joined by `、`), skips children that do not record a preset, and
- *     renders `null` for an empty catalog (so the popup stays exactly as
- *     shipped).
+ *     `apply` plus the `sessions` / `locale` injections;
+ *   - `apply` waits for `sessionPanelActivities` and registers exactly one
+ *     activity: id `subagent-presets`, order after the shipped subagents
+ *     activity, no header-island presence, a localized title, and an `observe`
+ *     snapshot per Session;
+ *   - the snapshot groups children by preset (`<preset id> ×<count>` with the
+ *     labels joined by `、` in the row's details card), skips children that do
+ *     not record a preset, and returns an empty list for an empty catalog (so
+ *     the panel renders no section at all).
  *
  *   node scripts/validate-client.cjs
  */
@@ -28,23 +31,58 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 const root = path.resolve(__dirname, '..')
-/** Slot the artifact must fill: the only extension point inside the catalog popup. */
-const FOOTER_SLOT = 'conversation.session.header.actions.subagent.footer'
+/** Service the activity registers on; the Session panel provides it. */
+const PANEL_SERVICE = 'sessionPanelActivities'
+/** The activity id the artifact must claim. */
+const ACTIVITY_ID = 'subagent-presets'
+/** The shipped subagents activity's own order; ours sorts right after it. */
+const SUBAGENTS_ORDER = 200
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
 const problems = []
 const notes = []
 const fail = (message) => problems.push(message)
 
-/** Stub React that returns plain trees; assertions read their JSON. */
-const react = {
-  createElement(type, props, ...children) {
-    return { type, props: props === null || props === undefined ? {} : props, children }
+/** The Session store snapshot every `getSnapshot` read returns. */
+let sessionState = { projectionsBySession: {}, byId: {} }
+
+/** Fake browser context: enough of `ctx` for the artifact's `apply`. */
+const clientContext = {
+  effect(callback) {
+    callback()
+    return () => {}
   },
+  inject(services, callback) {
+    const requested = Array.isArray(services) ? services : [services]
+    if (!requested.includes(PANEL_SERVICE)) {
+      fail(`the artifact injects ${JSON.stringify(requested)}, expected ${JSON.stringify(PANEL_SERVICE)}`)
+    }
+    callback(clientScope)
+  },
+  sessions: {
+    list: {
+      getSnapshot: () => sessionState,
+      subscribe: (listener) => {
+        if (typeof listener !== 'function') fail('the artifact subscribes with something that is not a function')
+        return () => {}
+      },
+    },
+  },
+  locale: { resolveText: (text) => text.en },
 }
 
-const requireStub = (specifier) => {
-  if (specifier === 'react') return react
-  throw new Error(`the browser artifact requested an unsupported module: ${specifier}`)
+/** The scoped context `ctx.inject` hands to the artifact. */
+const clientScope = {
+  effect(callback) {
+    callback()
+    return () => {}
+  },
+  sessionPanelActivities: {
+    register(activity) {
+      clientScope.activities.push(activity)
+      return () => {}
+    },
+  },
+  activities: [],
 }
 
 /**
@@ -55,6 +93,10 @@ const requireStub = (specifier) => {
 function loadArtifact(source) {
   const loaded = []
   const windowStub = { __ModuleLoader__: { load: (entry) => loaded.push(entry) } }
+  /** The loader hands the factory a `require`; this artifact may not need one. */
+  const requireStub = (specifier) => {
+    throw new Error(`the browser artifact requested an unsupported module: ${specifier}`)
+  }
   try {
     // eslint-disable-next-line no-new-func
     new Function('window', 'require', source)(windowStub, requireStub)
@@ -70,45 +112,11 @@ function loadArtifact(source) {
 }
 
 /**
- * Run `apply` against a recording client context.
- * @param {object} plugin artifact plugin
- * @returns {{ registrations: object[], component: Function|undefined }}
+ * Session-store state with one parent catalog and per-child preset projections.
+ * @param {object[]} entries parent `subagentCatalog` entries
+ * @param {Record<string, string>} presets child Session id -> recorded preset
+ * @returns {object} a `ctx.sessions.list` snapshot
  */
-function mountPlugin(plugin) {
-  const registrations = []
-  const ctx = {
-    effect(effect) {
-      effect()
-    },
-    slots: {
-      inject(name, callback) {
-        if (name !== FOOTER_SLOT) fail(`the artifact injects ${JSON.stringify(name)}, expected ${JSON.stringify(FOOTER_SLOT)}`)
-        callback()
-        return () => {}
-      },
-      register(options, component) {
-        registrations.push({ options, component })
-        return () => {}
-      },
-    },
-  }
-  try {
-    plugin.apply(ctx)
-  } catch (error) {
-    fail(`the artifact apply() throws: ${error.message}`)
-  }
-  if (registrations.length !== 1) {
-    fail(`the artifact registered ${registrations.length} slot entries, expected 1`)
-    return { registrations, component: undefined }
-  }
-  const { options, component } = registrations[0]
-  if (options.name !== FOOTER_SLOT) fail(`the artifact registered slot ${JSON.stringify(options.name)}`)
-  if (typeof options.id !== 'string' || options.id === '') fail('the artifact slot entry has no id')
-  if (typeof component !== 'function') fail('the artifact slot entry has no component')
-  return { registrations, component }
-}
-
-/** Session-store state with one parent catalog and per-child preset projections. */
 function catalogState(entries, presets) {
   return {
     projectionsBySession: { root: { values: { subagentCatalog: entries } } },
@@ -117,13 +125,27 @@ function catalogState(entries, presets) {
 }
 
 /**
- * Assert the footer's grouping contract.
- * @param {Function} component footer component
- * @param {string} slotId registration id, for the note
+ * Assert the activity contract and the grouping it reports.
+ * @param {object} activity the registered activity
  */
-function checkRendering(component, slotId) {
-  const render = (state) => component({ sessionId: 'root', useSessions: (selector) => selector(state) })
-  const rendered = render(catalogState(
+function checkActivity(activity) {
+  if (activity.id !== ACTIVITY_ID) fail(`activity id is ${JSON.stringify(activity.id)}, expected ${JSON.stringify(ACTIVITY_ID)}`)
+  if (!(activity.order > SUBAGENTS_ORDER)) {
+    fail(`activity order is ${JSON.stringify(activity.order)}, expected it after the subagents activity (${SUBAGENTS_ORDER})`)
+  }
+  if (activity.showOnIsland !== false) fail('activity must stay off the Session island (showOnIsland: false)')
+  if (typeof activity.observe !== 'function') {
+    fail('activity has no observe()')
+    return
+  }
+  if (activity.title() !== 'Subagent presets') fail(`activity title is ${JSON.stringify(activity.title())}, expected the English title`)
+
+  const items = (state) => {
+    sessionState = state
+    return activity.observe('root').getSnapshot()
+  }
+
+  sessionState = catalogState(
     [
       { id: 'c1', mode: 'continuable', label: 'probe-worker' },
       { id: 'c2', mode: 'continuable', label: 'probe-reader' },
@@ -131,29 +153,48 @@ function checkRendering(component, slotId) {
       { id: 'c4', mode: 'continuable', label: 'probe-worker-2' },
     ],
     { c1: 'worker', c2: 'reader', c4: 'worker' },
-  ))
-  if (rendered === null) {
-    fail('the artifact footer rendered nothing for a catalog whose children carry presets')
+  )
+  const snapshot = activity.observe('root')
+  const grouped = snapshot.getSnapshot()
+  if (!Array.isArray(grouped) || grouped.length !== 2) {
+    fail(`the activity reported ${Array.isArray(grouped) ? grouped.length : typeof grouped} rows, expected 2 preset groups`)
   } else {
-    const text = JSON.stringify(rendered)
-    for (const expected of ['worker \u00d72', 'reader \u00d71', 'probe-worker', 'probe-reader', 'probe-worker-2']) {
-      if (!text.includes(expected)) fail(`the artifact footer is missing ${JSON.stringify(expected)}`)
+    const worker = grouped.find((item) => item.id === 'worker')
+    const reader = grouped.find((item) => item.id === 'reader')
+    if (worker === undefined) fail('the activity is missing the worker group')
+    else {
+      if (worker.text !== 'worker \u00d72') fail(`the worker row reads ${JSON.stringify(worker.text)}, expected "worker ×2"`)
+      const line = JSON.stringify(worker.details?.description)
+      if (!line.includes('probe-worker\u3001probe-worker-2')) {
+        fail('the worker row does not join its labels with 、 in the details card')
+      }
+      if (line.includes('probe-inherit')) fail('the worker row lists a child that records no preset')
     }
-    if (!text.includes('probe-worker\u3001probe-worker-2')) {
-      fail('the artifact footer does not join one preset group\u2019s labels with \u3001')
-    }
-    if (text.includes('probe-inherit')) {
-      fail('the artifact footer lists a child that records no preset')
+    if (reader === undefined) fail('the activity is missing the reader group')
+    else if (reader.text !== 'reader \u00d71') fail(`the reader row reads ${JSON.stringify(reader.text)}, expected "reader ×1"`)
+    for (const item of grouped) {
+      if (item.status !== 'inactive') fail(`row ${item.id} has status ${JSON.stringify(item.status)}, expected "inactive"`)
+      if (item.time !== null) fail(`row ${item.id} has time ${JSON.stringify(item.time)}, expected null (no live timer)`)
     }
   }
-  if (render(catalogState([], {})) !== null) {
-    fail('the artifact footer does not render nothing for an empty catalog')
+
+  // A new Session-store snapshot must be re-grouped rather than served from cache.
+  if (items(catalogState([{ id: 'c1', mode: 'continuable', label: 'late' }], { c1: 'cordis' })).length !== 1) {
+    fail('the activity did not recompute its rows after the Session store published a new snapshot')
   }
-  if (render(catalogState([{ id: 'c9', mode: 'continuable', label: 'no-preset' }], {})) !== null) {
-    fail('the artifact footer does not render nothing when no child records a preset')
+  if (items(catalogState([], {})).length !== 0) {
+    fail('the activity reports rows for an empty catalog; the panel must render no section')
   }
-  notes.push(`artifact ${manifest.name}: 1 slot entry on ${FOOTER_SLOT}`)
-  notes.push(`artifact ${manifest.name}: ${slotId} renders preset groups with child labels`)
+  if (items(catalogState([{ id: 'c9', mode: 'continuable', label: 'no-preset' }], {})).length !== 0) {
+    fail('the activity reports rows when no child records a preset')
+  }
+  try {
+    snapshot.subscribe(() => {})
+  } catch (error) {
+    fail(`the activity subscribe() throws: ${error.message}`)
+  }
+  notes.push(`artifact ${manifest.name}: activity ${ACTIVITY_ID} on ${PANEL_SERVICE}`)
+  notes.push(`artifact ${manifest.name}: preset rows carry their child labels in the details card`)
 }
 
 function check(artifactPath) {
@@ -166,7 +207,7 @@ function check(artifactPath) {
   }
   let plugin
   try {
-    plugin = entry.factory(requireStub)
+    plugin = entry.factory()
   } catch (error) {
     fail(`artifact factory throws: ${error.message}`)
     return
@@ -177,10 +218,20 @@ function check(artifactPath) {
     return
   }
   const injected = Array.isArray(plugin.inject) ? plugin.inject : []
-  if (!injected.includes('slots')) fail(`artifact plugin does not inject slots (got ${JSON.stringify(injected)})`)
-  const { registrations, component } = mountPlugin(plugin)
-  if (typeof component !== 'function') return
-  checkRendering(component, registrations[0].options.id)
+  for (const required of ['sessions', 'locale']) {
+    if (!injected.includes(required)) fail(`artifact plugin does not inject ${required} (got ${JSON.stringify(injected)})`)
+  }
+  try {
+    plugin.apply(clientContext)
+  } catch (error) {
+    fail(`the artifact apply() throws: ${error.message}`)
+    return
+  }
+  if (clientScope.activities.length !== 1) {
+    fail(`the artifact registered ${clientScope.activities.length} activities, expected 1`)
+    return
+  }
+  checkActivity(clientScope.activities[0])
 }
 
 const clientExport = manifest.exports?.['./client']
