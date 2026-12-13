@@ -14,6 +14,10 @@
 
 ## [未发布]
 
+### 修复
+
+- Lead 预设在新版 DSH 上显示「加载失败」。DSH 0.2.3-alpha.2 把 `@deepseek-ai/dsh-tool-office` 改名为 `@deepseek-ai/dsh-tool-document`（`docs/upgrade-guide/v0.2.3-alpha.2/office-tools-renamed-document`，其中写明自定义 Agent 预设「将无法解析」），而 `lead/preset.patch.yml` 还挂着旧包名，整个预设因此无法挂载。现在该行改用 `tool-document`，并用一条只读的 `!!js` 探测：只有 Host 清单里确实存在旧包时才继续用旧名，因此 `engines.dsh` 下限 0.2.2-rc.5 仍然可用，0.2.3+ 解析改名后的包。
+
 - 内部：新增 `docs/Knowledge/dsh-installed-checkout-asar.md`（DSH 安装目录是一个 asar 归档：`read` 能穿进去，`grep`/`glob` 必然 `IO error`，归档里只有发布产物），`docs/Knowledge/README.md` 加索引行，`AGENTS.md`「Environment and gotchas」加一条指向它。
 - 内部：`AGENTS.md`「Git workflow」写明 `git` 工具 `queries` / `chain` 的允许列表，并记下一条不合法命令会让整批作废（其余命令走 `args` 单条执行）。
 - 内部：`AGENTS.md`「Conventions」写明 `edit` 要用唯一锚点：`CHANGELOG.md` 的 `### 新增` / `### 修复` 每个版本都有，改它时要带上版本小节标题。

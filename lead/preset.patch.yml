@@ -184,8 +184,19 @@
               searchTimeoutMs: 60000
           - id: present
             name: '@deepseek-ai/dsh-tool-present'
-          - id: tool-office
-            name: '@deepseek-ai/dsh-tool-office'
+          # The Office tools were renamed in DSH 0.2.3-alpha.2: the package is now
+          # `@deepseek-ai/dsh-tool-document` and the tools are `document_*`
+          # (`docs/upgrade-guide/v0.2.3-alpha.2/office-tools-renamed-document`).
+          # A preset is a resolved module list, so pinning the old name fails the
+          # whole preset mount on 0.3.0 and later — which is exactly what
+          # "加载失败" on the Lead card means. The probe keeps the row working at
+          # both ends of `engines.dsh`: it asks the Host inventory for the legacy
+          # package and uses it only when it is really installed, so 0.2.2-rc.5
+          # (the floor) still mounts Office tools while 0.2.3+ gets `tool-document`.
+          # The probe is a read-only lookup; `packageOf` returns undefined for an
+          # absent package, and every failure falls back to the current name.
+          - id: tool-document
+            name: !!js "(() => { try { const packages = ctx.get('pluginPackages'); const legacy = packages === undefined ? undefined : packages.packageOf('@deepseek-ai/dsh-tool-office', baseUrl); if (legacy !== undefined) return '@deepseek-ai/dsh-tool-office' } catch {} return '@deepseek-ai/dsh-tool-document' })()"
           - id: tool-plugin-manager
             name: '@deepseek-ai/dsh-plugin-manager/tools'
             disabled: !!js "!ctx.get('profileContext')"
