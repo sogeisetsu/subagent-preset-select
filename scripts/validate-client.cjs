@@ -18,10 +18,14 @@
  *     activity: id `subagent-presets`, order after the shipped subagents
  *     activity, no header-island presence, a localized title, and an `observe`
  *     snapshot per Session;
- *   - the snapshot groups children by preset (`<preset id> ×<count>` with the
- *     labels joined by `、` in the row's details card), skips children that do
- *     not record a preset, and returns an empty list for an empty catalog (so
- *     the panel renders no section at all).
+ *   - the snapshot groups reachable descendants by preset (`<preset id>
+ *     ×<count>` with the labels joined by `、` in the row's details card),
+ *     mirrors the shipped label fallback (label, Session title, entry name,
+ *     id), skips children that do not record a preset, excludes `external`
+ *     entries, survives catalog cycles, and returns an empty list for an empty
+ *     catalog (so the panel renders no section at all);
+ *   - subscribing refreshes the parent's projections once, and a rejected
+ *     refresh does not surface as an unhandled rejection.
  *
  *   node scripts/validate-client.cjs
  */
@@ -44,6 +48,10 @@ const fail = (message) => problems.push(message)
 
 /** The Session store snapshot every `getSnapshot` read returns. */
 let sessionState = { projectionsBySession: {}, byId: {} }
+/** Session ids passed to the fake `refreshProjections`. */
+let refreshCalls = []
+/** What the fake `refreshProjections` returns or throws. */
+let refreshImpl = () => Promise.resolve()
 
 /** Fake browser context: enough of `ctx` for the artifact's `apply`. */
 const clientContext = {
@@ -65,6 +73,10 @@ const clientContext = {
         if (typeof listener !== 'function') fail('the artifact subscribes with something that is not a function')
         return () => {}
       },
+    },
+    refreshProjections: (sessionId) => {
+      refreshCalls.push(sessionId)
+      return refreshImpl(sessionId)
     },
   },
   locale: { resolveText: (text) => text.en },
@@ -115,20 +127,30 @@ function loadArtifact(source) {
  * Session-store state with one parent catalog and per-child preset projections.
  * @param {object[]} entries parent `subagentCatalog` entries
  * @param {Record<string, string>} presets child Session id -> recorded preset
+ * @param {{ catalogs?: Record<string, object[]>, summaries?: Record<string, object> }} [extra]
+ *   descendant catalogs and additional Session summaries
  * @returns {object} a `ctx.sessions.list` snapshot
  */
-function catalogState(entries, presets) {
-  return {
-    projectionsBySession: { root: { values: { subagentCatalog: entries } } },
-    byId: Object.fromEntries(Object.entries(presets).map(([id, preset]) => [id, { projectionValues: { agentPreset: preset } }])),
+function catalogState(entries, presets, extra = {}) {
+  const projectionsBySession = { root: { values: { subagentCatalog: entries } } }
+  for (const [id, childEntries] of Object.entries(extra.catalogs ?? {})) {
+    projectionsBySession[id] = { values: { subagentCatalog: childEntries } }
   }
+  const byId = {}
+  for (const [id, preset] of Object.entries(presets)) {
+    byId[id] = { projectionValues: { agentPreset: preset } }
+  }
+  for (const [id, summary] of Object.entries(extra.summaries ?? {})) {
+    byId[id] = { ...(byId[id] ?? {}), ...summary }
+  }
+  return { projectionsBySession, byId }
 }
 
 /**
  * Assert the activity contract and the grouping it reports.
  * @param {object} activity the registered activity
  */
-function checkActivity(activity) {
+async function checkActivity(activity) {
   if (activity.id !== ACTIVITY_ID) fail(`activity id is ${JSON.stringify(activity.id)}, expected ${JSON.stringify(ACTIVITY_ID)}`)
   if (!(activity.order > SUBAGENTS_ORDER)) {
     fail(`activity order is ${JSON.stringify(activity.order)}, expected it after the subagents activity (${SUBAGENTS_ORDER})`)
@@ -188,16 +210,182 @@ function checkActivity(activity) {
   if (items(catalogState([{ id: 'c9', mode: 'continuable', label: 'no-preset' }], {})).length !== 0) {
     fail('the activity reports rows when no child records a preset')
   }
+
+  // Label fallback mirrors the shipped describeCatalogEntry: label, then
+  // Session title, then entry name (continuable/external) or id; a missing
+  // entry.name must never drop the child.
+  const fallback = items(catalogState(
+    [
+      { id: 'one-named', mode: 'one-shot', name: 'one-shot-name' },
+      { id: 'one-idonly', mode: 'one-shot' },
+      { id: 'unknown-named', mode: 'unknown', name: 'unknown-name' },
+      { id: 'unknown-idonly', mode: 'unknown' },
+      { id: 'continuable-named', mode: 'continuable', name: 'continuable-name' },
+      { id: 'continuable-idonly', mode: 'continuable' },
+      { id: 'titled', mode: 'one-shot', name: 'ignored-name' },
+    ],
+    {
+      'one-named': 'worker',
+      'one-idonly': 'worker',
+      'unknown-named': 'worker',
+      'unknown-idonly': 'worker',
+      'continuable-named': 'worker',
+      'continuable-idonly': 'worker',
+      titled: 'worker',
+    },
+    { summaries: { titled: { title: 'session-title' } } },
+  ))
+  if (!Array.isArray(fallback) || fallback.length !== 1 || fallback[0].text !== 'worker \u00d77') {
+    fail(`fallback labels produced ${JSON.stringify(fallback.map((item) => item.text))}, expected one "worker ×7" row`)
+  } else {
+    const joined = fallback[0].details?.description?.[0]
+    // One-shot/unknown modes use the id per the shipped entryName(); only
+    // continuable/external modes prefer entry.name.
+    const expected = 'one-named\u3001one-idonly\u3001unknown-named\u3001unknown-idonly\u3001continuable-name\u3001continuable-idonly\u3001session-title'
+    if (joined !== expected) {
+      fail(`label fallback reads ${JSON.stringify(joined)}, expected ${JSON.stringify(expected)}`)
+    }
+  }
+
+  // Grandchildren join the same preset group, including under a child that
+  // records no preset of its own.
+  const nested = items(catalogState(
+    [
+      { id: 'child-a', mode: 'continuable', name: 'child-a-name' },
+      { id: 'child-silent', mode: 'continuable', label: 'silent-child' },
+    ],
+    { 'child-a': 'worker', 'grand-worker': 'worker', 'grand-reader': 'reader' },
+    {
+      summaries: { 'child-silent': {} },
+      catalogs: {
+        'child-a': [{ id: 'grand-worker', mode: 'continuable', label: 'grand-worker-label' }],
+        'child-silent': [{ id: 'grand-reader', mode: 'one-shot' }],
+      },
+    },
+  ))
+  if (!Array.isArray(nested) || nested.length !== 2) {
+    fail(`nested catalogs produced ${Array.isArray(nested) ? nested.length : typeof nested} rows, expected 2 preset groups`)
+  } else {
+    const worker = nested.find((item) => item.id === 'worker')
+    const reader = nested.find((item) => item.id === 'reader')
+    if (worker === undefined) fail('grandchildren are missing from the worker group')
+    else {
+      if (worker.text !== 'worker \u00d72') fail(`nested worker row reads ${JSON.stringify(worker.text)}, expected "worker ×2"`)
+      const joined = worker.details?.description?.[0]
+      if (joined !== 'child-a-name\u3001grand-worker-label') {
+        fail(`nested worker labels read ${JSON.stringify(joined)}, expected "child-a-name、grand-worker-label"`)
+      }
+    }
+    if (reader === undefined) fail('a grandchild under a child with no preset is not grouped')
+    else if (reader.text !== 'reader \u00d71' || reader.details?.description?.[0] !== 'grand-reader') {
+      fail(`nested reader row reads ${JSON.stringify(reader.text)} / ${JSON.stringify(reader.details?.description)}, expected "reader ×1" / ["grand-reader"]`)
+    }
+  }
+
+  // External entries are neither counted nor descended into.
+  const external = items(catalogState(
+    [
+      { id: 'ext', mode: 'external', label: 'ext-label', name: 'ext-name' },
+      { id: 'local', mode: 'continuable', label: 'local-label' },
+    ],
+    { ext: 'worker', 'ext-child': 'worker', local: 'worker' },
+    {
+      catalogs: {
+        ext: [{ id: 'ext-child', mode: 'continuable', label: 'hidden-under-external' }],
+      },
+    },
+  ))
+  if (!Array.isArray(external) || external.length !== 1 || external[0].text !== 'worker \u00d71') {
+    fail(`external catalog entries produced ${JSON.stringify(external.map((item) => item.text))}, expected one "worker ×1" row`)
+  } else {
+    const joined = external[0].details?.description?.[0]
+    if (joined !== 'local-label') {
+      fail(`external labels leaked into the worker row: ${JSON.stringify(joined)}`)
+    }
+  }
+
+  // Catalog cycles terminate and count each Session once.
+  const cyclic = items(catalogState(
+    [
+      { id: 'cycle-a', mode: 'continuable', label: 'cycle-a-label' },
+      { id: 'root', mode: 'continuable', label: 'root-loop' },
+    ],
+    { 'cycle-a': 'worker', 'cycle-b': 'worker' },
+    {
+      catalogs: {
+        'cycle-a': [
+          { id: 'cycle-b', mode: 'continuable', label: 'cycle-b-label' },
+          { id: 'cycle-a', mode: 'continuable', label: 'cycle-a-loop' },
+        ],
+        'cycle-b': [
+          { id: 'cycle-a', mode: 'continuable', label: 'cycle-a-again' },
+          { id: 'root', mode: 'continuable', label: 'root-again' },
+        ],
+      },
+    },
+  ))
+  if (!Array.isArray(cyclic) || cyclic.length !== 1 || cyclic[0].text !== 'worker \u00d72') {
+    fail(`cyclic catalog produced ${JSON.stringify(cyclic.map((item) => item.text))}, expected one "worker ×2" row`)
+  } else if (cyclic[0].details?.description?.[0] !== 'cycle-a-label\u3001cycle-b-label') {
+    fail(`cyclic catalog labels read ${JSON.stringify(cyclic[0].details?.description?.[0])}, expected "cycle-a-label、cycle-b-label"`)
+  }
+
   try {
     snapshot.subscribe(() => {})
   } catch (error) {
     fail(`the activity subscribe() throws: ${error.message}`)
   }
+
+  // Subscribing refreshes the parent's projections exactly once and leaves
+  // getSnapshot free of side effects.
+  refreshCalls = []
+  refreshImpl = () => Promise.resolve()
+  const refreshing = activity.observe('refresh-root')
+  refreshing.getSnapshot()
+  if (refreshCalls.length !== 0) {
+    fail(`getSnapshot triggered ${refreshCalls.length} refreshProjections calls, expected 0`)
+  }
+  const offOne = refreshing.subscribe(() => {})
+  const offTwo = refreshing.subscribe(() => {})
+  if (refreshCalls.length !== 1 || refreshCalls[0] !== 'refresh-root') {
+    fail(`subscribe triggered refreshProjections with ${JSON.stringify(refreshCalls)}, expected ["refresh-root"] once`)
+  }
+  if (typeof offOne !== 'function' || typeof offTwo !== 'function') {
+    fail('subscribe must return the Session store unsubscribe function')
+  }
+
+  // A rejected refresh is swallowed, not surfaced as an unhandled rejection.
+  const unhandled = []
+  const onUnhandled = (reason) => unhandled.push(reason)
+  process.on('unhandledRejection', onUnhandled)
+  try {
+    refreshImpl = () => Promise.reject(new Error('projection refresh failed'))
+    activity.observe('reject-root').subscribe(() => {})
+    await new Promise((resolve) => setImmediate(resolve))
+    if (unhandled.length !== 0) {
+      fail(`a rejected refreshProjections surfaced as ${unhandled.length} unhandled rejection(s)`)
+    }
+  } finally {
+    process.off('unhandledRejection', onUnhandled)
+    refreshImpl = () => Promise.resolve()
+  }
+
+  // Missing refreshProjections is tolerated (the Session store may not expose it).
+  const savedRefresh = clientContext.sessions.refreshProjections
+  clientContext.sessions.refreshProjections = undefined
+  try {
+    activity.observe('missing-refresh').subscribe(() => {})
+  } catch (error) {
+    fail(`subscribe() throws when refreshProjections is absent: ${error.message}`)
+  } finally {
+    clientContext.sessions.refreshProjections = savedRefresh
+  }
   notes.push(`artifact ${manifest.name}: activity ${ACTIVITY_ID} on ${PANEL_SERVICE}`)
   notes.push(`artifact ${manifest.name}: preset rows carry their child labels in the details card`)
+  notes.push(`artifact ${manifest.name}: descendants, external entries, cycles, label fallback, and refresh handling checked`)
 }
 
-function check(artifactPath) {
+async function check(artifactPath) {
   const entry = loadArtifact(fs.readFileSync(artifactPath, 'utf8'))
   if (entry === undefined) return
   if (entry.id !== manifest.name) fail(`artifact id is ${JSON.stringify(entry.id)}, expected ${JSON.stringify(manifest.name)}`)
@@ -231,22 +419,30 @@ function check(artifactPath) {
     fail(`the artifact registered ${clientScope.activities.length} activities, expected 1`)
     return
   }
-  checkActivity(clientScope.activities[0])
+  await checkActivity(clientScope.activities[0])
 }
 
-const clientExport = manifest.exports?.['./client']
-if (typeof clientExport !== 'string') {
-  fail(`exports["./client"] is ${JSON.stringify(clientExport)}, expected a string path`)
-} else {
-  const artifactPath = path.resolve(root, clientExport)
-  if (!fs.existsSync(artifactPath)) fail(`${clientExport} does not exist`)
-  else check(artifactPath)
+async function main() {
+  const clientExport = manifest.exports?.['./client']
+  if (typeof clientExport !== 'string') {
+    fail(`exports["./client"] is ${JSON.stringify(clientExport)}, expected a string path`)
+  } else {
+    const artifactPath = path.resolve(root, clientExport)
+    if (!fs.existsSync(artifactPath)) fail(`${clientExport} does not exist`)
+    else await check(artifactPath)
+  }
+
+  if (problems.length > 0) {
+    console.error('FAIL')
+    for (const problem of problems) console.error(` - ${problem}`)
+    process.exit(1)
+  }
+  console.log(`OK ${clientExport} (browser artifact)`)
+  for (const note of notes) console.log(` - ${note}`)
 }
 
-if (problems.length > 0) {
+main().catch((error) => {
   console.error('FAIL')
-  for (const problem of problems) console.error(` - ${problem}`)
+  console.error(` - validator crashed: ${error && error.stack ? error.stack : error}`)
   process.exit(1)
-}
-console.log(`OK ${clientExport} (browser artifact)`)
-for (const note of notes) console.log(` - ${note}`)
+})
