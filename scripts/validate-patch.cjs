@@ -23,6 +23,7 @@
 'use strict'
 
 const fs = require('node:fs')
+const os = require('node:os')
 const path = require('node:path')
 const { loadYaml, substitutePatchJs } = require('./lib/patch-io.cjs')
 
@@ -262,6 +263,49 @@ else {
       }
     }
     if (renamed[0].name === renamed[1].name) fail('lead: the office/document rows must name different packages')
+    // The probe must fail closed: enable tool-document on a DSH with only that
+    // package, enable tool-office on a DSH with only the old one, and disable
+    // both whenever the inventory is absent/unresolvable (a missing module in an
+    // enabled row fails the whole preset mount).
+    const documentRow = renamed.find((row) => row.id === 'tool-document')
+    const officeRow = renamed.find((row) => row.id === 'tool-office')
+    const probeBaseUrl = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh office probe '))
+    const evaluateProbe = (expression, ctx) => {
+      // eslint-disable-next-line no-new-func
+      const fn = new Function('ctx', 'baseUrl', 'process', `return (${expression})`)
+      return fn(ctx, probeBaseUrl, process)
+    }
+    try {
+      const inventory = (doc, office) => ({
+        get: (name) => (name === 'pluginPackages' ? {
+          packageOf: (specifier) => {
+            if (specifier === '@deepseek-ai/dsh-tool-document') return doc ? {} : undefined
+            if (specifier === '@deepseek-ai/dsh-tool-office') return office ? {} : undefined
+            return undefined
+          },
+        } : undefined),
+      })
+      const probeCases = [
+        { name: 'old DSH (office only)', ctx: inventory(false, true), documentDisabled: true, officeDisabled: false },
+        { name: 'new DSH (document only)', ctx: inventory(true, false), documentDisabled: false, officeDisabled: true },
+        { name: 'both packages present', ctx: inventory(true, true), documentDisabled: true, officeDisabled: true },
+        { name: 'neither package present', ctx: inventory(false, false), documentDisabled: true, officeDisabled: true },
+        { name: 'no pluginPackages service', ctx: { get: () => undefined }, documentDisabled: true, officeDisabled: true },
+      ]
+      for (const probeCase of probeCases) {
+        const docDisabled = evaluateProbe(documentRow.disabled, probeCase.ctx)
+        const officeDisabled = evaluateProbe(officeRow.disabled, probeCase.ctx)
+        if (docDisabled !== probeCase.documentDisabled) {
+          fail(`lead: office probe "${probeCase.name}" -> tool-document disabled=${String(docDisabled)}, expected ${String(probeCase.documentDisabled)}`)
+        }
+        if (officeDisabled !== probeCase.officeDisabled) {
+          fail(`lead: office probe "${probeCase.name}" -> tool-office disabled=${String(officeDisabled)}, expected ${String(probeCase.officeDisabled)}`)
+        }
+      }
+      if (!problems.some((problem) => problem.startsWith('lead: office probe'))) notes.push('lead: office/document probe is fail-closed across inventory cases')
+    } finally {
+      fs.rmSync(probeBaseUrl, { recursive: true, force: true })
+    }
   }
   const poolTool = leadPlugins.find((plugin) => plugin.id === 'tool-preset-pool')
   if (poolTool === undefined) fail('lead: the tool-preset-pool row is missing')

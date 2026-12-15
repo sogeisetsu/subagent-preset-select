@@ -21,10 +21,11 @@
  *   nothing at all, so the panel looks exactly as shipped until a child records
  *   a preset.
  *
- * Data comes from two Session projections the Host already computes: the
- * parent's `subagentCatalog` (direct children and their labels) and each child's
- * `agentPreset`. Projections of children are refreshed when the panel opens, so
- * a first open may briefly render nothing and fill in on the next state update.
+ * Data comes from two Session projections the Host already computes: every
+ * Session's `subagentCatalog` (its children and their labels, traversed across
+ * all reachable descendants) and each child's `agentPreset`. Subscribing to the
+ * panel triggers one refresh of the parent's projections, so a first open may
+ * briefly render nothing and fill in on the next state update.
  */
 window.__ModuleLoader__.load({
   id: 'dsh-subagent-preset-select',
@@ -43,31 +44,57 @@ window.__ModuleLoader__.load({
     const EMPTY = Object.freeze([])
 
     /**
-     * Group one Session's direct children by the preset each child recorded.
+     * Display label for one catalog entry, mirroring the shipped
+     * `describeCatalogEntry`: `label`, then the Session title, then the entry
+     * name for continuable/external entries or the id for the other modes.
+     * @param {object} entry - `subagentCatalog` entry.
+     * @param {object|undefined} summary - Session summary for the entry.
+     * @returns {string|undefined} display label, if any.
+     */
+    function labelFor(entry, summary) {
+      const description = entry.label || summary?.title
+      const name = entry.mode === 'continuable' || entry.mode === 'external'
+        ? (entry.name ?? entry.id)
+        : entry.id
+      return description || name
+    }
+
+    /**
+     * Group one Session's reachable descendants by the preset each child
+     * recorded. The traversal is pre-order and cycle-safe; an `external` entry
+     * is neither counted nor descended into.
      * @param {object} list - `ctx.sessions.list` snapshot.
      * @param {string} sessionId - parent Session id.
      * @returns {readonly object[]} one activity item per preset, in first-seen order.
      */
     function itemsFor(list, sessionId) {
-      const parent = list.projectionsBySession[sessionId]
-      const entries = parent === undefined ? undefined : parent.values.subagentCatalog
-      if (!Array.isArray(entries)) return EMPTY
-      /** Preset id -> child labels, in the order the children were spawned. */
+      /** Preset id -> child labels, in the order the children were found. */
       const groups = new Map()
-      for (const entry of entries) {
-        if (entry === null || entry === undefined) continue
-        const summary = list.byId[entry.id]
-        const values = summary === undefined ? undefined : summary.projectionValues
-        const preset = values === undefined ? undefined : values.agentPreset
-        if (typeof preset !== 'string' || preset === '') continue
-        // The catalog row shows `label`, then the session title; mirror that
-        // preference so a line never falls back to a raw Session id.
-        const label = entry.label || (summary === undefined ? undefined : summary.title) || entry.name
-        if (typeof label !== 'string' || label === '') continue
-        const labels = groups.get(preset)
-        if (labels === undefined) groups.set(preset, [label])
-        else labels.push(label)
+      const visited = new Set([sessionId])
+      const visit = (parentId) => {
+        const entries = list.projectionsBySession[parentId]?.values?.subagentCatalog
+        if (!Array.isArray(entries)) return
+        for (const entry of entries) {
+          if (entry === null || entry === undefined) continue
+          if (entry.mode === 'external') continue
+          if (visited.has(entry.id)) continue
+          visited.add(entry.id)
+          const summary = list.byId[entry.id]
+          const preset = summary?.projectionValues?.agentPreset
+          if (typeof preset === 'string' && preset !== '') {
+            const label = labelFor(entry, summary)
+            if (typeof label === 'string' && label !== '') {
+              const labels = groups.get(preset)
+              if (labels === undefined) groups.set(preset, [label])
+              else labels.push(label)
+            }
+          }
+          // A child that records no preset is skipped as a row, but its own
+          // descendants still belong to this catalog.
+          visit(entry.id)
+        }
       }
+      visit(sessionId)
       if (groups.size === 0) return EMPTY
       const items = []
       for (const [preset, labels] of groups) {
@@ -88,12 +115,24 @@ window.__ModuleLoader__.load({
      * Build the activity's per-Session snapshot: the item list is recomputed
      * only when the Session store publishes a new snapshot.
      * @param {object} ctx - browser plugin context.
-     * @param {string} sessionId - Session whose direct children to report.
+     * @param {string} sessionId - Session whose reachable descendants to report.
      * @returns {{ getSnapshot: () => readonly object[], subscribe: (fn: () => void) => () => void }}
      */
     function observeSession(ctx, sessionId) {
       let cachedList
       let cachedItems = EMPTY
+      let refreshed = false
+      /** Refresh the parent's projections once, without an unhandled rejection. */
+      const refresh = () => {
+        if (refreshed) return
+        refreshed = true
+        if (typeof ctx.sessions.refreshProjections !== 'function') return
+        try {
+          void Promise.resolve(ctx.sessions.refreshProjections(sessionId)).catch(() => {})
+        } catch {
+          // A synchronous throw is treated like a rejected refresh.
+        }
+      }
       return {
         getSnapshot() {
           const list = ctx.sessions.list.getSnapshot()
@@ -104,7 +143,9 @@ window.__ModuleLoader__.load({
           return cachedItems
         },
         subscribe(listener) {
-          return ctx.sessions.list.subscribe(listener)
+          const off = ctx.sessions.list.subscribe(listener)
+          refresh()
+          return off
         },
       }
     }

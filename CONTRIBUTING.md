@@ -206,9 +206,10 @@ Before handing a README change over, check:
   `standard`, assignable preset pool, installation, usage, contributing, license.
   No agent-team collaboration claims. Rollback lives in the release notes
   (`docs/releases/<version>.md`), not in the README.
-- Lead vs `standard` names all three changes (`allowedAgentPresets`, the persona
-  routing lines, and `preset_pool`) and says the remaining composition is
-  identical; the table repeats that.
+- Lead vs `standard` names all three additions (`allowedAgentPresets`, the
+  persona routing lines, and `preset_pool`), the deliberate differences (no
+  `tool-cordis`, `apply_patch` disabled, the Office compatibility row), and the
+  copy caveat; the table repeats that.
 - Installation lists the UI path first (插件 → 添加插件, npm name / GitHub
   address / local path) and the CLI second.
 - Examples use `@latest`; a pinned example version matches the current release.

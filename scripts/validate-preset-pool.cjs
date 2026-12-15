@@ -285,6 +285,12 @@ const personaScenarios = [
     present: ['- p-0: note 0', '- p-11: note 11'],
     absent: ['- p-12: note 12'],
   },
+  {
+    name: 'a duplicate id keeps the first occurrence, even when that first entry has no note',
+    baseUrl: (dir) => dir,
+    file: JSON.stringify([{ id: 'worker' }, { id: 'worker', note: 'second note' }]),
+    exact: BASE_PERSONA,
+  },
 ]
 
 for (const scenario of personaScenarios) {
@@ -322,22 +328,104 @@ for (const scenario of personaScenarios) {
   }
 }
 
-for (const dir of createdDirs) {
-  try {
-    fs.rmSync(dir, { recursive: true, force: true })
-  } catch {
-    // A leftover temp fixture is harmless on Windows; nothing else depends on it.
+// ── cross-check the patch expressions against the shared format.js rules ─────
+// The expressions cannot import pool/format.js, so this section pins the two
+// copies to the same normalization and fallback semantics on the same fixtures.
+async function crossCheckAgainstFormat() {
+  const format = await import(pathToFileURL(path.join(root, 'pool', 'format.js')).href)
+  const parseFixture = (text) => {
+    try {
+      return { ok: true, value: JSON.parse(text) }
+    } catch {
+      return { ok: false }
+    }
+  }
+  for (const scenario of poolScenarios) {
+    if (scenario.file === undefined) continue
+    const parsed = parseFixture(scenario.file)
+    const expected = parsed.ok && Array.isArray(parsed.value)
+      ? (() => {
+          const normalized = format.normalizeEntries(parsed.value)
+          return normalized.presets.length > 0 ? normalized.presets.map((preset) => preset.id) : [...format.DEFAULT_POOL]
+        })()
+      : [...format.DEFAULT_POOL]
+    const dir = makeDir()
+    writePool(dir, scenario.file)
+    let actual
+    try {
+      actual = resolvePool(scenario.baseUrl(dir))
+    } catch (error) {
+      fail(`format cross-check (${scenario.name}): expression threw: ${error.message}`)
+      continue
+    }
+    if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+      fail(`format cross-check (${scenario.name}): expression gave ${JSON.stringify(actual)}, format.js expects ${JSON.stringify(expected)}`)
+    }
+    if (parsed.ok && Array.isArray(parsed.value) && format.normalizeEntries(parsed.value).presets.length > 0) {
+      const normalized = format.normalizeEntries(parsed.value)
+      const hasInvalidEntry = normalized.issues.some((issue) => issue.startsWith('ignored invalid'))
+      const strict = format.normalizePool(parsed.value)
+      if (hasInvalidEntry) {
+        if (!('error' in strict)) fail(`format cross-check (${scenario.name}): normalizePool should reject an invalid id`)
+      } else if ('error' in strict) {
+        fail(`format cross-check (${scenario.name}): normalizePool rejected a file the expression accepts: ${strict.error}`)
+      } else if (JSON.stringify(strict.presets) !== JSON.stringify(normalized.presets)) {
+        fail(`format cross-check (${scenario.name}): normalizePool and normalizeEntries disagree`)
+      }
+    }
+  }
+  for (const scenario of personaScenarios) {
+    if (scenario.file === undefined) continue
+    const parsed = parseFixture(scenario.file)
+    if (!parsed.ok || !Array.isArray(parsed.value)) continue
+    const normalized = format.normalizeEntries(parsed.value)
+    const expectedLines = normalized.presets
+      .filter((preset) => preset.note !== undefined)
+      .slice(0, format.NOTE_LINE_LIMIT)
+      .map((preset) => `- ${preset.id}: ${preset.note}`)
+    const dir = makeDir()
+    writePool(dir, scenario.file)
+    let text
+    try {
+      text = resolvePersona(scenario.baseUrl(dir))
+    } catch (error) {
+      fail(`format cross-check persona (${scenario.name}): expression threw: ${error.message}`)
+      continue
+    }
+    if (expectedLines.length === 0) {
+      if (text !== BASE_PERSONA) fail(`format cross-check persona (${scenario.name}): expected the base persona`)
+    } else {
+      const actualLines = text.split('\n').filter((line) => line.startsWith('- '))
+      if (JSON.stringify(actualLines) !== JSON.stringify(expectedLines)) {
+        fail(`format cross-check persona (${scenario.name}): lines ${JSON.stringify(actualLines)} differ from format.js ${JSON.stringify(expectedLines)}`)
+      }
+    }
+  }
+  checks.push({ name: 'format.js cross-check (ids + notes + fallbacks)', actual: 'inline rules match' })
+}
+
+function finish() {
+  for (const dir of createdDirs) {
+    try {
+      fs.rmSync(dir, { recursive: true, force: true })
+    } catch {
+      // A leftover temp fixture is harmless on Windows; nothing else depends on it.
+    }
+  }
+  if (problems.length > 0) {
+    console.error('FAIL')
+    for (const problem of problems) console.error(` - ${problem}`)
+    process.exit(1)
+  }
+  console.log('OK lead/preset.patch.yml allowedAgentPresets + persona notes')
+  console.log(` - fallback pool: ${JSON.stringify(DEFAULTS)}`)
+  for (const check of checks) {
+    const text = JSON.stringify(check.actual)
+    console.log(` - ${check.name}: ${text.length > 100 ? text.slice(0, 100) + '…' : text}`)
   }
 }
 
-if (problems.length > 0) {
-  console.error('FAIL')
-  for (const problem of problems) console.error(` - ${problem}`)
-  process.exit(1)
-}
-console.log('OK lead/preset.patch.yml allowedAgentPresets + persona notes')
-console.log(` - fallback pool: ${JSON.stringify(DEFAULTS)}`)
-for (const check of checks) {
-  const text = JSON.stringify(check.actual)
-  console.log(` - ${check.name}: ${text.length > 100 ? text.slice(0, 100) + '…' : text}`)
-}
+crossCheckAgainstFormat().then(finish, (error) => {
+  fail(`format cross-check threw: ${error.message}`)
+  finish()
+})

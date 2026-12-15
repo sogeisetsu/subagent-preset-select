@@ -17,11 +17,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
-import { POOL_FILE } from './format.js'
+import { DEFAULT_POOL, POOL_FILE, STATE_FILE, serializePool, writeTextAtomic } from './format.js'
 
-export { POOL_FILE }
-export const STATE_FILE = '.dsh-subagent-preset-select.pool-state.json'
-
+export { DEFAULT_POOL, POOL_FILE, STATE_FILE }
 /** What a fresh install gets: the shipped defaults plus a routing hint each. */
 export const SEED = [
   { id: 'worker', note: '可写实现类任务：能改文件、跑命令' },
@@ -33,13 +31,6 @@ const { version: BUNDLE_VERSION } = JSON.parse(fs.readFileSync(new URL('../packa
 
 const sha256 = (text) => crypto.createHash('sha256').update(text, 'utf8').digest('hex')
 const serialize = (value) => `${JSON.stringify(value, null, 2)}\n`
-
-/** Write through a temporary file so a crash cannot leave half a JSON document. */
-function writeFile(file, text) {
-  const temporary = `${file}.tmp-${process.pid}`
-  fs.writeFileSync(temporary, text)
-  fs.renameSync(temporary, file)
-}
 
 function readState(file) {
   try {
@@ -72,11 +63,11 @@ export function resolveProfileDir(value) {
 export function ensurePoolFile({ dir, template = SEED, version = BUNDLE_VERSION, backup = true }) {
   const poolPath = path.join(dir, POOL_FILE)
   const statePath = path.join(dir, STATE_FILE)
-  const seedText = serialize(template)
+  const seedText = serializePool(template)
   const seedHash = sha256(seedText)
   if (!fs.existsSync(poolPath)) {
-    writeFile(poolPath, seedText)
-    writeFile(statePath, serialize({ seededHash: seedHash, version }))
+    writeTextAtomic(poolPath, seedText)
+    writeTextAtomic(statePath, serialize({ seededHash: seedHash, version }))
     return { action: 'created', reason: 'missing' }
   }
   const currentText = fs.readFileSync(poolPath, 'utf8')
@@ -84,12 +75,12 @@ export function ensurePoolFile({ dir, template = SEED, version = BUNDLE_VERSION,
   if (state === undefined) return { action: 'kept', reason: 'no seed state' }
   if (sha256(currentText) !== state.seededHash) return { action: 'kept', reason: 'user-edited' }
   if (sha256(currentText) === seedHash) {
-    if (state.version !== version) writeFile(statePath, serialize({ seededHash: seedHash, version }))
+    if (state.version !== version) writeTextAtomic(statePath, serialize({ seededHash: seedHash, version }))
     return { action: 'kept', reason: 'current' }
   }
   if (backup) fs.copyFileSync(poolPath, `${poolPath}.bak`)
-  writeFile(poolPath, seedText)
-  writeFile(statePath, serialize({ seededHash: seedHash, version }))
+  writeTextAtomic(poolPath, seedText)
+  writeTextAtomic(statePath, serialize({ seededHash: seedHash, version }))
   return { action: 'updated', reason: 'untouched, template changed' }
 }
 

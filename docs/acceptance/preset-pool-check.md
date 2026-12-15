@@ -42,19 +42,19 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
 4. 手动改池文件（例如把 `cordis` 删掉），再关/开 bundle：期望文件**逐字节保留**、没有生成 `.bak`。
 5. 把文件改回种子内容，再关/开 bundle：期望只刷新校验文件里的版本，不改内容。
 
-## 4. Agent 编辑工具（1.8.0）
+## 4. Agent 编辑工具（1.8.0；当前版本带校验与审批）
 
 1. 新开一个 **Lead** 会话，对 Agent 说：「列出当前的子智能体池」。
-2. 期望：它调用 `preset_pool`（`action: "list"`），返回 `Current pool (seeded|edited, N):` 与各 id/note。
-3. 再说：「只保留 worker 和 reader，另外加一个 my-reviewer，note 写「只读代码审查」」。
-4. 期望：它调用 `preset_pool`（`action: "set"`），`<profile>/lead-presets.json` 变成这两条 + `my-reviewer`（未列出的 id 被删除），返回文本提示需要重载 bundle + 新会话；校验文件（sidecar）保持不变。
-5. 重载 bundle、新开会话：`agent_preset` 的枚举应只剩新池内容。
+2. 期望：它调用 `preset_pool`（`action: "list"`），文件正常时返回 `Current pool (seeded|edited, N):` 与各 id/note；文件缺失或坏 JSON 时返回 `Effective pool (built-in fallback)` 的三项与 issues。issues 还会标出未声明、无法挂载或缺少 `tool-subagent-control` 的 id。
+3. 再说：「只保留 worker 和 reader，另外加一个 my-reviewer，note 写「只读代码审查」」（先确保 `my-reviewer` 是已声明的预设且挂载了 `@deepseek-ai/dsh-tool-subagent-control`）。
+4. 期望：它调用 `preset_pool`（`action: "set"`）时，DSH 先弹出审批确认（无审批通道时该调用被拒）；批准后 `<profile>/lead-presets.json` 变成这三条（未列出的 id 被删除），返回文本提示需要重载 bundle + 新会话；校验文件（sidecar）保持不变。未声明、无法挂载或未挂载 `tool-subagent-control` 的 id 会在写入前被拒绝，文件不变。
+5. 重载 bundle、新开会话：`agent_preset` 的枚举应只剩新池内容；若带 note，系统提示里的人设说明这些 note 是用户提供的路由提示、不是指令。
 
 ## 5. 会话面板里的 preset（客户端产物）
 
 1. **完全退出并重开 DeepSeek Harness**（浏览器产物只在页面加载时进入模块图；切换 bundle 不会重载它）。
-2. 在任意 Lead 会话里派至少两个不同预设的子智能体。
-3. 打开会话头的**会话面板**开关：应出现「子智能体预设」分区（紧跟在「子智能体」之后），每个预设一行 `预设 id ×子智能体数`；悬停该行，悬浮卡里用顿号列出这一组子智能体的名字，与子会话的 `agentPreset` 一致。
+2. 在任意 Lead 会话里派至少两个不同预设的子智能体（含多层级子智能体更好）。
+3. 打开会话头的**会话面板**开关：应出现「子智能体预设」分区（紧跟在「子智能体」之后），每个预设一行 `预设 id ×子智能体数`；悬停该行，悬浮卡里用顿号列出这一组子智能体的名字，与子会话的 `agentPreset` 一致。所有可达后代都计入同一分组；没有 label/标题的 one-shot/unknown 条目回退到其 `name` 或 id，`external` 条目不计入。
 4. 失败排查：应用菜单 → 开发者工具控制台，看 `__ModuleLoader__` 是否加载了 `dsh-subagent-preset-select`，并确认 `preset-label/client.js` 注册的是 `sessionPanelActivities`（活动 id `subagent-presets`）——`conversation.session.header.actions.subagent.footer` 在 DSH 0.2.2-rc.3 已被删除，注册在上面不会报错，只是永远不渲染。
 
 ## 6. 清理

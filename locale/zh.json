@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Subagent preset select",
-    "description": "Lead、Worker、Reader 三个预设，外加子智能体目录底部的预设标签：Lead 的 subagent 工具带 agent_preset 参数，每个子智能体可用不同预设。",
+    "description": "Lead、Worker、Reader 三个预设，外加会话面板中的子智能体预设分区：Lead 的 subagent 工具带 agent_preset 参数，每个子智能体可用不同预设。",
     "detail": "README.zh.md"
   }
 }

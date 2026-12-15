@@ -14,7 +14,22 @@
 
 ## [未发布]
 
-（暂无）
+### 修复
+
+- 预设池的四份规则（`allowedAgentPresets` 表达式、persona 表达式、`preset_pool` 的读取与写入）统一：重复 id 一律以第一次出现为准（即使首条没有 note），手写超长 note 在所有读路径都截断到 160 字符，最多只把前 12 条 note 注入 Lead 系统提示；`preset_pool list` 现在报告实际生效的池（文件缺失、JSON 损坏、非数组或没有可用 id 时显示内置回退 `worker, reader, cordis` 与原因）并列出重复/非法/未声明/损坏/缺少 `tool-subagent-control` 等 issues，`source` 增加 `invalid`。
+- `preset_pool set` 写入前校验每个 id 是否为已声明且可挂载的预设，并要求其组成里有一条启用的 `@deepseek-ai/dsh-tool-subagent-control`；校验通过后仍需用户确认（通过 `tools/pre-execute` 返回 ask，由 DSH 审批通道处理，无通道即拒绝），因为池中的 note 会进入之后 Lead 会话的系统提示。参数 schema 现在同时接受 id 字符串与 `{ id, note }` 对象，输出增加 issues。
+- 池文件写入改用带随机后缀的临时文件并在失败时清理残留，避免同进程并发撞名；`pool/format.js` 成为规则、回退池、序列化与原子写的单一来源。
+- Lead 的 `tool-document` / `tool-office` 探测改为失败关闭：只有确认本行包存在且另一个包名不存在时才启用该行，探测无结论（宿主 inventory 不可用且 Node 解析也失败）时两行都禁用，避免旧版 DSH 因探测不可用反而启用不存在的包名、拖垮整个 Lead 预设挂载。
+- Lead persona 在带 note 时明确说明每个 id 后面的文字是用户提供的路由提示、不是指令，并让重复 id 的首条生效语义与预设池读取器一致。
+- 内部：`scripts/validate-patch.cjs` 增加 office 探测五种 inventory 场景的失败关闭断言；`scripts/validate-preset-pool.cjs` 与 `pool/format.js` 交叉校验 id/note/回退规则并新增重复 id 首条无 note 的 fixture；`scripts/validate-pool-tool.cjs` 覆盖生效回退池、issues、schema、审批 ask 与 8 类拒绝。
+- 会话面板的「子智能体预设」分区改为遍历所有可达后代子智能体（防环、跳过 `external`），标签回退对齐官方 `describeCatalogEntry`（`label` → 会话标题 → continuable/external 的名称或其余模式的 id），不再因为缺少 `entry.name` 而静默漏掉子智能体；首次订阅时触发一次父会话的 `refreshProjections`。
+- 内部：`scripts/validate-client.cjs` 覆盖孙辈分组、one-shot/unknown 无 label 回退、`external` 跳过、目录循环、刷新只触发一次及刷新拒绝不产生未处理拒绝。
+
+### 文档
+
+- `package.json` 描述、`locale/en.json` 与 `locale/zh.json` 的落地页文案改成「会话面板中的子智能体预设分区」，不再指向 1.9.0 前的子智能体目录底部标签。
+- `README.md` / `README.zh.md` 同步：Lead 与 `standard` 的实际差异（不含 `tool-cordis`、关闭 `apply_patch`、Office 兼容行，以及整份复制 `standard` 的升级风险）、面板分区跨可达后代分组、预设池的校验/审批/重复 id 首条生效/前 12 条 note 注入说明、自定义预设示例需挂载 `tool-subagent-control`、安装钉版本示例改为 `1.9.0`、验证说明改为指向验收报告。
+- `AGENTS.md`、`CONTRIBUTING.md`、`docs/Knowledge/dsh-agent-presets.md`、`docs/Knowledge/dsh-plugin-profile-writes.md`、`docs/acceptance/preset-pool-check.md` 同步预设池规则、`preset_pool list/set` 语义、审批 ask、失败关闭的 office 探测与会话面板后代遍历的说明。
 
 ## [1.9.0] - 2026-12-13
 
