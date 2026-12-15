@@ -14,6 +14,10 @@
 
 ## [未发布]
 
+（暂无）
+
+## [1.10.0] - 2026-12-16
+
 ### 修复
 
 - 预设池的四份规则（`allowedAgentPresets` 表达式、persona 表达式、`preset_pool` 的读取与写入）统一：重复 id 一律以第一次出现为准（即使首条没有 note），手写超长 note 在所有读路径都截断到 160 字符，最多只把前 12 条 note 注入 Lead 系统提示；`preset_pool list` 现在报告实际生效的池（文件缺失、JSON 损坏、非数组或没有可用 id 时显示内置回退 `worker, reader, cordis` 与原因）并列出重复/非法/未声明/损坏/缺少 `tool-subagent-control` 等 issues，`source` 增加 `invalid`。
@@ -318,7 +322,8 @@
 - 离线校验脚本 `scripts/validate-patch.cjs` 与宿主机取证脚本 `scripts/scan-sessions.cjs`。
 - 首次验收：新会话（根 preset = `lead`）中 `agent_preset` 生效；子会话分别以 `worker`、`reader`、`cordis` 启动，省略参数时继承父 preset；Team 四个任务工具可用；官方 `standard` 未被覆盖。
 
-[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.8.1...HEAD
+[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.10.0...HEAD
+[1.10.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.8.1...v1.9.0
 [1.8.1]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.7.0...v1.8.0

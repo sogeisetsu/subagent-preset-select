@@ -62,7 +62,7 @@ there must mount `@deepseek-ai/dsh-tool-subagent-control` to take part in a team
 1. Open **Plugins** in the sidebar and click **Add plugin**.
 2. Paste one of these and confirm:
    - npm: `dsh-subagent-preset-select@latest` — or pin a version, e.g.
-     `dsh-subagent-preset-select@1.9.0`.
+     `dsh-subagent-preset-select@1.10.0`.
    - GitHub: `https://github.com/sogeisetsu/subagent-preset-select`.
    - A local checkout directory path.
 3. Wait until the bundle row appears and is enabled.
