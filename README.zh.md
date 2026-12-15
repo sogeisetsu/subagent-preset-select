@@ -8,19 +8,21 @@
 
 另外附带两个现成的队友预设：可写的 **Worker** 与只读的 **Reader**。
 
-适用于 **DSH 0.2.2-rc.5 及更高版本**（DeepSeek Harness），没有版本上限；已在 0.2.2-rc.5 Desktop 验证。
+适用于 **DSH 0.2.2-rc.5 及更高版本**（DeepSeek Harness），没有版本上限；验收记录见仓库的[验收报告](https://github.com/sogeisetsu/subagent-preset-select/blob/main/docs/verification.md)。
 
 ## Lead 与 `standard` 的对比
 
-**`lead` 在 `standard` 预设上增加了三处**：`subagent` 工具可以为每个子智能体指定不同预设（`allowedAgentPresets`）；人设为 `<profile>/lead-presets.json` 里的每条 `note` 追加一行路由提示；并挂载 `preset_pool` 工具，让 Agent 能编辑这个文件。其余部分——指令、技能、市场以及其他工具——都和 `standard` 完全一样。它可以看作是一个**在调用子智能体时能给每个子智能体指定不同预设的 `standard` 加强版**。
+**`lead` 在 `standard` 预设上增加了三处**：`subagent` 工具可以为每个子智能体指定不同预设（`allowedAgentPresets`）；人设为 `<profile>/lead-presets.json` 里的每条 `note` 追加一行路由提示；并挂载 `preset_pool` 工具，让 Agent 能编辑这个文件。它还有三处有意的差异：不挂 `tool-cordis`（创造模式的 inspect 工具只留在 `cordis` 预设里），关闭 `apply_patch` 文件工具（`tool-fs` 的 `applyPatch: false`），并带一条旧版 Office 包的兼容行（在较新的 DSH 上自动禁用）。其余部分——指令、技能、市场以及其他工具——与 `standard` 一致。它可以看作是一个**在调用子智能体时能给每个子智能体指定不同预设的 `standard` 加强版**。
+
+由于预设是一份解析后的模块清单，而 DSH 没有预设继承，`lead` 会整份复制内置的 `standard` 行；DSH 升级如果重命名或新增预设包，本 bundle 可能需要发一个新版本。
 
 |                   | `standard`（内置） | `lead`（本插件）                     |
 | ----------------- | -------------- | ------------------------------- |
 | 子智能体的预设           | 继承父级预设         | 通过 `agent_preset` 按子智能体指定       |
 | `agent_preset` 取值 | —              | `worker`、`reader`、`cordis`（可扩展） |
 | 人设路由提示            | —              | 按 `<profile>/lead-presets.json` 的 `note` 每条一行 |
-| 池文件编辑             | —              | `preset_pool` 工具（`list` / `set`） |
-| 其余部分              | 标准组合           | 与 `standard` 完全相同               |
+| 池文件编辑             | —              | `preset_pool` 工具（`list` / `set`，写入需用户确认） |
+| 其余部分              | 标准组合           | 与 `standard` 一致，但不含 `tool-cordis` 与 `apply_patch`，并多一条 Office 兼容行 |
 | 适用场景              | 默认会话           | 需要为子智能体挑选预设的会话                  |
 
 ## 可指派的预设池
@@ -31,7 +33,7 @@
 | `reader`       | 不能   | 不能   | 只读调查与汇报         |
 | `cordis`（创造模式） | 能    | 能    | 需要子智能体用创造模式开发插件 |
 
-这份列表来自 `lead` 声明里的 `allowedAgentPresets` 字段，默认是 `worker`、`reader`、`cordis`；profile 目录下的一个 JSON 文件可以把它换成你自己的列表，见**修改可被指派的预设池**。预设必须出现在这个池里才能被指派。
+默认预设池是 `worker`、`reader`、`cordis`；profile 目录下的一个 JSON 文件可以把它换成你自己的列表，见**修改可被指派的预设池**。预设必须出现在这个池里才能被指派，而池中的预设必须挂载 `@deepseek-ai/dsh-tool-subagent-control` 才能参与团队。
 
 ## 安装
 
@@ -40,7 +42,7 @@
 1. 点击左侧边栏的 **插件**，再点 **添加插件**。
 2. 粘贴下面任意一项并确认：
    - npm：`dsh-subagent-preset-select@latest`——也可以钉版本，例如
-     `dsh-subagent-preset-select@1.8.0`。
+     `dsh-subagent-preset-select@1.9.0`。
    - GitHub：`https://github.com/sogeisetsu/subagent-preset-select`。
    - 本地仓库目录路径。
 3. 等 bundle 行出现并处于启用状态。
@@ -83,7 +85,7 @@ lead 会调用 `subagent` 并带上 `agent_preset`：
 
 省略 `agent_preset` 时，子智能体继承父级预设。
 
-想知道某个子智能体用的是哪个预设：打开它的会话，会话头会显示预设名。父会话留在主视图时，打开会话头的会话面板开关：其中「子智能体预设」一栏按预设分组，每组一行——先写 `预设 id ×子智能体数`，把鼠标移到该行，悬浮卡里用顿号列出这一组子智能体的名字。面板里的子智能体行本身不显示——那些行是官方包写死的标记，没有 per-row 扩展点。
+想知道某个子智能体用的是哪个预设：打开它的会话，会话头会显示预设名。父会话留在主视图时，打开会话头的会话面板开关：其中「子智能体预设」一栏按预设分组（跨所有可达后代），每组一行——先写 `预设 id ×子智能体数`，把鼠标移到该行，悬浮卡里用顿号列出这一组子智能体的名字。面板里的子智能体行本身不显示——那些行是官方包写死的标记，没有 per-row 扩展点。
 
 ### 修改可被指派的预设池
 
@@ -91,7 +93,7 @@ lead 会调用 `subagent` 并带上 `agent_preset`：
 
 #### 1. 声明自定义预设
 
-预设（preset）是 `@deepseek-ai/dsh-agent-preset` 声明。它的 `config` 里 **`id`（小写字母、数字与连字符）和 `plugins` 是必填字段**（`plugins` 可以为空），`name`、`description`、`order` 可选：
+预设（preset）是 `@deepseek-ai/dsh-agent-preset` 声明。它的 `config` 里 **`id`（小写字母、数字与连字符）和 `plugins` 是必填字段**（`plugins` 可以为空），`name`、`description`、`order` 可选。放进预设池的预设必须挂载 `@deepseek-ai/dsh-tool-subagent-control`，这样子智能体才能在团队里使用 `send_message` / `list_agents` / `wait_agent`；未挂载的预设会被 `preset_pool set` 拒绝：
 
 ```yaml
 - insert:
@@ -100,7 +102,11 @@ lead 会调用 `subagent` 并带上 `agent_preset`：
       config:
         id: my-reviewer
         name: My reviewer
-        plugins: []
+        plugins:
+          - id: tool-subagent-control
+            name: '@deepseek-ai/dsh-tool-subagent-control'
+            config:
+              interrupt: false
 ```
 
 在 **插件 → 添加插件** 里安装声明该预设的 bundle，等它的行变为启用状态。
@@ -120,9 +126,9 @@ lead 会调用 `subagent` 并带上 `agent_preset`：
 - 想换预设池就改这个文件，下次挂载生效。
 - **只有你没改过它时，升级才会动它。** 本 bundle 会写一个隐藏的校验文件（`.dsh-subagent-preset-select.pool-state.json`）记录播种内容的哈希；文件仍与哈希一致时，升级才会更新默认池（旧文件留作 `lead-presets.json.bak`）；一旦你改过这个文件，以后升级永不覆盖。想重新播种：删掉池文件和这个校验文件即可。
 - 该文件会**替换**内置预设池，所以要保留的 id 都要写进去；没有这个文件时预设池仍是 `worker`、`reader`、`cordis`。
-- 只接受由小写字母、数字与连字符组成的 id；重复项会被去掉，顺序保持不变。纯字符串数组仍然有效。
-- `note` 是**给模型的路由提示**，不是给预设列表看的描述：Lead 预设会为每条 note 在系统提示里加一行，于是模型知道该挑哪个子预设，而 bundle 里没有写死任何预设名。note 会被折叠成一行、截断到 160 字符，最多显示 12 条；没有 note 的条目什么都不加。
-- 文件缺失、JSON 损坏、内容不是数组、空数组，或没有任何合法 id 时，回退到默认预设池，DSH 仍能正常启动。
+- 只接受由小写字母、数字与连字符组成的 id；非法条目会被忽略，重复 id 以第一次出现为准（保留它的 note），顺序保持不变。纯字符串数组仍然有效。
+- `note` 是**用户写给模型的路由提示**，不是给预设列表看的描述，也不是指令：Lead 预设会为每条 note 在系统提示里加一行，于是模型知道该挑哪个子预设，而 bundle 里没有写死任何预设名；人设文本会说明这些 note 只是提示、不是指令。note 会被折叠成一行、截断到 160 字符，只有前 12 条会被注入；没有 note 的条目什么都不加，其余 id 仍然可以被指派。
+- 文件缺失、JSON 损坏、内容不是数组、空数组，或没有任何合法 id 时，回退到默认预设池，DSH 仍能正常启动。`preset_pool list` 会报告实际生效的回退池与原因，并标出未声明、无法挂载或缺少 `tool-subagent-control` 的 id。
 - 预设池在本 bundle 的行挂载时读取：在 **插件** 页把这个 bundle 关一次再打开（或重启 DSH），然后**新开**一个会话。
 
 这个文件属于 profile 状态而不是包内容，升级插件不会重置它。
@@ -136,7 +142,7 @@ Lead 预设自带一个 `preset_pool` 工具，所以你可以直接对 Agent �
 - 「只保留 `worker` 和 `reader`」——`set` 是**整份替换**，没列出的 id 会被删除
 - 「把 `cordis` 的 note 改成：改 DSH 配置时用」
 
-工具会把结果写进同一个 `lead-presets.json`，并把它标记为「用户所有」：之后插件升级不会再覆盖它。改完不会立刻生效——**重载 bundle（或重启 DSH）后新开会话**才会用上新池子；工具返回里也会提醒 Agent 这一点。
+`set` 会把每个 id 对照已声明的预设校验一遍：未声明的 id、无法挂载的预设、以及没有挂载 `tool-subagent-control` 的预设都会被拒绝。由于写入会改变之后会话里 Lead 系统提示的内容，DSH 会在每个 `set` 执行前请你确认（没有可用的审批通道时会拒绝执行）。工具会把结果写进同一个 `lead-presets.json`，并把它标记为「用户所有」：之后插件升级不会再覆盖它。改完不会立刻生效——**重载 bundle（或重启 DSH）后新开会话**才会用上新池子；工具返回里也会提醒 Agent 这一点。
 
 #### 兜底：用 bundle 覆盖 `lead` 声明
 

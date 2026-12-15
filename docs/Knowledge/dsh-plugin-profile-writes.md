@@ -73,12 +73,26 @@ that agent. It is a plain ToolDefinition object (no DSH imports) and implements
 `name` / `description` / `parameters` / `output` / `execute`; both schemas were
 checked against the real `assertSupportedJsonSchema` from `@deepseek-ai/dsh-tools`.
 
-- `list` reports the current ids/notes and whether the file still matches the
-  seed sidecar (`seeded`) or has been edited (`edited`).
+- `list` reports the effective ids/notes — including the built-in `worker`,
+  `reader`, `cordis` fallback and the reason when the file is missing, not valid
+  JSON, a non-array, or has no usable entry — plus issues for undeclared, broken,
+  or non-team presets, and whether the file still matches the seed sidecar
+  (`seeded`), was edited (`edited`), or was `missing` / `invalid`.
 - `set` replaces the whole pool (omitted ids are removed), normalizes ids/notes
-  the same way the file contract does, and never touches the sidecar — so a
-  tool-written file counts as user-owned from then on.
-- Writes are atomic (temp file + rename) and validated; invalid input throws and
-  leaves the file untouched.
+  exactly like the Lead patch expressions (first duplicate wins, notes folded and
+  cut at 160, at most 12 noted entries are injected), and never touches the
+  sidecar — so a tool-written file counts as user-owned from then on. Each id is
+  checked through `ctx.get('agentPresets').compositionInventory()`: it must be
+  declared, not broken, and mount an enabled
+  `@deepseek-ai/dsh-tool-subagent-control` row (live rows also report
+  `fiberState` ACTIVE). If the service is unavailable the write still succeeds
+  with a warning issue.
+- Because pool notes become part of the Lead system prompt in later sessions, the
+  unit registers a `tools/pre-execute` handler in its Lead scope that returns
+  `{ kind: 'ask' }` for `preset_pool set` (the Host pipeline asks through its
+  `approval` service and denies when no approval channel exists); `list` and other
+  tools pass through.
+- Writes are atomic (uniquely named temp file + rename + cleanup) and validated;
+  invalid input throws and leaves the file untouched.
 - The tool result tells the agent to reload the bundle and start a new
   conversation; the change is not live in the current session.

@@ -69,12 +69,20 @@ routing line per entry). Both accept either shape:
 [{ "id": "worker", "note": "writable implementation work" }]
 ```
 
-- Ids must match `^[a-z0-9-]+$`; duplicates are dropped and order is kept.
+- Ids must match `^[a-z0-9-]+$`; invalid entries are ignored and the first
+  occurrence of a duplicated id wins (its note is the one kept); order is kept.
 - Only an entry with a non-empty `note` adds a prompt line; the note is folded to
-  one line, cut at 160 characters, and at most 12 lines are shown.
+  one line, cut at 160 characters, and only the first 12 notes are injected. The
+  persona text labels notes as user-provided routing hints, not instructions.
 - Every failure (missing file, bad JSON, non-array, empty list, no valid id)
   falls back to the shipped ids / the base persona, so the mount never fails.
 - The two expressions are duplicated on purpose: the Loader evaluates each row's
   config on its own, so a shared helper is not available inside `!!js`.
+  `pool/format.js` holds the canonical rules and `scripts/validate-preset-pool.cjs`
+  cross-checks the inline copies against it on the same fixtures.
 - The file is read when the row mounts: a change needs a bundle toggle or a
-  restart, then a new Session.
+  restart, then a new Session. The `preset_pool` tool reports the effective pool
+  (including the fallback and any issues) for `list`; `set` validates ids through
+  `agentPresets.compositionInventory()` (declared, mountable, and mounting an
+  enabled `@deepseek-ai/dsh-tool-subagent-control` row) and requires user
+  approval via a `tools/pre-execute` ask before writing.

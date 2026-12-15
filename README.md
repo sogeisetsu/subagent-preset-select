@@ -12,25 +12,34 @@ Two teammate presets ship with it: the writable **Worker** and the read-only
 **Reader**.
 
 Requires **DSH 0.2.2-rc.5 or newer** (DeepSeek Harness). There is no upper bound;
-the verified runtime is 0.2.2-rc.5 Desktop.
+acceptance runs are recorded in the repository's
+[verification report](https://github.com/sogeisetsu/subagent-preset-select/blob/main/docs/verification.md).
 
 ## Lead vs `standard`
 
 **`lead` adds three things to the `standard` preset**: its `subagent` tool can
 assign a different preset to each child (`allowedAgentPresets`), its persona adds
 one routing line per preset `note` from `<profile>/lead-presets.json`, and it
-mounts the `preset_pool` tool so the agent can edit that file. The rest of the
-composition — instructions, skills, markets, and the other tools — is identical to
+mounts the `preset_pool` tool so the agent can edit that file. It also differs in
+three deliberate ways: it leaves out `tool-cordis` (the Creator-mode inspect tools
+stay in the `cordis` preset), it disables the `apply_patch` file tool
+(`tool-fs` with `applyPatch: false`), and it carries a compatibility row for the
+pre-0.2.3 Office package that disables itself on newer DSH. The rest of the
+composition — instructions, skills, markets, and the other tools — matches
 `standard`. Think of it as an **enhanced `standard` that can pick a preset for every
 subagent**.
+
+Because a preset is a resolved module list and DSH has no preset inheritance,
+`lead` copies the shipped `standard` rows; a DSH upgrade that renames or adds a
+preset package can require a new release of this bundle.
 
 | | `standard` (built-in) | `lead` (this bundle) |
 |---|---|---|
 | child preset | inherits the parent's preset | chosen per child via `agent_preset` |
 | `agent_preset` values | — | `worker`, `reader`, `cordis` (configurable) |
 | persona routing hints | — | one line per `note` in `<profile>/lead-presets.json` |
-| preset-pool editing | — | `preset_pool` tool (`list` / `set`) |
-| everything else | the standard composition | identical to `standard` |
+| preset-pool editing | — | `preset_pool` tool (`list` / `set`, writes require approval) |
+| everything else | the standard composition | the standard composition, minus `tool-cordis` and `apply_patch`, plus the Office compatibility row |
 | use it for | default sessions | sessions that delegate with a chosen preset |
 
 ## Assignable preset pool
@@ -41,10 +50,10 @@ subagent**.
 | `reader` | no | no | read-only investigation and reporting |
 | `cordis` (Creator mode) | yes | yes | a child that develops plugins in Creator mode |
 
-The pool comes from the `allowedAgentPresets` field in the `lead` declaration.
-By default it holds `worker`, `reader`, and `cordis`, and a JSON file beside the
-profile can replace it with your own list — see **Change the assignable preset
-pool**. A preset must appear in that pool to be assignable.
+The default pool is `worker`, `reader`, and `cordis`; a JSON file beside the
+profile replaces it with your own list — see **Change the assignable preset
+pool**. A preset must appear in that pool to be assignable, and a preset used
+there must mount `@deepseek-ai/dsh-tool-subagent-control` to take part in a team.
 
 ## Installation
 
@@ -53,7 +62,7 @@ pool**. A preset must appear in that pool to be assignable.
 1. Open **Plugins** in the sidebar and click **Add plugin**.
 2. Paste one of these and confirm:
    - npm: `dsh-subagent-preset-select@latest` — or pin a version, e.g.
-     `dsh-subagent-preset-select@1.8.0`.
+     `dsh-subagent-preset-select@1.9.0`.
    - GitHub: `https://github.com/sogeisetsu/subagent-preset-select`.
    - A local checkout directory path.
 3. Wait until the bundle row appears and is enabled.
@@ -103,9 +112,10 @@ Omit `agent_preset` and the child inherits the parent's preset.
 To see which preset a child runs: open its conversation — the session header
 names the preset. While the parent stays on screen, open the Session panel (the
 toggle in its header): a **Subagent presets** section lists one row per preset
-(`<preset id> ×<count>`), and the row's hover card names the children running it,
-separated by `、`. The panel's own subagent rows cannot show it — they are shipped
-markup with no per-row extension point.
+(`<preset id> ×<count>`), grouped across all reachable descendants, and the row's
+hover card names the subagents running it, separated by `、`. The panel's own
+subagent rows cannot show it — they are shipped markup with no per-row extension
+point.
 
 ### Change the assignable preset pool
 
@@ -118,7 +128,10 @@ has to live inside a versioned bundle.
 
 A preset is an `@deepseek-ai/dsh-agent-preset` declaration. Its `config` requires
 `id` (lowercase letters, digits, and hyphens) and `plugins` (which may be empty);
-`name`, `description`, and `order` are optional:
+`name`, `description`, and `order` are optional. A preset used in the pool must
+mount `@deepseek-ai/dsh-tool-subagent-control` so the child can use
+`send_message` / `list_agents` / `wait_agent` in a team; `preset_pool set`
+rejects a preset that does not:
 
 ```yaml
 - insert:
@@ -127,7 +140,11 @@ A preset is an `@deepseek-ai/dsh-agent-preset` declaration. Its `config` require
       config:
         id: my-reviewer
         name: My reviewer
-        plugins: []
+        plugins:
+          - id: tool-subagent-control
+            name: '@deepseek-ai/dsh-tool-subagent-control'
+            config:
+              interrupt: false
 ```
 
 Install the bundle that declares it from **Plugins → Add plugin**, then wait
@@ -157,15 +174,20 @@ carry a `note`:
   sidecar to get a fresh seed.
 - The file **replaces** the built-in pool, so list every id you want to keep.
   Without the file the pool stays `worker`, `reader`, `cordis`.
-- Only ids made of lowercase letters, digits, and hyphens are used; duplicates
-  are dropped and the order is kept. A plain string array is still valid.
-- A `note` is a **routing hint for the model**, not a description for the preset
-  roster: the Lead preset adds one line per note to its own prompt, so the model
-  knows which child preset to pick without any preset name being hard-coded in
-  the bundle. Notes are folded to one line, cut at 160 characters, and at most 12
-  are shown; entries without a note add nothing.
+- Only ids made of lowercase letters, digits, and hyphens are used; invalid
+  entries are ignored and the first occurrence of a duplicated id wins (its note
+  is the one kept). Order is preserved. A plain string array is still valid.
+- A `note` is a **user-provided routing hint for the model**, not a description
+  for the preset roster and not an instruction: the Lead preset adds one line
+  per note to its own prompt, so the model knows which child preset to pick
+  without any preset name being hard-coded in the bundle. The persona text marks
+  notes as hints rather than instructions. Notes are folded to one line, cut at
+  160 characters, and only the first 12 are injected; entries without a note add
+  nothing, and every remaining id stays assignable.
 - A missing file, broken JSON, a non-array, an empty array, or a file with no
-  usable id falls back to the default pool — DSH still starts.
+  usable id falls back to the default pool — DSH still starts. `preset_pool list`
+  reports that effective fallback together with the reason and flags ids that are
+  undeclared, broken, or lack `tool-subagent-control`.
 - The pool is read when this bundle's row mounts: toggle the bundle off and on
   in **Plugins** (or restart DSH), then start a **new** conversation.
 
@@ -182,10 +204,14 @@ The Lead preset ships a `preset_pool` tool, so you can talk to the agent directl
   omit are removed.
 - "Change the note of `cordis` to: use it when changing DSH configuration."
 
-The tool writes the same `lead-presets.json` and leaves it marked as user-owned,
-so later bundle upgrades will not overwrite it. Nothing takes effect immediately:
-**reload the bundle (or restart DSH) and start a new conversation**; the tool
-result tells the agent the same thing.
+`set` validates every id against the declared presets: unknown ids, presets that
+cannot be mounted, and presets that do not mount `tool-subagent-control` are
+rejected. Because a write changes what the Lead prompt injects in later
+sessions, DSH asks you to approve each `set` before it runs (and denies it when
+no approval channel is available). The tool writes the same `lead-presets.json`
+and leaves it marked as user-owned, so later bundle upgrades will not overwrite
+it. Nothing takes effect immediately: **reload the bundle (or restart DSH) and
+start a new conversation**; the tool result tells the agent the same thing.
 
 #### Fallback: override the `lead` declaration with a bundle
 

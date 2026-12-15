@@ -18,7 +18,8 @@ npm run validate            # validate-patch.cjs, validate-preset-pool.cjs,
                             # expression and persona text, the seeding rules, the pool tool, and the changelog
 npm run validate:preset-pool
                             # only the <profile>/lead-presets.json check (15 pool
-                            # fixtures + 7 persona-note fixtures)
+                            # fixtures + 8 persona-note fixtures + a format.js
+                            # cross-check of the inline rules)
 npm run validate:client     # only the browser-artifact smoke check
 npm run validate:pool-seed  # only the pool seeding/upgrade rules (9 cases)
 npm run validate:pool-tool  # only the preset_pool tool (registration, list/set, rejections)
@@ -95,10 +96,11 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
     Office package name and our `tool-preset-pool` row (25 total); its intended
     changes are the spawn `tool-subagent` row's `allowedAgentPresets` (the
     model-visible `agent_preset` enum), the `persona` row's `prefix`, the
-    `tool-office` / `tool-document` pair (each disables itself through the Host
-    inventory probe, because a preset row needs a literal `name` and a disabled
-    row is never imported), and the `tool-preset-pool` row that registers the
-    `preset_pool` tool.
+    `tool-office` / `tool-document` pair (each uses a literal `name` and a
+    fail-closed package probe through the Host inventory plus a Node-resolution
+    fallback; when the probe is inconclusive both rows stay disabled, because a
+    disabled row is never imported and an enabled missing module fails the whole
+    mount), and the `tool-preset-pool` row that registers the `preset_pool` tool.
     The first two are `!!js` expressions reading `<profile>/lead-presets.json`: the enum
     takes the ids, the prefix appends one routing line per `{ id, note }` entry,
     and both return their shipped fallback on every failure. The file may hold a
@@ -120,7 +122,16 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
     must not fail the mount. The same unit's `tool.js` registers `preset_pool`
     (`list` / `set`) for the Lead preset so the agent can add, retitle, and remove
     pool entries; a tool write leaves the sidecar alone, which makes the file
-    user-owned and therefore never auto-updated.
+    user-owned and therefore never auto-updated. `list` reports the effective
+    pool (built-in fallback plus issues when the file is missing, invalid, or
+    names undeclared / broken / non-team presets); `set` validates the requested
+    ids through `agentPresets.compositionInventory()` and requires an enabled
+    `@deepseek-ai/dsh-tool-subagent-control` row, and registers a
+    `tools/pre-execute` handler that returns `{ kind: 'ask' }` for every `set`,
+    so the Host asks the user before a pool write changes future Lead prompts.
+    `pool/format.js` owns the canonical normalization rules, the atomic writer,
+    and the built-in fallback; the two patch expressions duplicate the rules and
+    `scripts/validate-preset-pool.cjs` cross-checks them against `format.js`.
 - `allowedAgentPresets` lists only presets that mount `tool-subagent-control`. A
   child can use only the tools its own preset declares, so a preset without that
   row gives the teammate no `send_message`, `list_agents`, or `wait_agent`: inside
@@ -148,10 +159,14 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   `dsh.client`), because `dsh-client-modules` only treats a bare package-name row
   as a client row. The client half fills
   one activity section on the shipped `sessionPanelActivities` service: one
-  `<preset id> ×<count>` row per preset, with that group's child labels joined by
-  `、` in the row's hover card (`details.description`), because the panel owns row
-  markup and a row carries a single line. It reads the parent's `subagentCatalog`
-  projection and each child's `agentPreset` projection. The old extension point
+  `<preset id> ×<count>` row per preset, with that group's labels from all
+  reachable descendant subagents joined by `、` in the row's hover card
+  (`details.description`), because the panel owns row markup and a row carries a
+  single line. It traverses every Session's `subagentCatalog` projection
+  (cycle-safe, skipping `external` leaves) and reads each child's `agentPreset`
+  projection, using the shipped label fallback (`label`, Session title, entry
+  name for continuable/external, id otherwise); subscribing triggers one
+  `refreshProjections` of the observed Session. The old extension point
   (`conversation.session.header.actions.subagent.footer`, the catalog popup's
   footer) was removed in DSH 0.2.2-rc.3 — `docs/upgrade-guide/v0.2.2-rc.3/
   session-panel-entries` — so a registration there is silently dead and must never
@@ -330,8 +345,9 @@ release must not make anyone edit config; a PATCH must not make anyone notice.
 - Keep the patch insert-only and keep `lead` a faithful copy of the shipped
   `standard` row; the intentional config changes are the spawn row's
   `allowedAgentPresets`, the persona `prefix`, the `tool-office` /
-  `tool-document` pair (literal `name`s, each disabled by the inventory probe),
-  and the `tool-preset-pool` row.
+  `tool-document` pair (literal `name`s, each gated by the fail-closed package
+  probe; both stay disabled when it is inconclusive), and the `tool-preset-pool`
+  row.
   The first two are `!!js` expressions reading
   `<profile>/lead-presets.json` and fall back to `worker`, `reader`, `cordis`
   (ids) / the base persona (text).
@@ -431,7 +447,7 @@ message is lost.
   only while it is untouched (sidecar `.dsh-subagent-preset-select.pool-state.json`,
   old copy kept as `lead-presets.json.bak`); an edited file is never rewritten.
   `scripts/scan-sessions.cjs` records the exposed `agent_preset` enum, which is
-  the cheapest evidence that the file was picked up. The Lead preset also mounts `preset_pool` (`list` / `set`) — the only way an agent can edit the file, because the session file tools cannot write the profile directory; a tool write leaves the sidecar untouched, so upgrades never overwrite it.
+  the cheapest evidence that the file was picked up. The Lead preset also mounts `preset_pool` (`list` / `set`) — the only way an agent can edit the file, because the session file tools cannot write the profile directory; a tool write leaves the sidecar untouched, so upgrades never overwrite it. `set` requires user approval (`tools/pre-execute` ask) and validates each id against the declared preset compositions with `tool-subagent-control` enabled; `list` reports the effective fallback and issues. Hand-edited files are not validated at mount, so the Lead patch still silently falls back on broken JSON while `preset_pool list` reports why.
 - A browser artifact (`dsh.client` / `exports["./client"]`) enters the page's module
   graph at page load. Toggling the bundle reloads only the Host half, and Desktop
   has no working Ctrl+R reload, so after editing `preset-label/client.js` quit

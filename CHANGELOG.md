@@ -25,6 +25,12 @@
 - 会话面板的「子智能体预设」分区改为遍历所有可达后代子智能体（防环、跳过 `external`），标签回退对齐官方 `describeCatalogEntry`（`label` → 会话标题 → continuable/external 的名称或其余模式的 id），不再因为缺少 `entry.name` 而静默漏掉子智能体；首次订阅时触发一次父会话的 `refreshProjections`。
 - 内部：`scripts/validate-client.cjs` 覆盖孙辈分组、one-shot/unknown 无 label 回退、`external` 跳过、目录循环、刷新只触发一次及刷新拒绝不产生未处理拒绝。
 
+### 文档
+
+- `package.json` 描述、`locale/en.json` 与 `locale/zh.json` 的落地页文案改成「会话面板中的子智能体预设分区」，不再指向 1.9.0 前的子智能体目录底部标签。
+- `README.md` / `README.zh.md` 同步：Lead 与 `standard` 的实际差异（不含 `tool-cordis`、关闭 `apply_patch`、Office 兼容行，以及整份复制 `standard` 的升级风险）、面板分区跨可达后代分组、预设池的校验/审批/重复 id 首条生效/前 12 条 note 注入说明、自定义预设示例需挂载 `tool-subagent-control`、安装钉版本示例改为 `1.9.0`、验证说明改为指向验收报告。
+- `AGENTS.md`、`CONTRIBUTING.md`、`docs/Knowledge/dsh-agent-presets.md`、`docs/Knowledge/dsh-plugin-profile-writes.md`、`docs/acceptance/preset-pool-check.md` 同步预设池规则、`preset_pool list/set` 语义、审批 ask、失败关闭的 office 探测与会话面板后代遍历的说明。
+
 ## [1.9.0] - 2026-12-13
 
 ### 修复
