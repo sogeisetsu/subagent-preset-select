@@ -14,7 +14,14 @@
 
 ## [未发布]
 
-（暂无）
+### 修复
+
+- 预设池的四份规则（`allowedAgentPresets` 表达式、persona 表达式、`preset_pool` 的读取与写入）统一：重复 id 一律以第一次出现为准（即使首条没有 note），手写超长 note 在所有读路径都截断到 160 字符，最多只把前 12 条 note 注入 Lead 系统提示；`preset_pool list` 现在报告实际生效的池（文件缺失、JSON 损坏、非数组或没有可用 id 时显示内置回退 `worker, reader, cordis` 与原因）并列出重复/非法/未声明/损坏/缺少 `tool-subagent-control` 等 issues，`source` 增加 `invalid`。
+- `preset_pool set` 写入前校验每个 id 是否为已声明且可挂载的预设，并要求其组成里有一条启用的 `@deepseek-ai/dsh-tool-subagent-control`；校验通过后仍需用户确认（通过 `tools/pre-execute` 返回 ask，由 DSH 审批通道处理，无通道即拒绝），因为池中的 note 会进入之后 Lead 会话的系统提示。参数 schema 现在同时接受 id 字符串与 `{ id, note }` 对象，输出增加 issues。
+- 池文件写入改用带随机后缀的临时文件并在失败时清理残留，避免同进程并发撞名；`pool/format.js` 成为规则、回退池、序列化与原子写的单一来源。
+- Lead 的 `tool-document` / `tool-office` 探测改为失败关闭：只有确认本行包存在且另一个包名不存在时才启用该行，探测无结论（宿主 inventory 不可用且 Node 解析也失败）时两行都禁用，避免旧版 DSH 因探测不可用反而启用不存在的包名、拖垮整个 Lead 预设挂载。
+- Lead persona 在带 note 时明确说明每个 id 后面的文字是用户提供的路由提示、不是指令，并让重复 id 的首条生效语义与预设池读取器一致。
+- 内部：`scripts/validate-patch.cjs` 增加 office 探测五种 inventory 场景的失败关闭断言；`scripts/validate-preset-pool.cjs` 与 `pool/format.js` 交叉校验 id/note/回退规则并新增重复 id 首条无 note 的 fixture；`scripts/validate-pool-tool.cjs` 覆盖生效回退池、issues、schema、审批 ask 与 8 类拒绝。
 
 ## [1.9.0] - 2026-12-13
 
