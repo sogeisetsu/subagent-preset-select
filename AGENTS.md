@@ -342,6 +342,11 @@ release must not make anyone edit config; a PATCH must not make anyone notice.
   use the repository's configured Git identity.
 - Evidence first: acceptance claims cite real tool output; the curated summary
   goes to `docs/verification.md`, the runbook to `docs/acceptance/`.
+- State the supported DSH range accurately. This bundle targets DSH `0.2.2-rc.5`
+  or newer (`engines.dsh: >=0.2.2-rc.5`, no upper bound); when editing READMEs,
+  release notes, metadata, comments, or tests, never copy an outdated or different
+  adapted DSH version. Check the stated version against `package.json` and the
+  acceptance records in `docs/verification.md`.
 - Keep the patch insert-only and keep `lead` a faithful copy of the shipped
   `standard` row; the intentional config changes are the spawn row's
   `allowedAgentPresets`, the persona `prefix`, the `tool-office` /
