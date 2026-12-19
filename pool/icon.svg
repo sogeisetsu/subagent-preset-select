@@ -1,5 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" role="img" aria-label="A user-editable preset pool file">
-  <rect x="7" y="6" width="22" height="24" rx="3" fill="none" stroke="#4D6BFE" stroke-width="2"/>
-  <path d="M12 13H24M12 18H24M12 23H19" fill="none" stroke="#7A86A6" stroke-width="2" stroke-linecap="round"/>
-  <circle cx="26" cy="26" r="4" fill="#D97706"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" aria-label="A user-editable preset pool file" role="img" viewBox="0 0 36 36"><rect width="22" height="24" x="7" y="6" fill="none" stroke="#4D6BFE" stroke-width="2" rx="3"/><path fill="none" stroke="#7A86A6" stroke-linecap="round" stroke-width="2" d="M12 13H24M12 18H24M12 23H19"/><circle cx="26" cy="26" r="4" fill="#D97706"/></svg>
