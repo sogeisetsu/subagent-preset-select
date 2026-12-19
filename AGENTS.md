@@ -55,7 +55,8 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   framework beyond these validators. CI (`.github/workflows/validate.yml`, Node
   22) runs `npm install --no-audit --no-fund` and then `npm run validate`.
 - Packaging check: `npm pack --dry-run --json` must list only runtime files
-  (patch, subpath plugins, locale, icon, and the READMEs `meta.detail` names).
+  (patch, subpath plugins, locale, icon, the READMEs `meta.detail` names, and
+  the README images under `assets/` the detail page resolves beside them).
 - Publishing runs on GitHub Actions: `.github/workflows/publish.yml` publishes a
   release tag to npm (`gh workflow run publish.yml -f tag=v<version>` for a manual
   run). Publishing uses npm Trusted Publishing (OIDC): the job needs `id-token: write`
@@ -391,7 +392,9 @@ release must not make anyone edit config; a PATCH must not make anyone notice.
 - Display metadata: `meta.title` / `meta.description` / `meta.detail` in
   `locale/<language>.json`; subpath rows read `<subpath>/locale/<language>.json`.
   Keep `meta.detail` naming the README of that language (`README.md`,
-  `README.zh.md`).
+  `README.zh.md`). The detail page resolves relative image destinations beside
+  the selected document, so a README screenshot ships in `files` (today
+  `assets/`) and is referenced from both READMEs by that relative path.
 - Component titles stay English in every locale (`meta.title` is the same string
   in `en.json` and `zh.json`): the Plugins page shows the component name, not a
   translated product name. Only `meta.description` is localized. The package
@@ -412,9 +415,10 @@ release must not make anyone edit config; a PATCH must not make anyone notice.
 - Packaging: `package.json` `files` stays runtime-only — the patch, the subpath
   plugins with their locales and icons (including the Host-only `pool` unit),
   `locale/*.json`, the bundle icon, and the two READMEs that the plugin page's
-  `meta.detail` names. `AGENTS.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `docs/`,
-  `scripts/`, and `.github/` stay out of the tarball, so users install only what
-  the plugin needs at runtime.
+  `meta.detail` names, plus the README images under `assets/` that the detail
+  page resolves beside them. `AGENTS.md`, `CHANGELOG.md`, `CONTRIBUTING.md`,
+  `docs/`, `scripts/`, and `.github/` stay out of the tarball, so users install
+  only what the plugin needs at runtime.
 
 ## Knowledge base
 

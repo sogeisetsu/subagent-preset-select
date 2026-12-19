@@ -118,6 +118,10 @@ reachable descendants, and the row's hover card names the subagents running it,
 separated by `、`. A subagent row's own text still cannot show the preset — it is
 shipped markup with no inline-text slot.
 
+![Hovering a Subagent row in the Session panel shows its preset in the hover card](assets/subagent-row-preset-hover.png)
+
+*Hovering a Subagents row shows the preset that subagent was started with.*
+
 ### Change the assignable preset pool
 
 Two separate things: a custom preset must be **declared** (that still needs a

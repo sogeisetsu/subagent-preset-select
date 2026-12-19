@@ -30,6 +30,7 @@ the Agent presets, their localized docs, and the verification scripts.
 | `preset-label/` | the client unit: host half `index.js`, browser artifact `client.js`, and the package-root `cordis.patch.yml` |
 | `pool/` | the Host-only unit that seeds `<profile>/lead-presets.json` and keeps it in sync while the user has not edited it (`index.js`, `cordis.patch.yml`, `locale/`, `icon.svg`) |
 | `locale/{en,zh}.json` | bundle card text and the per-language `meta.detail` |
+| `assets/` | README images the plugin detail page shows: relative destinations resolve beside the selected README, so these files ship through `package.json` `files` |
 | `scripts/` | the validators (`validate-patch`, `validate-preset-pool`, `validate-client`, `validate-pool-seed`, `validate-pool-tool`, `validate-changelog`), the session-log scanner, the two ghost-path diagnostics, and `release-assets`; the full list is in `AGENTS.md` |
 | `docs/` | verification report, acceptance runbook, release notes, and upstream drafts |
 | `docs/Knowledge/` | reusable DSH/host/publishing facts, indexed by its `README.md` |
@@ -170,7 +171,9 @@ relative to the patch file.
 - The plugin name is English in every locale; localize descriptions in
   `locale/*.json` and `<preset>/locale/*.json`.
 - `meta.detail` names the README of that language (`README.md`,
-  `README.zh.md`); keep both READMEs in sync.
+  `README.zh.md`); keep both READMEs in sync. Relative image destinations in a
+  README resolve beside that document on the detail page, so screenshots live in
+  `assets/` and stay in `package.json` `files`.
 - Keep the bilingual pairs consistent with the project skill
   `.agents/skills/bilingual-sync/SKILL.md`: `README.md` ↔ `README.zh.md` (both
   committed) and `AGENTS.md` → `docs/Agents-zh.md` (local reading mirror,
