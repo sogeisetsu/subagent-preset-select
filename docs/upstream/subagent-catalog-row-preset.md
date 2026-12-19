@@ -15,6 +15,11 @@ this file is repository-internal.
 > because the row's `text` is composed by the shipped package. Our current
 > workaround registers its own section instead — see
 > `docs/Knowledge/dsh-session-panel-activities.md`.
+>
+> **Status 2026-12-19 (DSH 0.3.0-rc.4):** the inline ask is still open — the
+> row's `text` is still rendered directly with no slot. The bundle now uses that
+> hover-card slot for the `subagents` key (unoccupied by the shipped package) so
+> each subagent row's hover card names its preset, beside its own preset section.
 
 ## Summary
 

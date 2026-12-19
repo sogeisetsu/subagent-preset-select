@@ -26,6 +26,12 @@
  *     catalog (so the panel renders no section at all);
  *   - subscribing refreshes the parent's projections once, and a rejected
  *     refresh does not surface as an unhandled rejection.
+ *   - the artifact injects `slots` and registers exactly one slot entry on
+ *     `conversation.session.panel.activity.item.details` keyed by the shipped
+ *     `subagents` activity, with the hover copy registered in the locale
+ *     service; its component renders `Preset: <preset>` (zh `预设：<preset>`)
+ *     from the child Session's `agentPreset` projection through the standard
+ *     sessions selector hook, and returns null when no preset is recorded.
  *
  *   node scripts/validate-client.cjs
  */
@@ -39,6 +45,10 @@ const root = path.resolve(__dirname, '..')
 const PANEL_SERVICE = 'sessionPanelActivities'
 /** The activity id the artifact must claim. */
 const ACTIVITY_ID = 'subagent-presets'
+/** The shipped subagents activity's id; key of its per-row slot entries. */
+const SUBAGENTS_ACTIVITY_ID = 'subagents'
+/** The shipped hover-card body slot for one activity's item rows. */
+const ROW_DETAILS_SLOT = 'conversation.session.panel.activity.item.details'
 /** The shipped subagents activity's own order; ours sorts right after it. */
 const SUBAGENTS_ORDER = 200
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
@@ -52,6 +62,23 @@ let sessionState = { projectionsBySession: {}, byId: {} }
 let refreshCalls = []
 /** What the fake `refreshProjections` returns or throws. */
 let refreshImpl = () => Promise.resolve()
+/** Locale registrations made by the artifact. */
+const localeRegistrations = []
+/** Slot names the artifact asked to inject. */
+const slotRequests = []
+/** Slot registrations made by the artifact. */
+const slotRegistrations = []
+/** React stub: components are plain functions returning element trees. */
+const ReactStub = {
+  createElement(type, props, ...children) {
+    return { type, props: props ?? {}, children }
+  },
+}
+/** Module stub the loader hands the factory; only `react` is supported. */
+const requireStub = (specifier) => {
+  if (specifier === 'react') return ReactStub
+  throw new Error(`the browser artifact requested an unsupported module: ${specifier}`)
+}
 
 /** Fake browser context: enough of `ctx` for the artifact's `apply`. */
 const clientContext = {
@@ -79,7 +106,26 @@ const clientContext = {
       return refreshImpl(sessionId)
     },
   },
-  locale: { resolveText: (text) => text.en },
+  locale: {
+    resolveText: (text) => text.en,
+    register(ns, localeOrDicts, dict) {
+      const dicts = typeof localeOrDicts === 'string'
+        ? { [localeOrDicts]: dict }
+        : localeOrDicts
+      localeRegistrations.push({ ns, dicts })
+      return () => {}
+    },
+  },
+  slots: {
+    inject(slotName, callback) {
+      slotRequests.push(slotName)
+      return callback()
+    },
+    register(options, component) {
+      slotRegistrations.push({ options, component })
+      return () => {}
+    },
+  },
 }
 
 /** The scoped context `ctx.inject` hands to the artifact. */
@@ -105,10 +151,6 @@ const clientScope = {
 function loadArtifact(source) {
   const loaded = []
   const windowStub = { __ModuleLoader__: { load: (entry) => loaded.push(entry) } }
-  /** The loader hands the factory a `require`; this artifact may not need one. */
-  const requireStub = (specifier) => {
-    throw new Error(`the browser artifact requested an unsupported module: ${specifier}`)
-  }
   try {
     // eslint-disable-next-line no-new-func
     new Function('window', 'require', source)(windowStub, requireStub)
@@ -385,6 +427,103 @@ async function checkActivity(activity) {
   notes.push(`artifact ${manifest.name}: descendants, external entries, cycles, label fallback, and refresh handling checked`)
 }
 
+/**
+ * Assert the shipped per-row hover-card slot registration and what the
+ * registered component renders from the Session store.
+ */
+function checkSlots() {
+  if (JSON.stringify(slotRequests) !== JSON.stringify([ROW_DETAILS_SLOT])) {
+    fail(`the artifact injects slots ${JSON.stringify(slotRequests)}, expected only ${JSON.stringify([ROW_DETAILS_SLOT])}`)
+  }
+  if (slotRegistrations.length !== 1) {
+    fail(`the artifact registered ${slotRegistrations.length} slot entries, expected 1`)
+    return
+  }
+  const { options, component } = slotRegistrations[0]
+  if (options?.name !== ROW_DETAILS_SLOT) {
+    fail(`slot entry name is ${JSON.stringify(options?.name)}, expected ${JSON.stringify(ROW_DETAILS_SLOT)}`)
+  }
+  if (options?.key !== SUBAGENTS_ACTIVITY_ID) {
+    fail(`slot entry key is ${JSON.stringify(options?.key)}, expected ${JSON.stringify(SUBAGENTS_ACTIVITY_ID)}`)
+  }
+  if (typeof component !== 'function') {
+    fail('the hover slot entry has no component function')
+    return
+  }
+  const ns = options?.locale
+  if (typeof ns !== 'string' || ns === '') {
+    fail('the hover slot entry must pass its locale namespace')
+    return
+  }
+  const registration = localeRegistrations.find((entry) => entry.ns === ns)
+  if (registration === undefined) {
+    fail(`the hover slot uses locale namespace ${JSON.stringify(ns)} the artifact never registered`)
+    return
+  }
+  const enDict = registration.dicts?.en
+  const zhDict = registration.dicts?.zh
+  if (enDict === undefined || zhDict === undefined) {
+    fail('the hover locale must register both en and zh dictionaries')
+    return
+  }
+  const key = Object.keys(enDict).find((candidate) =>
+    typeof enDict[candidate] === 'string' && enDict[candidate].includes('{preset}'))
+  if (key === undefined) {
+    fail('the hover locale en dictionary has no {preset} template')
+    return
+  }
+  if (typeof zhDict[key] !== 'string') {
+    fail(`the hover locale zh dictionary is missing ${JSON.stringify(key)}`)
+  }
+  const translate = (dict) => (k, params) => {
+    let text = dict[k]
+    if (typeof text !== 'string') return k
+    if (params !== undefined) {
+      text = text.replace(/\{(\w+)\}/g, (match, name) => (name in params ? String(params[name]) : match))
+    }
+    return text
+  }
+  sessionState = {
+    projectionsBySession: {},
+    byId: {
+      child: { projectionValues: { agentPreset: 'cordis' } },
+      other: { projectionValues: { agentPreset: 'worker' } },
+      blank: { projectionValues: {} },
+    },
+  }
+  const useSessions = (selector) => selector(sessionState)
+  const render = (itemId, t) => component({ itemId, useSessions, t })
+  const textOf = (element) => {
+    if (element === null || element === undefined) return ''
+    if (typeof element === 'object') return [...(element.children ?? [])].join('')
+    return String(element)
+  }
+  const element = render('child', translate(enDict))
+  if (element === null || typeof element !== 'object') {
+    fail('the hover component rendered nothing for a child that records a preset')
+  } else {
+    if (element.props?.['data-subagent-preset'] !== 'cordis') {
+      fail(`the hover component carries data-subagent-preset ${JSON.stringify(element.props?.['data-subagent-preset'])}, expected "cordis"`)
+    }
+    if (textOf(element) !== 'Preset: cordis') {
+      fail(`the hover component reads ${JSON.stringify(textOf(element))}, expected "Preset: cordis"`)
+    }
+  }
+  if (textOf(render('child', translate(zhDict))) !== '预设：cordis') {
+    fail(`the hover component reads ${JSON.stringify(textOf(render('child', translate(zhDict))))} in zh, expected "预设：cordis"`)
+  }
+  if (textOf(render('other', translate(enDict))) !== 'Preset: worker') {
+    fail('the hover component does not follow the row itemId to that child Session preset')
+  }
+  for (const itemId of ['blank', 'missing', '']) {
+    const empty = render(itemId, translate(enDict))
+    if (empty !== null && empty !== undefined) {
+      fail(`the hover component rendered something for ${JSON.stringify(itemId)} without a recorded preset`)
+    }
+  }
+  notes.push(`artifact ${manifest.name}: ${ROW_DETAILS_SLOT} key ${SUBAGENTS_ACTIVITY_ID} renders the child preset in the row hover card`)
+}
+
 async function check(artifactPath) {
   const entry = loadArtifact(fs.readFileSync(artifactPath, 'utf8'))
   if (entry === undefined) return
@@ -395,7 +534,7 @@ async function check(artifactPath) {
   }
   let plugin
   try {
-    plugin = entry.factory()
+    plugin = entry.factory(requireStub)
   } catch (error) {
     fail(`artifact factory throws: ${error.message}`)
     return
@@ -406,7 +545,7 @@ async function check(artifactPath) {
     return
   }
   const injected = Array.isArray(plugin.inject) ? plugin.inject : []
-  for (const required of ['sessions', 'locale']) {
+  for (const required of ['sessions', 'locale', 'slots']) {
     if (!injected.includes(required)) fail(`artifact plugin does not inject ${required} (got ${JSON.stringify(injected)})`)
   }
   try {
@@ -420,6 +559,7 @@ async function check(artifactPath) {
     return
   }
   await checkActivity(clientScope.activities[0])
+  checkSlots()
 }
 
 async function main() {

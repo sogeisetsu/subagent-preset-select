@@ -17,6 +17,12 @@
  *   `<preset id> ×<count>`, with the labels of the children running it in the
  *   row's hover card (the panel owns row markup, so a row carries one line and
  *   the rest moves into its details card).
+ * - The row text of the shipped `subagents` activity is composed by that
+ *   package and has no slot, so this module also fills the shipped per-row
+ *   hover-card body slot for the `subagents` activity (keyed by the activity
+ *   id, owner prop `itemId` = the child Session id): hovering one subagent row
+ *   names the preset that child recorded. The slot is unoccupied by the
+ *   shipped package, so the registration is additive and replaces no UI.
  * - Reporting nothing is a valid state: a preset section with no rows renders
  *   nothing at all, so the panel looks exactly as shipped until a child records
  *   a preset.
@@ -29,13 +35,28 @@
  */
 window.__ModuleLoader__.load({
   id: 'dsh-subagent-preset-select',
-  factory() {
+  factory(require) {
+    const React = require('react')
+    const h = React.createElement
     /** Activity id; it is also the panel section id and the item key scope. */
     const ACTIVITY_ID = 'subagent-presets'
     /** Section order: directly after the shipped subagents activity (200). */
     const SECTION_ORDER = 210
     /** Section title, resolved through the client locale fallback chain. */
     const SECTION_TITLE = { en: 'Subagent presets', zh: '子智能体预设' }
+    /** Shipped subagents activity id; also the keyed slot entry for its rows. */
+    const SUBAGENTS_ACTIVITY_ID = 'subagents'
+    /** Shipped slot for one activity item's custom hover-card body. */
+    const ROW_DETAILS_SLOT = 'conversation.session.panel.activity.item.details'
+    /** Locale namespace of the hover-card copy passed to the slot seat. */
+    const HOVER_NS = 'subagent-preset-select'
+    /** Hover-card line naming one subagent row's preset. */
+    const HOVER_PRESET_KEY = 'hover.preset'
+    /** English and Chinese dictionaries for the hover-card line. */
+    const HOVER_DICTS = {
+      en: { [HOVER_PRESET_KEY]: 'Preset: {preset}' },
+      zh: { [HOVER_PRESET_KEY]: '预设：{preset}' },
+    }
     /** Separator between two child labels inside one preset group. */
     const JOIN = '\u3001'
     /** Multiplication sign of the `×<count>` heading. */
@@ -150,10 +171,35 @@ window.__ModuleLoader__.load({
       }
     }
 
+    /**
+     * Hover-card body of one shipped `subagents` row: the preset its child
+     * Session recorded. The owner prop `itemId` is the child Session id, and
+     * the component reads the shipped `agentPreset` projection so a late
+     * projection update re-renders the card. Rows without a recorded preset
+     * (external tasks, unread children) render nothing.
+     * @param {object} props - slot props: `itemId`, the sessions selector hook, and `t`.
+     * @returns {object|null} the hover-card line, or null when no preset is recorded.
+     */
+    function SubagentRowPreset({ itemId, useSessions, t }) {
+      const preset = useSessions(
+        (state) => state.byId[itemId]?.projectionValues?.agentPreset,
+      )
+      if (typeof preset !== 'string' || preset === '') return null
+      return h('div', {
+        'data-subagent-preset': preset,
+        style: {
+          color: 'var(--dsw-alias-label-secondary)',
+          fontSize: '12px',
+          lineHeight: '16px',
+          overflowWrap: 'anywhere',
+        },
+      }, t(HOVER_PRESET_KEY, { preset }))
+    }
+
     return {
       // Both are read lazily inside `observe`/`title`, but they must exist for
       // the plugin to load at all: without `sessions` there is nothing to group.
-      inject: ['sessions', 'locale'],
+      inject: ['sessions', 'locale', 'slots'],
       /**
        * Register the preset activity. `ctx.inject` waits for the Session panel
        * service, so load order against `dsh-client-ui-session-panel` does not
@@ -161,6 +207,10 @@ window.__ModuleLoader__.load({
        * @param {object} ctx - browser plugin context.
        */
       apply(ctx) {
+        ctx.effect(
+          () => ctx.locale.register(HOVER_NS, HOVER_DICTS),
+          'subagent-preset-select: hover locale',
+        )
         ctx.inject(['sessionPanelActivities'], (scope) => {
           scope.effect(() => scope.sessionPanelActivities.register({
             id: ACTIVITY_ID,
@@ -172,6 +222,14 @@ window.__ModuleLoader__.load({
             observe: (sessionId) => observeSession(ctx, sessionId),
           }), 'subagent-preset-select: preset activity')
         })
+        ctx.slots.inject(
+          ROW_DETAILS_SLOT,
+          () => ctx.slots.register({
+            name: ROW_DETAILS_SLOT,
+            key: SUBAGENTS_ACTIVITY_ID,
+            locale: HOVER_NS,
+          }, SubagentRowPreset),
+        )
       },
     }
   },
