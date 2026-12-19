@@ -23,6 +23,8 @@ and comment every entry with its purpose.
 dsh-subagent-preset-select-<version>.tgz
 ├── package.json                # manifest：bundle 补丁列表、files、exports、peer/engines
 ├── README.md / README.zh.md    # 双语说明；同时是插件详情页
+├── assets/                     # README 图片（插件详情页在 README 旁解析并显示）
+│   └── subagent-row-preset-hover.png  # 子智能体行悬浮卡显示预设的界面截图
 ├── LICENSE                     # MIT
 ├── icon.svg                    # 插件图标（透明背景，36×36）
 ├── locale/{en,zh}.json         # bundle 卡片文案 + 按 UI 语言的 meta.detail
@@ -35,9 +37,9 @@ dsh-subagent-preset-select-<version>.tgz
 │   └── index.js, preset.patch.yml, icon.svg, locale/{en,zh}.json
 ├── reader/                     # reader 单元：只读队友 preset
 │   └── index.js, preset.patch.yml, icon.svg, locale/{en,zh}.json
-├── preset-label/               # 客户端单元：子智能体目录弹窗底部的 preset 标签
+├── preset-label/               # 客户端单元：会话面板预设分区与子智能体行悬浮卡预设
 │   ├── index.js                # 包根行的宿主半边
-│   ├── client.js               # 浏览器产物
+│   ├── client.js               # 浏览器产物：注册预设分区与 subagents 键的 details 槽位
 │   └── cordis.patch.yml        # 包根行声明（name 等于包名）
 └── pool/                       # 池文件单元：播种 + Agent 编辑工具
     ├── index.js                # 首次挂载播种与升级判断
@@ -94,6 +96,8 @@ dsh-subagent-preset-select-<version>.tgz
 dsh-subagent-preset-select-<version>.tgz
 ├── package.json                # manifest: bundle patch list, files, exports, peer/engines
 ├── README.md / README.zh.md    # bilingual user docs; also the plugin detail page
+├── assets/                     # README images (the plugin detail page resolves them beside the README)
+│   └── subagent-row-preset-hover.png  # screenshot of the subagent row hover card showing its preset
 ├── LICENSE                     # MIT
 ├── icon.svg                    # bundle icon (transparent, 36×36)
 ├── locale/{en,zh}.json         # bundle card text + meta.detail per UI language
@@ -106,9 +110,9 @@ dsh-subagent-preset-select-<version>.tgz
 │   └── index.js, preset.patch.yml, icon.svg, locale/{en,zh}.json
 ├── reader/                     # the reader unit: read-only teammate preset
 │   └── index.js, preset.patch.yml, icon.svg, locale/{en,zh}.json
-├── preset-label/               # the client unit: preset labels under the subagent catalog
+├── preset-label/               # the client unit: the Session panel preset section and the subagent row hover-card preset
 │   ├── index.js                # host half of the package-root row
-│   ├── client.js               # browser artifact
+│   ├── client.js               # browser artifact: registers the preset section and the subagents-keyed details slot
 │   └── cordis.patch.yml        # package-root row declaration (name equals package name)
 └── pool/                       # the pool unit: seeding + the agent editor
     ├── index.js                # seeding and the upgrade decision
