@@ -14,9 +14,14 @@
 
 ## [未发布]
 
+### 新增
+
+- 会话面板的「子智能体」分区里，悬停任意一行时，该行的悬浮卡现在会显示这个子智能体启动时使用的预设（中文文案 `预设：<preset>`，英文 `Preset: <preset>`）。它通过官方面板槽位 `conversation.session.panel.activity.item.details`、以 `subagents` 为键注册，官方没有占用这个键，所以不替换任何现有 UI；没有记录预设的子会话与 `external` 条目保持不显示。独立的「子智能体预设」分组分区保持不变。
+
 ### 内部
 
 - `AGENTS.md`：新增规则要求开发时准确写明插件适配的 DSH 版本（以 `package.json` 的 `engines.dsh` 与验收记录为准），不要写错或沿用旧的适配版本。
+- `scripts/validate-client.cjs` 增加悬停预设槽位断言：桩 `react`/`slots`/`locale`，校验唯一注册的是 `subagents` 键的 `details` 槽位、中英文案、按行 `itemId` 读取子会话 `agentPreset`，以及没有预设时返回空。
 
 ## [1.10.0] - 2026-12-16
 

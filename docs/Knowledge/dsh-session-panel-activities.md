@@ -35,11 +35,29 @@ section at all. Per-item React slots exist under
 `conversation.session.panel.activity.item.{status,details,content,actions}`, keyed
 by the activity id.
 
+Recorded 2026-12-19 on DSH 0.3.0-rc.4: the shipped `ActivitySection` renders
+`item.text` directly with no slot, and the shipped `subagentActivities` composes
+that text from the catalog entry label / Session title, so an inline preset
+still needs an upstream change. The `item.details` slot's key domain is open and
+the shipped packages occupy only `background-jobs`, leaving `subagents` free for
+this bundle: its owner prop `itemId` is the child Session id for a subagent row,
+the component also receives the session-scoped standard props (`useSessions`,
+`sessionId`, ...), and `t` when the registration passes a registered locale
+namespace as `locale`. `preset-label/client.js` uses that slot to put the child's
+`agentPreset` in each subagent row's hover card.
+
 ## Evidence
 
 - `.../dsh-client-ui-session-panel/src/client/activities.ts` — the contract, plus
   the per-Session snapshot caching an `observe` implementation must respect.
 - `.../dsh-client-ui-subagent/src/client/index.ts` — registers the `subagents`
   activity (order 200), the closest working example.
+- `.../dsh-client-ui-session-panel/src/client/ActivitySection.tsx` — the row
+  markup: only `item.details`/`item.status`/`item.content`/`item.actions` have
+  slots; `item.text` is rendered directly.
+- Live `Slots.listSubTree` (`conversation.session.panel.activity.item.details`):
+  key domain "already taken: `background-jobs`"; `subagents` is not occupied.
+- `.../dsh-client-ui-jobs/src/client/index.ts` + `JobActivityViews.tsx` — the
+  shipped example of a keyed `item.details` registration and component props.
 - `scripts/validate-client.cjs` mounts our artifact against a stub context and
   asserts the contract offline.

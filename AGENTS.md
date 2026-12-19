@@ -166,15 +166,25 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   (cycle-safe, skipping `external` leaves) and reads each child's `agentPreset`
   projection, using the shipped label fallback (`label`, Session title, entry
   name for continuable/external, id otherwise); subscribing triggers one
-  `refreshProjections` of the observed Session. The old extension point
+  `refreshProjections` of the observed Session. The same client half also
+  registers the shipped per-row hover-card body slot
+  `conversation.session.panel.activity.item.details` under the `subagents` key
+  (the shipped package leaves that key unoccupied, so the entry replaces no
+  UI) and renders the preset the row's child recorded: its owner prop `itemId`
+  is the child Session id, read through the standard `useSessions` selector
+  hook, with the localized line registered in the locale namespace passed as
+  the slot's `locale`. The row's inline `text` is still composed by the shipped
+  package and has no slot. The old extension point
   (`conversation.session.header.actions.subagent.footer`, the catalog popup's
   footer) was removed in DSH 0.2.2-rc.3 — `docs/upgrade-guide/v0.2.2-rc.3/
   session-panel-entries` — so a registration there is silently dead and must never
   come back. The panel's per-child rows belong to the shipped
-  `@deepseek-ai/dsh-client-ui-subagent` and have no per-row slot, and the session
-  header label is the shipped `@deepseek-ai/dsh-client-ui-agent-preset` one; both
-  stay untouched. A row-level preset display needs an upstream change — the draft
-  lives in `docs/upstream/subagent-catalog-row-preset.md`.
+  `@deepseek-ai/dsh-client-ui-subagent`; their inline `text` has no slot (the
+  shipped per-row slots are status, hover-card details, expanded content, and
+  row-end actions), and the session header label is the shipped
+  `@deepseek-ai/dsh-client-ui-agent-preset` one; both stay untouched. Showing a
+  preset inside the row's own text needs an upstream change — the draft lives in
+  `docs/upstream/subagent-catalog-row-preset.md`.
 - `locale/{en,zh}.json` holds the bundle card text and `meta.detail`, which points
   at `README.md` (en) or `README.zh.md` (zh) so the Plugins detail page follows the
   Harness UI language.
@@ -220,7 +230,9 @@ folder and patch layer, not to splitting the package.
   assignable-pool contract (`allowedAgentPresets` may name only presets that mount
   `tool-subagent-control`), and `preset-label` reads the shipped
   `subagentCatalog` / `agentPreset` projections and registers an activity on the
-  shipped `sessionPanelActivities` service, and the `pool` unit writes
+  shipped `sessionPanelActivities` service and fills the `subagents` key of the
+  shipped `conversation.session.panel.activity.item.details` slot (an unoccupied
+  key, so it replaces no UI), and the `pool` unit writes
   `<profile>/lead-presets.json` — only while the
   file still matches the hash it seeded, and with a `.bak` before any rewrite; its `preset_pool` tool writes the same file on the agent's behalf, marking it user-owned.
   Each has a stated failure mode and mitigation in this file or in
@@ -305,6 +317,9 @@ depend on today:
 6. shipped UI behavior: the Session panel's `subagent-presets` activity section —
    its id, `order` (after the shipped subagents activity), its title, and the
    `<preset id> ×<count>` row whose child labels live in `details.description`;
+   and the preset line this bundle adds to each shipped `subagents` row's hover
+   card through the `conversation.session.panel.activity.item.details` entry
+   keyed `subagents`;
 7. the documented workflow: install paths, "a preset binds at session start",
    rollback steps.
 

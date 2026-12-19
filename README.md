@@ -111,11 +111,12 @@ Omit `agent_preset` and the child inherits the parent's preset.
 
 To see which preset a child runs: open its conversation — the session header
 names the preset. While the parent stays on screen, open the Session panel (the
-toggle in its header): a **Subagent presets** section lists one row per preset
-(`<preset id> ×<count>`), grouped across all reachable descendants, and the row's
-hover card names the subagents running it, separated by `、`. The panel's own
-subagent rows cannot show it — they are shipped markup with no per-row extension
-point.
+toggle in its header): hover any row in the **Subagents** section and its hover
+card names the preset that child was started with. A **Subagent presets** section
+also lists one row per preset (`<preset id> ×<count>`), grouped across all
+reachable descendants, and the row's hover card names the subagents running it,
+separated by `、`. A subagent row's own text still cannot show the preset — it is
+shipped markup with no inline-text slot.
 
 ### Change the assignable preset pool
 
