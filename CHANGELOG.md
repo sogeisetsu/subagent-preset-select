@@ -14,6 +14,10 @@
 
 ## [未发布]
 
+（暂无）
+
+## [1.11.0] - 2026-12-19
+
 ### 新增
 
 - 会话面板的「子智能体」分区里，悬停任意一行时，该行的悬浮卡现在会显示这个子智能体启动时使用的预设（中文文案 `预设：<preset>`，英文 `Preset: <preset>`）。它通过官方面板槽位 `conversation.session.panel.activity.item.details`、以 `subagents` 为键注册，官方没有占用这个键，所以不替换任何现有 UI；没有记录预设的子会话与 `external` 条目保持不显示。独立的「子智能体预设」分组分区保持不变。
@@ -26,6 +30,7 @@
 
 - `AGENTS.md`：新增规则要求开发时准确写明插件适配的 DSH 版本（以 `package.json` 的 `engines.dsh` 与验收记录为准），不要写错或沿用旧的适配版本。
 - `scripts/validate-client.cjs` 增加悬停预设槽位断言：桩 `react`/`slots`/`locale`，校验唯一注册的是 `subagents` 键的 `details` 槽位、中英文案、按行 `itemId` 读取子会话 `agentPreset`，以及没有预设时返回空。
+- `docs/releases/TEMPLATE.md`：文件树示例补充随包的 `assets/` 图片，并把 `preset-label/` 的注释改为会话面板预设分区与子智能体行悬浮卡。
 
 ## [1.10.0] - 2026-12-16
 
@@ -333,7 +338,8 @@
 - 离线校验脚本 `scripts/validate-patch.cjs` 与宿主机取证脚本 `scripts/scan-sessions.cjs`。
 - 首次验收：新会话（根 preset = `lead`）中 `agent_preset` 生效；子会话分别以 `worker`、`reader`、`cordis` 启动，省略参数时继承父 preset；Team 四个任务工具可用；官方 `standard` 未被覆盖。
 
-[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.10.0...HEAD
+[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.11.0...HEAD
+[1.11.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.8.1...v1.9.0
 [1.8.1]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.8.0...v1.8.1
