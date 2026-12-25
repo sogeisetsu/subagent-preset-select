@@ -45,6 +45,9 @@ const inventoryEntry = (id, extra = {}) => ({
 const defaultInventory = [
   inventoryEntry('worker'),
   inventoryEntry('reader'),
+  inventoryEntry('researcher'),
+  inventoryEntry('reviewer'),
+  inventoryEntry('verifier'),
   inventoryEntry('cordis'),
   inventoryEntry('my-reviewer'),
   { id: 'minimal', rows: [{ entryId: 'persona', moduleName: '@deepseek-ai/dsh-persona', enabled: true }] },

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Internal preset filter",
+    "description": "在新建会话选择器与设置页列表中隐藏本插件的内部角色预设（Worker、Reader、Researcher、Reviewer、Verifier）：只过滤 agentPresets/list 远程接口，指派、会话恢复与当前默认值不受影响。"
+  }
+}

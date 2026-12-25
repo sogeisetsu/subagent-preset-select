@@ -24,6 +24,9 @@ export { DEFAULT_POOL, POOL_FILE, STATE_FILE }
 export const SEED = [
   { id: 'worker', note: '可写实现类任务：能改文件、跑命令' },
   { id: 'reader', note: '只读调研：不能改文件，没有 shell' },
+  { id: 'researcher', note: '查外部文档与最新资料：可搜索抓取网页、读本地文件，不能改文件或跑命令' },
+  { id: 'reviewer', note: '只读审查改动或方案：按严重程度给出带文件与理由的意见，不能改文件或跑命令' },
+  { id: 'verifier', note: '独立验证：读代码并跑测试、构建或命令核对结论，不改源码' },
   { id: 'cordis', note: '创造模式：可以修改 DSH 配置与插件' },
 ]
 

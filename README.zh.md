@@ -6,7 +6,7 @@
 
 新增 **Lead** 预设——它打破了「子智能体只会继承父级预设」的限制：当 Lead 作为根智能体运行时，它的 `subagent` 工具带 `agent_preset` 参数，可以为每个子智能体指定不同的预设。
 
-另外附带两个现成的队友预设：可写的 **Worker** 与只读的 **Reader**。
+另外附带五个现成的队友预设：可写的 **Worker**、只读的 **Reader**、只读并可上网调研的 **Researcher**、只读审查的 **Reviewer**、能跑测试与命令验证结论的 **Verifier**。这五个都是内部角色，不会出现在新建会话的预设选择器和设置页的 Agent 预设列表里；它们只由 Lead 通过 `agent_preset` 指派。
 
 适用于 **DSH 0.2.2-rc.5 及更高版本**（DeepSeek Harness），没有版本上限；验收记录见仓库的[验收报告](https://github.com/sogeisetsu/subagent-preset-select/blob/main/docs/verification.md)。
 
@@ -19,7 +19,7 @@
 |                   | `standard`（内置） | `lead`（本插件）                     |
 | ----------------- | -------------- | ------------------------------- |
 | 子智能体的预设           | 继承父级预设         | 通过 `agent_preset` 按子智能体指定       |
-| `agent_preset` 取值 | —              | `worker`、`reader`、`cordis`（可扩展） |
+| `agent_preset` 取值 | —              | `worker`、`reader`、`researcher`、`reviewer`、`verifier`、`cordis`（可扩展） |
 | 人设路由提示            | —              | 按 `<profile>/lead-presets.json` 的 `note` 每条一行 |
 | 池文件编辑             | —              | `preset_pool` 工具（`list` / `set`，写入需用户确认） |
 | 其余部分              | 标准组合           | 与 `standard` 一致，但不含 `tool-cordis` 与 `apply_patch`，并多一条 Office 兼容行 |
@@ -27,13 +27,18 @@
 
 ## 可指派的预设池
 
-| 预设             | 能改文件 | 能跑命令 | 适用场景            |
-| -------------- | ---- | ---- | --------------- |
-| `worker`       | 能    | 能    | 被指派的实现、测试与审查    |
-| `reader`       | 不能   | 不能   | 只读调查与汇报         |
-| `cordis`（创造模式） | 能    | 能    | 需要子智能体用创造模式开发插件 |
+| 预设             | 能改文件 | 能跑命令 | 能上网 | 适用场景            |
+| -------------- | ---- | ---- | ---- | --------------- |
+| `worker`       | 能    | 能    | 不能   | 被指派的实现、测试与审查    |
+| `reader`       | 不能   | 不能   | 不能   | 纯本地只读调查与汇报      |
+| `researcher`   | 不能   | 不能   | 能    | 查外部文档与最新资料（网页搜索与抓取） |
+| `reviewer`     | 不能   | 不能   | 不能   | 只读审查改动与方案，按严重程度给意见 |
+| `verifier`     | 不能   | 能    | 不能   | 独立验证：跑测试、构建或命令核对结论，不改源码 |
+| `cordis`（创造模式） | 能    | 能    | 能    | 需要子智能体用创造模式开发插件 |
 
-默认预设池是 `worker`、`reader`、`cordis`；profile 目录下的一个 JSON 文件可以把它换成你自己的列表，见**修改可被指派的预设池**。预设必须出现在这个池里才能被指派，而池中的预设必须挂载 `@deepseek-ai/dsh-tool-subagent-control` 才能参与团队。
+默认预设池是 `worker`、`reader`、`researcher`、`reviewer`、`verifier`、`cordis`；profile 目录下的一个 JSON 文件可以把它换成你自己的列表，见**修改可被指派的预设池**。预设必须出现在这个池里才能被指派，而池中的预设必须挂载 `@deepseek-ai/dsh-tool-subagent-control` 才能参与团队。
+
+五个队友预设不会出现在新建会话的预设选择器和 **设置 → Agent 预设** 列表里——它们由 Lead 指派，不该被当成主智能体开局。这是选择界面层面的隐藏，不是 Host 级权限：会话恢复、子智能体指派、以及当前恰好是默认值的预设都不受影响；直到 DSH 上游提供「仅子智能体」声明前，程序化接口仍可把内部角色选作根会话预设。详见 [docs/upstream/preset-visibility.md](https://github.com/sogeisetsu/subagent-preset-select/blob/main/docs/upstream/preset-visibility.md)。
 
 ## 安装
 
@@ -75,6 +80,9 @@ dsh plugin --profile desktop add dsh-subagent-preset-select@latest
 - 「用 `worker` 子智能体实现 X，并跑测试。」
 - 「用 `reader` 子智能体调研 Y，然后把结论汇报回来。」
 - 「开一个 `worker` 修问题，再开一个 `reader` 审查。」
+- 「用 `researcher` 查一下这个库的最新用法，把来源链接带回来。」
+- 「让 `reviewer` 审查刚才的改动，按严重程度列出问题。」
+- 「让 `verifier` 独立跑一遍测试和构建，确认这个改动没有破坏任何东西。」
 - 「请指派一个不继承上下文的 subagent，用创造模式开发一个插件，实现我们刚才聊到的需求。」
 
 lead 会调用 `subagent` 并带上 `agent_preset`：
@@ -129,7 +137,7 @@ lead 会调用 `subagent` 并带上 `agent_preset`：
 
 - 想换预设池就改这个文件，下次挂载生效。
 - **只有你没改过它时，升级才会动它。** 本 bundle 会写一个隐藏的校验文件（`.dsh-subagent-preset-select.pool-state.json`）记录播种内容的哈希；文件仍与哈希一致时，升级才会更新默认池（旧文件留作 `lead-presets.json.bak`）；一旦你改过这个文件，以后升级永不覆盖。想重新播种：删掉池文件和这个校验文件即可。
-- 该文件会**替换**内置预设池，所以要保留的 id 都要写进去；没有这个文件时预设池仍是 `worker`、`reader`、`cordis`。
+- 该文件会**替换**内置预设池，所以要保留的 id 都要写进去；没有这个文件时预设池仍是 `worker`、`reader`、`researcher`、`reviewer`、`verifier`、`cordis`。
 - 只接受由小写字母、数字与连字符组成的 id；非法条目会被忽略，重复 id 以第一次出现为准（保留它的 note），顺序保持不变。纯字符串数组仍然有效。
 - `note` 是**用户写给模型的路由提示**，不是给预设列表看的描述，也不是指令：Lead 预设会为每条 note 在系统提示里加一行，于是模型知道该挑哪个子预设，而 bundle 里没有写死任何预设名；人设文本会说明这些 note 只是提示、不是指令。note 会被折叠成一行、截断到 160 字符，只有前 12 条会被注入；没有 note 的条目什么都不加，其余 id 仍然可以被指派。
 - 文件缺失、JSON 损坏、内容不是数组、空数组，或没有任何合法 id 时，回退到默认预设池，DSH 仍能正常启动。`preset_pool list` 会报告实际生效的回退池与原因，并标出未声明、无法挂载或缺少 `tool-subagent-control` 的 id。
@@ -181,10 +189,10 @@ my-lead-extended/
 在 `cordis.patch.yml` 里把 `allowedAgentPresets` 那行换掉（复制过来的 `!!js` 表达式会读上面那个 JSON 文件；若列表要放在这个 bundle 里，就换成字面量），并把自定义预设的声明放进同一个 `insert` 列表：
 
 ```yaml
-allowedAgentPresets: [worker, reader, cordis, my-reviewer]
+allowedAgentPresets: [worker, reader, researcher, reviewer, verifier, cordis, my-reviewer]
 ```
 
-然后在 **插件 → 添加插件** 里填这个 bundle 目录的路径。同 id 的声明会覆盖本插件的 `preset-lead`，安装后新开会话即生效。本插件保持安装即可，`worker` / `reader` / `cordis` 仍由它提供。这里的字面量白名单不会读 `lead-presets.json`。
+然后在 **插件 → 添加插件** 里填这个 bundle 目录的路径。同 id 的声明会覆盖本插件的 `preset-lead`，安装后新开会话即生效。本插件保持安装即可，`worker` / `reader` / `researcher` / `reviewer` / `verifier` / `cordis` 仍由它提供。这里的字面量白名单不会读 `lead-presets.json`。
 
 ## 参与贡献
 

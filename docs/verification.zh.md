@@ -238,3 +238,29 @@ OK ./preset-label/client.js (browser artifact)
 ### v1.9.0 — 离线套件
 
 - `npm run validate`：`validate-patch.cjs`（补丁解析、9 条 `!!js` 编译、lead 25 行、office/document 两行必须是字面量名＋清单探测）、`validate-preset-pool.cjs`（15 池 + 7 人设夹具）、`validate-client.cjs`（活动契约与分组）、`validate-pool-seed.cjs`（9 例）、`validate-pool-tool.cjs`（注册、list/set、5 种拒绝）、`validate-changelog.cjs` 全部 OK。
+## v1.12.0 验收（角色团队与内部角色过滤，离线）
+
+本次于 2026-12-26 在已安装的 DSH 0.3.0-rc.4 源码上完成离线验证；真实桌面端验收
+（新建会话选择器、设置页列表、实时 Lead 会话派发三个新角色）**尚未执行**，其人工
+验收脚本见 `docs/acceptance/roster-filter-check.md`。
+
+- `npm run validate` 七组全部通过：
+  - `validate-patch.cjs`：解析九个补丁文件（14 条 `!!js` 表达式），校验预设行：
+    `lead` 25 行；`worker` 11 行、`reader` 9 行、`researcher` 10 行、`reviewer` 9 行、
+    `verifier` 11 行；断言只读 `tool-fs`、shell 只在 `worker`/`verifier`、`tool-web`
+    只在 `researcher`，并把 `roster-filter` 的隐藏清单钉到五个内部角色 id；
+  - `validate-preset-pool.cjs`（15 池 + 8 人设夹具 + format 交叉校验）：回退池为
+    `worker, reader, researcher, reviewer, verifier, cordis`；
+  - `validate-client.cjs`、`validate-pool-seed.cjs`（9 例）、`validate-pool-tool.cjs`
+    （list 回退六个 id、种子六条、8 种拒绝）、`validate-changelog.cjs` 均 OK；
+  - `validate-roster-filter.cjs` 10 项通过：从 `agentPresets/list` 隐藏五个角色而
+    `list()` / `resolve()` / `select()` 保持未过滤；隐藏的当前默认预设仍可见；配置
+    规范化；堆叠挂载正确回退；畸形或空 roster 放行；原始错误透传。
+- 在已安装的 0.3.0-rc.4 源码中核实运行机制：
+  `dsh-api-gateway/lib/index.js` 每次调用都通过
+  `Reflect.get(callReceiver, implementation)` 取实现；`agent-preset-registry` 的
+  `agentPresets/list` 映射到 `remoteExportList`；Cordis 的 traceable 代理通过
+  `Symbol.for('cordis.original')` 暴露真实服务实例。
+- 打包：`npm pack --dry-run --json`（全局 npm 缓存在沙箱外，改用工作区缓存）列出
+  53 个运行时文件，包含三个新预设单元与 `roster-filter/`，不包含 `docs/`、
+  `scripts/` 或 `AGENTS.md`。

@@ -14,7 +14,7 @@ export const POOL_FILE = 'lead-presets.json'
 export const STATE_FILE = '.dsh-subagent-preset-select.pool-state.json'
 
 /** Preset ids used when the file is missing, unreadable, or has no usable entry. */
-export const DEFAULT_POOL = ['worker', 'reader', 'cordis']
+export const DEFAULT_POOL = ['worker', 'reader', 'researcher', 'reviewer', 'verifier', 'cordis']
 
 /** Preset ids DSH accepts, and the order/id shape the pool file documents. */
 const ID_PATTERN = /^[a-z0-9-]+$/

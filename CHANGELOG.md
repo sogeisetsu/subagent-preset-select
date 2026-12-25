@@ -14,8 +14,19 @@
 
 ## [未发布]
 
+### 新增
+
+- 新增三个内部角色预设：`researcher`（只读，挂 `tool-web` 可搜索与抓取网页，无 shell）、`reviewer`（只读，无 shell、无 web）、`verifier`（只读文件工具 + shell，可跑测试与构建核对结论）。与原有 `worker`（可写 + shell）、`reader`（只读，无 shell/web）共五个队友预设，全部挂载 `tool-subagent-control` 且不挂委派工具。
+- 内部角色不再出现在新建会话的预设选择器与 **设置 → Agent 预设** 列表：新增 Host 单元 `roster-filter` 只包装 `agentPresets/list` 的远程实现 `remoteExportList`（`config.hidden` 列出 `worker`/`reader`/`researcher`/`reviewer`/`verifier`），保留当前默认预设可见、过滤失败时放行、停用时恢复原方法；`list()`、`resolve()`、`select()`、会话恢复与子智能体指派不受影响。这是选择界面层面的隐藏，不是 Host 级权限。
+- 默认可指派预设池扩展为 `worker`、`reader`、`researcher`、`reviewer`、`verifier`、`cordis`：`lead/preset.patch.yml` 的回退枚举、`pool/format.js` 的 `DEFAULT_POOL`、首次挂载种子 `lead-presets.json` 的六条带 `note` 路由提示、`preset_pool list` 的回退说明同步更新。
+- 校验：`scripts/validate-patch.cjs` 增加五个角色的工具面断言（`tool-fs` 只读、shell 仅在 `worker`/`verifier`、`tool-web` 仅在 `researcher`）以及 `roster-filter` 隐藏清单与声明预设的一致性检查；新增 `scripts/validate-roster-filter.cjs`（`npm run validate:roster-filter`）覆盖隐藏、默认保护、只影响 `agentPresets/list`、配置规范化、堆叠挂载与清理、畸形数据放行、原始错误透传。
+- 内部：`docs/Knowledge/dsh-preset-roster-filter.md` 记录网关逐次反射分派 Remote 实现的机制与失效表现；`docs/acceptance/roster-filter-check.md` 为人工验收脚本。
+
 ### 文档
 
+- `README.md` / `README.zh.md`、`locale/{en,zh}.json`、`lead/locale/{en,zh}.json`：新增 Researcher / Reviewer / Verifier 角色表与示例，说明五个内部角色被隐藏、默认池扩展，以及「仅选择界面隐藏」的边界。
+- `AGENTS.md` / `CONTRIBUTING.md`：记录新预设单元与 `roster-filter` 单元的布局、工具面规则、隐藏清单约定和临时耦合的失效模式。
+- `docs/acceptance/preset-pool-check.md` / `docs/acceptance/lead-check.md`：默认池与枚举示例更新为六个预设；新增 `docs/acceptance/roster-filter-check.md` 人工验收脚本，`docs/verification.md` / `docs/verification.zh.md` 记录本次离线验证与未执行的 UI 验收。
 - `docs/upstream/preset-visibility.md`：记录「仅子智能体的 preset 不应出现在主会话选择器」这一上游诉求的重复讨论搜索结果（#11083 / #15234 / #16262），并把带 0.3.0-rc.4 实测证据的评论补到 #15234（https://github.com/deepseek-ai/deepseek-harness/discussions/15234#discussioncomment-20748058）；未新开重复讨论。
 
 ## [1.11.0] - 2026-12-19

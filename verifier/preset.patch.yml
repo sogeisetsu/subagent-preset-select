@@ -1,0 +1,69 @@
+# The verifier teammate preset: one `@deepseek-ai/dsh-agent-preset`-shaped
+# declaration for the `dsh-subagent-preset-select/verifier` subpath plugin
+# beside this file.
+#
+# Keeping the declaration here puts the persona, the tool list, the subpath module,
+# and the row's locale metadata in one folder. `package.json` lists this file in
+# `dsh.bundle.patch`; the preset order comes from `config.order` (14 here).
+- insert:
+    # ── verifier: read the code, run the checks, report real output ────────────
+    - id: preset-verifier
+      name: 'dsh-subagent-preset-select/verifier'
+      config:
+        id: verifier
+        name: Verifier
+        description: An independent verifier for delegated test and build checks（验证者：只读源码，可跑测试、构建和命令，用真实输出核对结论）
+        order: 14
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: |-
+                You are a verifier subagent powered by the {{model}} model. The lead agent delegated one verification task to you. Read the code and run the tests, builds, or commands needed to check the claim, reporting what you actually observed. Do not edit source files; when a check needs a change, report the needed change instead of making it. Finish with a concise report listing each command you ran, its real outcome, and anything you could not verify.
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+            disabled: !!js process.platform !== 'win32'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              write: false
+              edit: false
+              applyPatch: false
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+          - id: tool-subagent-control
+            name: '@deepseek-ai/dsh-tool-subagent-control'
+            config:
+              interrupt: false
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Researcher preset",
+    "description": "声明只读的 Researcher 队友预设：网页搜索与抓取、文件读取与搜索，以及子智能体控制工具；没有写入、编辑或 shell。"
+  }
+}

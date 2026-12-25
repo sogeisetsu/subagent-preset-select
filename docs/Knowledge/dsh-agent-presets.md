@@ -1,13 +1,15 @@
 # Agent presets: declaration, order, binding, delegation
 
-Recorded 2026-12-01 on DSH 0.2.2-rc.5 Desktop.
+Recorded 2026-12-01 on DSH 0.2.2-rc.5 Desktop; extended 2026-12-26 on 0.3.0-rc.4.
 
 ## Declaration
 
 A preset is a row named `@deepseek-ai/dsh-agent-preset` (or a subpath plugin that
 re-exports it) with `config: { id, name, description, order, plugins: [...] }`.
-Each `config.plugins` entry is an ordinary plugin row; `cordis:group` rows nest
-their own list.
+There is still no `hidden`/`subagentOnly`/`visibility` field (same on upstream
+`master` on 2026-12-26; see `docs/upstream/preset-visibility.md`). Each
+`config.plugins` entry is an ordinary plugin row; `cordis:group` rows nest their
+own list.
 
 - Preset order in the roster comes from `config.order`, **not** from the order of
   the patch files that declare them. This repo uses `lead` 2, `worker` 10,
@@ -24,8 +26,18 @@ their own list.
   `agent_preset` and the caller passes one.
 - `allowedAgentPresets` on the spawn tool is the model-visible enum. It is a
   `!!js` expression here: read `<profile>/lead-presets.json`, filter ids to
-  `^[a-z0-9-]+$`, de-duplicate, and fall back to `worker, reader, cordis` on every
-  failure.
+  `^[a-z0-9-]+$`, de-duplicate, and fall back to `worker, reader, researcher,
+  reviewer, verifier, cordis` on every failure.
+
+## The teammate team (since 1.12.0)
+
+`worker` (writable + shell), `reader` (read-only, no shell/web), `researcher`
+(read-only + `tool-web`, no shell), `reviewer` (read-only, no shell/web), and
+`verifier` (read-only files + shell) are internal roles. All mount
+`tool-subagent-control`; none mounts a delegation tool. `roster-filter` hides
+the five ids from the `agentPresets/list` Remote so the new-session picker and
+the Settings roster only offer main-agent presets; `list()`/`resolve()`/
+`select()` stay unfiltered, so delegation, resume, and the current default work.
 
 ## The teammate contract
 
@@ -75,7 +87,8 @@ routing line per entry). Both accept either shape:
   one line, cut at 160 characters, and only the first 12 notes are injected. The
   persona text labels notes as user-provided routing hints, not instructions.
 - Every failure (missing file, bad JSON, non-array, empty list, no valid id)
-  falls back to the shipped ids / the base persona, so the mount never fails.
+  falls back to the shipped ids (`worker`, `reader`, `researcher`, `reviewer`,
+  `verifier`, `cordis`) / the base persona, so the mount never fails.
 - The two expressions are duplicated on purpose: the Loader evaluates each row's
   config on its own, so a shared helper is not available inside `!!js`.
   `pool/format.js` holds the canonical rules and `scripts/validate-preset-pool.cjs`

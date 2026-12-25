@@ -87,8 +87,8 @@ for (const relative of patchFiles) {
 }
 
 // ── declarations in load order ────────────────────────────────────────────────
-/** The three preset rows, each declared by its own unit's patch file. */
-const presetItems = ['lead', 'worker', 'reader'].map((preset) => ({
+/** The preset rows, each declared by its own unit's patch file. */
+const presetItems = ['lead', 'worker', 'reader', 'researcher', 'reviewer', 'verifier'].map((preset) => ({
   row: `preset-${preset}`,
   module: `${manifest.name}/${preset}`,
   preset,
@@ -106,7 +106,12 @@ const clientItem = { row: 'preset-label', module: manifest.name, preset: undefin
  * preset branch below never inspects.
  */
 const poolItem = { row: 'preset-pool', module: `${manifest.name}/pool`, preset: undefined, file: './pool/cordis.patch.yml' }
-const expected = [...presetItems, clientItem, poolItem]
+/**
+ * The roster-filter row: a Host-only unit that hides this bundle's internal
+ * role presets from the `agentPresets/list` Remote. It declares no preset.
+ */
+const rosterFilterItem = { row: 'preset-roster-filter', module: `${manifest.name}/roster-filter`, preset: undefined, file: './roster-filter/cordis.patch.yml' }
+const expected = [...presetItems, clientItem, poolItem, rosterFilterItem]
 const actualIds = rows.map((row) => row.id)
 if (JSON.stringify(actualIds) !== JSON.stringify(expected.map((item) => item.row))) {
   fail(`insert ids across patch files are ${JSON.stringify(actualIds)}`)
@@ -226,7 +231,7 @@ else {
     if (typeof allowed !== 'string' || allowed.trim() === '') {
       fail(`lead: allowedAgentPresets must be the !!js expression reading lead-presets.json, got ${JSON.stringify(allowed)}`)
     } else {
-      for (const id of ['worker', 'reader', 'cordis']) {
+      for (const id of ['worker', 'reader', 'researcher', 'reviewer', 'verifier', 'cordis']) {
         if (!new RegExp(`['"]${id}['"]`).test(allowed)) {
           fail(`lead: allowedAgentPresets expression no longer names the fallback id ${JSON.stringify(id)}`)
         }
@@ -316,12 +321,27 @@ else {
       fail(`lead: tool-preset-pool config.profileDir must be the !!js baseUrl expression, got ${JSON.stringify(profileDir)}`)
     }
   }
-  notes.push(`lead: ${leadPlugins.length} rows, spawn tool reads allowedAgentPresets from lead-presets.json (fallback worker, reader, cordis)`)
+  notes.push(`lead: ${leadPlugins.length} rows, spawn tool reads allowedAgentPresets from lead-presets.json (fallback worker, reader, researcher, reviewer, verifier, cordis)`)
 }
 
-for (const id of ['worker', 'reader']) {
+/**
+ * Teammate role expectations: read-only roles must keep tool-fs read-only, only
+ * roles that must run commands mount a shell, and only the researcher mounts web.
+ */
+const teammates = [
+  { id: 'worker', shell: true, web: false, writable: true },
+  { id: 'reader', shell: false, web: false, writable: false },
+  { id: 'researcher', shell: false, web: true, writable: false },
+  { id: 'reviewer', shell: false, web: false, writable: false },
+  { id: 'verifier', shell: true, web: false, writable: false },
+]
+for (const spec of teammates) {
+  const { id } = spec
   const preset = presets.get(id)
-  if (preset === undefined) continue
+  if (preset === undefined) {
+    fail(`${id} preset is missing`)
+    continue
+  }
   const plugins = preset.config?.plugins
   if (!Array.isArray(plugins)) {
     fail(`${id}: config.plugins is not a list`)
@@ -334,10 +354,53 @@ for (const id of ['worker', 'reader']) {
   if (ids.includes('tool-subagent')) fail(`${id}: must not mount a delegation tool`)
   const fsRow = plugins.find((plugin) => plugin.id === 'tool-fs')
   if (!fsRow) fail(`${id}: missing tool-fs`)
-  if (id === 'reader' && !(fsRow.config && fsRow.config.write === false && fsRow.config.edit === false)) {
-    fail('reader: tool-fs is not read-only')
+  else if (!spec.writable) {
+    const config = fsRow.config ?? {}
+    if (!(config.write === false && config.edit === false && config.applyPatch === false)) {
+      fail(`${id}: tool-fs must be read-only (write, edit, and applyPatch all false)`)
+    }
+  }
+  const shellRows = ['tool-bash', 'tool-pwsh'].filter((rowId) => ids.includes(rowId))
+  if ((shellRows.length > 0) !== spec.shell) {
+    fail(`${id}: shell rows present=${String(shellRows.length > 0)}, expected ${String(spec.shell)}`)
+  }
+  if (spec.shell && shellRows.length !== 2) {
+    fail(`${id}: shell roles must mount both tool-bash and tool-pwsh`)
+  }
+  if (spec.shell && shellRows.length === 2) {
+    const bash = plugins.find((plugin) => plugin.id === 'tool-bash')
+    const pwsh = plugins.find((plugin) => plugin.id === 'tool-pwsh')
+    const win32 = typeof bash.disabled === 'string' && bash.disabled.includes("process.platform === 'win32'")
+    const nonWin32 = typeof pwsh.disabled === 'string' && pwsh.disabled.includes("process.platform !== 'win32'")
+    if (!win32 || !nonWin32) fail(`${id}: shell rows must select by platform through !!js`)
+  }
+  const webRow = plugins.find((plugin) => plugin.id === 'tool-web')
+  if ((webRow !== undefined) !== spec.web) {
+    fail(`${id}: tool-web present=${String(webRow !== undefined)}, expected ${String(spec.web)}`)
+  }
+  if (spec.web && (webRow.name !== '@deepseek-ai/dsh-tool-web' || webRow.config?.fetch !== true)) {
+    fail(`${id}: tool-web must mount @deepseek-ai/dsh-tool-web with fetch: true`)
   }
   notes.push(`${id}: ${plugins.length} rows`)
+}
+
+// ── the roster-filter unit: hides internal role presets from the human roster ─
+if (manifest.exports?.['./roster-filter'] !== './roster-filter/index.js') {
+  fail(`exports["./roster-filter"] is ${JSON.stringify(manifest.exports?.['./roster-filter'])}, expected ./roster-filter/index.js`)
+}
+if (!Array.isArray(manifest.files) || !manifest.files.includes('roster-filter')) fail('files does not ship the roster-filter unit')
+for (const relative of ['./roster-filter/index.js', './roster-filter/cordis.patch.yml', './roster-filter/icon.svg', './roster-filter/locale/en.json', './roster-filter/locale/zh.json']) {
+  if (!fs.existsSync(path.join(root, relative))) fail(`${relative} is missing`)
+}
+const rosterFilterRow = rows.find((row) => row.id === 'preset-roster-filter')
+if (rosterFilterRow === undefined) fail('preset-roster-filter row is missing')
+else {
+  const hidden = rosterFilterRow.config && rosterFilterRow.config.hidden
+  const expectedHidden = ['worker', 'reader', 'researcher', 'reviewer', 'verifier']
+  if (JSON.stringify(hidden) !== JSON.stringify(expectedHidden)) {
+    fail(`preset-roster-filter: config.hidden is ${JSON.stringify(hidden)}, expected ${JSON.stringify(expectedHidden)}`)
+  }
+  notes.push('roster-filter: hides worker, reader, researcher, reviewer, verifier from agentPresets/list')
 }
 
 // ── row ids are unique per preset ─────────────────────────────────────────────

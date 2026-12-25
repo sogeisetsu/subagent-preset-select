@@ -235,7 +235,7 @@ const OUTPUT_SCHEMA = {
 const DESCRIPTION = [
   'Read or replace the pool of presets the Lead agent may assign to subagents.',
   'The pool lives in lead-presets.json in the DSH profile directory and is what the `agent_preset` parameter of the subagent tool offers.',
-  '`list` reports the effective pool: when the file is missing or unreadable it shows the built-in fallback (worker, reader, cordis) and lists issues; issues also flag ids that are undeclared, broken, or lack tool-subagent-control.',
+  '`list` reports the effective pool: when the file is missing or unreadable it shows the built-in fallback (worker, reader, researcher, reviewer, verifier, cordis) and lists issues; issues also flag ids that are undeclared, broken, or lack tool-subagent-control.',
   'Use `set` with the complete new list to add, retitle, or remove presets (ids you omit are removed). Each id must be a declared, mountable preset that mounts tool-subagent-control; notes are folded to one line and cut at 160 characters, and only the first 12 notes are added to the Lead prompt.',
   'Writes take effect only after the bundle is reloaded (toggle it in Plugins or restart DSH) and a new conversation is started; tell the user that, and do not claim the change is live.',
 ].join(' ')

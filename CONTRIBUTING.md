@@ -26,7 +26,8 @@ the Agent presets, their localized docs, and the verification scripts.
 
 | Path | Purpose |
 | --- | --- |
-| `lead/`, `worker/`, `reader/` | one capability unit per preset: its subpath plugin, its `locale/`, its `preset.patch.yml` declaration, and its `icon.svg` |
+| `lead/`, `worker/`, `reader/`, `researcher/`, `reviewer/`, `verifier/` | one capability unit per preset: its subpath plugin, its `locale/`, its `preset.patch.yml` declaration, and its `icon.svg` |
+| `roster-filter/` | the Host-only unit that hides the bundle's internal role presets from `agentPresets/list` (the new-session picker and the Settings roster): `index.js`, `cordis.patch.yml` with the `hidden` id list, `locale/`, `icon.svg` |
 | `preset-label/` | the client unit: host half `index.js`, browser artifact `client.js`, and the package-root `cordis.patch.yml` |
 | `pool/` | the Host-only unit that seeds `<profile>/lead-presets.json` and keeps it in sync while the user has not edited it (`index.js`, `cordis.patch.yml`, `locale/`, `icon.svg`) |
 | `locale/{en,zh}.json` | bundle card text and the per-language `meta.detail` |
@@ -48,6 +49,7 @@ npm run validate:preset-pool    # only the allowlist + persona fixtures
 npm run validate:client         # only the browser-artifact smoke check
 npm run validate:pool-seed      # only the seeding/upgrade rules
 npm run validate:pool-tool      # only the preset_pool tool
+npm run validate:roster-filter  # only the internal-role roster filter
 npm run validate:changelog      # only CHANGELOG.md structure
 ```
 
@@ -80,12 +82,13 @@ checks. CI runs `npm run validate` on every push and pull request.
   three intentional changes: the spawn row's `allowedAgentPresets`, the persona
   `prefix`, and the `tool-preset-pool` row. Both expressions are `!!js` values
   reading `<profile>/lead-presets.json`: `allowedAgentPresets` filters ids
-  to `^[a-z0-9-]+$`, de-duplicates them, and returns `worker`, `reader`, `cordis`
-  on every failure (a missing file, bad JSON, a non-array, an empty result, a
-  throwing read); the persona `prefix` adds one routing line per `{ id, note }`.
-  Keep the config read synchronous — config resolution is — and keep each
-  fallback itself a valid non-empty config value: the tool schema requires at
-  least one id. The file is profile state and never ships.
+  to `^[a-z0-9-]+$`, de-duplicates them, and returns `worker`, `reader`,
+  `researcher`, `reviewer`, `verifier`, `cordis` on every failure (a missing
+  file, bad JSON, a non-array, an empty result, a throwing read); the persona
+  `prefix` adds one routing line per `{ id, note }`. Keep the config read
+  synchronous — config resolution is — and keep each fallback itself a valid
+  non-empty config value: the tool schema requires at least one id. The file is
+  profile state and never ships.
 - `lead` copies the shipped `standard` composition because DSH has no preset
   inheritance, so it can drift when DSH changes `standard`. When bumping
   `engines.dsh` or trying a new DSH release, diff `lead/preset.patch.yml` against
@@ -108,7 +111,8 @@ repository root:
 
 | Unit folder | Contains | Declared by |
 | --- | --- | --- |
-| `lead/`, `worker/`, `reader/` | `index.js` (the subpath plugin), `locale/{en,zh}.json`, `preset.patch.yml`, `icon.svg` | the preset row in that `preset.patch.yml` |
+| `lead/`, `worker/`, `reader/`, `researcher/`, `reviewer/`, `verifier/` | `index.js` (the subpath plugin), `locale/{en,zh}.json`, `preset.patch.yml`, `icon.svg` | the preset row in that `preset.patch.yml` |
+| `roster-filter/` (a host-only unit) | `index.js` (filters `agentPresets/list`'s `remoteExportList` answer; exports the pure helpers for the validator), `cordis.patch.yml` with the `hidden` id list, `locale/`, `icon.svg` | its `cordis.patch.yml` row; `scripts/validate-roster-filter.cjs` exercises the exported logic |
 | `preset-label/` (a client unit) | `index.js` (host half), `client.js` (browser artifact), `cordis.patch.yml` | a row named **exactly the package name** in that `cordis.patch.yml`, plus `exports["."]`, `exports["./client"]`, and `dsh.client` |
 | `pool/` (a host-only unit) | `index.js` (seed + upgrade logic as exported functions for the test), `cordis.patch.yml` with `profileDir: !!js baseUrl`, `tool.js` (the `preset_pool` tool), `format.js`, `locale/`, `icon.svg` | its `cordis.patch.yml` row plus the `tool-preset-pool` row inside the Lead preset; `scripts/validate-pool-seed.cjs` and `scripts/validate-pool-tool.cjs` exercise the exported logic |
 | a future host/tool unit, e.g. `foo/` | its plugin module, `locale/` if the row has a Plugins entry, `cordis.patch.yml` for non-preset rows | that `cordis.patch.yml` |
@@ -119,7 +123,8 @@ repository root:
   package README fallback). Do not add per-unit README files.
 - `package.json` `dsh.bundle.patch` lists **all** patch files in load order, and
   `files` + `exports` list the unit folders. The array order is the insert order
-  (and matches the presets' `order` values: `lead` 2, `worker` 10, `reader` 11).
+  (and matches the presets' `order` values: `lead` 2, `worker` 10, `reader` 11,
+  `researcher` 12, `reviewer` 13, `verifier` 14).
 - `scripts/validate-patch.cjs` is **manifest-driven**: it reads that array, parses
   every listed file, compiles every `!!js` expression, and asserts each
   declaration appears in its own unit's file. A declaration in the wrong file
@@ -154,7 +159,10 @@ To add a **preset**, touch its own unit plus the manifest and the check:
    `<profile>/lead-presets.json`, or replace the spawn row's `allowedAgentPresets`
    line with a literal through a bundle override (README → "Change the assignable
    preset pool").
-4. `npm run validate`.
+4. Decide whether it is an internal role: teammate presets belong in
+   `roster-filter/cordis.patch.yml` `hidden` (the validator pins that list to the
+   declared presets minus `lead`), and `README.md` / `README.zh.md` table.
+5. `npm run validate`.
 
 To add a **host/tool row**, create its unit folder with a `cordis.patch.yml`, list
 that file in `dsh.bundle.patch` (and the folder in `files`/`exports` when the row

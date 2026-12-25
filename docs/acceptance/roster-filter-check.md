@@ -1,0 +1,50 @@
+# ROSTER-FILTER-CHECK — 内部角色不出现在主会话选择器与设置列表
+
+这是一份可重跑的人工验收脚本：验证 `roster-filter` 单元把本插件的五个内部角色预设
+（`worker` / `reader` / `researcher` / `reviewer` / `verifier`）从新建会话的预设选择器与
+**设置 → Agent 预设** 列表中隐藏，同时不破坏 Lead 的指派与已有会话。**不要**在自动化会话里
+直接照做——需要真实 Desktop 界面与一次应用重启。
+
+## 0. 前置
+
+- DSH `0.3.0-rc.4` Desktop，profile `desktop`；本 bundle 已安装并启用。
+- 确认 bundle 的所有行（`preset-lead`、五个角色预设、`preset-roster-filter`、`preset-pool`、`preset-label`）
+  都在 **插件** 页处于启用/正常状态。
+
+## 1. 新建会话的选择器
+
+1. 打开新建会话页面，展开输入框上方的预设选择器。
+2. 期望：只出现主智能体候选——内置预设（`standard`、`chat`、`ptc`、`minimal`、`cordis`，随宿主
+   开关与版本而定）和本插件的 `lead`；**不出现** `worker`、`reader`、`researcher`、`reviewer`、
+   `verifier`。
+3. 不要手动编辑 profile 文件来测试这一条：选择器读的是 `agentPresets/list`。
+
+## 2. 设置页的 Agent 预设列表
+
+1. 打开 **设置 → Agent 预设**。
+2. 期望：列表与第 1 步一致，五个内部角色不出现；`lead` 仍出现且可设为默认。
+3. 期望：`standard` 等内置预设在列表中照常可见，未被影响。
+
+## 3. 子智能体指派仍然正常
+
+1. 新开一个 **Lead** 会话，分别要求它使用 `researcher`、`reviewer`、`verifier` 各派一个子智能体；
+   另派一个 `worker` 和一个 `reader`。
+2. 期望：全部指派成功；子会话 header 显示的预设与传入的 `agent_preset` 一致。
+3. 期望：`researcher` 能调用 `web_search`/`web_fetch` 且没有 shell；`reviewer` 只读且没有 shell；
+   `verifier` 能跑测试/命令、不能改文件；`worker` 可写可跑命令；`reader` 只读且没有 shell。
+4. 打开一个已记录预设为 `worker` 或 `reader` 的旧会话（或先以程序方式选一个隐藏预设为根预设），
+   期望会话仍能恢复并显示预设名。
+
+## 4. 默认值保护与回退
+
+1. 若某隐藏预设恰好是当前默认值（`isDefault: true`），期望它仍可见于选择器（防止空白会话落到
+   看不见的预设）；正常情况下无法通过 UI 把它设为默认。
+2. 新建会话选择器里不出现任何内部角色即表示过滤生效；如果它们重新出现，检查
+   `dsh-api-gateway` 是否仍在每次调用时用 `Reflect.get(callReceiver, implementation)` 取实现
+   （见 `docs/Knowledge/dsh-preset-roster-filter.md`），此时不是挂载失败，只是过滤失效。
+
+## 5. 范围说明
+
+这是选择界面层面的隐藏，不是 Host 权限：程序化调用仍可把内部角色选作根会话预设，直到 DSH
+上游提供 `hidden`/`subagentOnly` 声明字段（诉求见 `docs/upstream/preset-visibility.md`，
+已作为评论补到 #15234）。

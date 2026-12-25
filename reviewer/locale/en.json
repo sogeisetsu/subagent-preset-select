@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Reviewer preset",
+    "description": "Declares the read-only Reviewer teammate preset: file reading and search plus the subagent control tools, with no write, edit, or shell tool."
+  }
+}
