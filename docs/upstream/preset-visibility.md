@@ -22,6 +22,9 @@ no new Discussion was opened:
 Decision: add 0.3.0-rc.4 evidence to **#15234** (Gap 2) and cross-reference
 #11083 and #16262, instead of opening a fourth thread.
 
+> Posted 2026-12-26 as a comment on #15234:
+> https://github.com/deepseek-ai/deepseek-harness/discussions/15234#discussioncomment-20748058
+
 ## Current state verified 2026-12-26
 
 - Installed Desktop DSH: `0.3.0-rc.4`; upstream `master` checked on the same day.
@@ -41,9 +44,10 @@ Decision: add 0.3.0-rc.4 evidence to **#15234** (Gap 2) and cross-reference
   and it scopes child choices only; it cannot keep a preset out of the main
   picker.
 
-## Comment to post on #15234
+## Comment posted on #15234
 
 Target: https://github.com/deepseek-ai/deepseek-harness/discussions/15234
+Comment: https://github.com/deepseek-ai/deepseek-harness/discussions/15234#discussioncomment-20748058
 
 > Related: #11083 (the original ask for a hidden/visibility declaration) and
 > #16262 (groups/workspace scoping built on the same gap). Adding current
@@ -100,4 +104,7 @@ Target: https://github.com/deepseek-ai/deepseek-harness/discussions/15234
 
 ## Status
 
-Not posted yet — waiting for user confirmation of the comment text above.
+Posted 2026-12-26 as a comment on #15234
+(https://github.com/deepseek-ai/deepseek-harness/discussions/15234#discussioncomment-20748058);
+no new Discussion was opened because #11083, #15234, and #16262 already cover
+the request. No maintainer reply yet.
