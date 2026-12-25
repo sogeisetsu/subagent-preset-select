@@ -453,6 +453,10 @@ message is lost.
     rows — `docs/upstream/subagent-catalog-row-preset.md`.
   - #15412 (Ideas, 2026-12-12): expose per-preset descriptions on the `agent_preset`
     schema — `docs/upstream/agent-preset-schema-descriptions.md`.
+  - Comment on #15234 (Ideas, 2026-12-26): add 0.3.0-rc.4 evidence for a
+    delegation-only/`hidden` preset flag, cross-referencing #11083 and #16262 —
+    https://github.com/deepseek-ai/deepseek-harness/discussions/15234#discussioncomment-20748058,
+    `docs/upstream/preset-visibility.md`.
 
 ## Environment and gotchas
 

@@ -14,7 +14,9 @@
 
 ## [未发布]
 
-（暂无）
+### 文档
+
+- `docs/upstream/preset-visibility.md`：记录「仅子智能体的 preset 不应出现在主会话选择器」这一上游诉求的重复讨论搜索结果（#11083 / #15234 / #16262），并把带 0.3.0-rc.4 实测证据的评论补到 #15234（https://github.com/deepseek-ai/deepseek-harness/discussions/15234#discussioncomment-20748058）；未新开重复讨论。
 
 ## [1.11.0] - 2026-12-19
 
