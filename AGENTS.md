@@ -1,21 +1,23 @@
 # subagent-preset-select
 
-A configuration-only bundle for **DSH 0.2.2-rc.5 or newer** (verified on 0.2.2-rc.5
-and 0.3.0-rc.1 Desktop; `engines.dsh` has no upper bound): it lets the lead agent
-pass `agent_preset` when calling `subagent`, so a child can run a different Agent
-preset (`worker`, `reader`, `cordis`) than its parent. The repository root is the
-installable package; `README.md` / `README.zh.md` are the user-facing docs and
-`docs/verification.md` records the acceptance run.
+A configuration-only bundle for **DSH 0.2.2-rc.5 or newer** (verified on 0.3.0-rc.4
+Desktop; `engines.dsh` has no upper bound): it gives DeepSeek Harness a Lead
+orchestrator whose `subagent` tool takes `agent_preset`, plus five internal
+teammate presets (`worker`, `reader`, `researcher`, `reviewer`, `verifier`) that
+Lead can assign but the new-session picker and Settings roster hide. `cordis` is
+also assignable. The repository root is the installable package; `README.md` /
+`README.zh.md` are the user-facing docs and `docs/verification.md` records the
+acceptance runs.
 
 ## Commands
 
 ```sh
 npm install                 # installs the validator's js-yaml (devDependency only)
 npm run validate            # validate-patch.cjs, validate-preset-pool.cjs,
-                            # validate-client.cjs, validate-pool-seed.cjs, validate-pool-tool.cjs, validate-changelog.cjs: parses
+                            # validate-client.cjs, validate-pool-seed.cjs, validate-pool-tool.cjs, validate-roster-filter.cjs, validate-changelog.cjs: parses
                             # the patch, compiles every !!js expression, asserts
                             # the declarations, the browser artifact, the pool
-                            # expression and persona text, the seeding rules, the pool tool, and the changelog
+                            # expression and persona text, the seeding rules, the pool tool, the internal-role filter, and the changelog
 npm run validate:preset-pool
                             # only the <profile>/lead-presets.json check (15 pool
                             # fixtures + 8 persona-note fixtures + a format.js
@@ -23,6 +25,7 @@ npm run validate:preset-pool
 npm run validate:client     # only the browser-artifact smoke check
 npm run validate:pool-seed  # only the pool seeding/upgrade rules (9 cases)
 npm run validate:pool-tool  # only the preset_pool tool (registration, list/set, rejections)
+npm run validate:roster-filter # only the internal-role roster filter unit
 npm run validate:changelog  # only CHANGELOG.md structure (headings, order, compare links)
 npm run release:assets      # builds the release tarball + zip + SHA256SUMS under verification/release/v<version>/
 node scripts/scan-sessions.cjs <encoded-workspace-dir>
@@ -83,15 +86,18 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
 
 ## Architecture
 
-- The patch files listed in `package.json` `dsh.bundle.patch` insert exactly three
-  `@deepseek-ai/dsh-agent-preset`-shaped declarations plus two bundle rows — the
-  package-root row for the browser artifact and the pool-seeding row — and patch
-  nothing else:
+- The patch files listed in `package.json` `dsh.bundle.patch` insert exactly six
+  `@deepseek-ai/dsh-agent-preset`-shaped declarations plus three bundle rows — the
+  package-root row for the browser artifact, the pool-seeding row, and the
+  internal-role roster-filter row — and patch nothing else:
   `lead/preset.patch.yml`, `worker/preset.patch.yml`, and
-  `reader/preset.patch.yml` each declare one preset beside its subpath plugin,
-  `locale/`, and its own `icon.svg` (exported as `./<id>/icon`);
+  `reader/preset.patch.yml`, `researcher/preset.patch.yml`,
+  `reviewer/preset.patch.yml`, and `verifier/preset.patch.yml` each declare one
+  preset beside its subpath plugin, `locale/`, and its own `icon.svg` (exported as
+  `./<id>/icon`);
   `preset-label/cordis.patch.yml` declares the package-root row, and
-  `pool/cordis.patch.yml` declares the pool row.
+  `pool/cordis.patch.yml` declares the pool row, and
+  `roster-filter/cordis.patch.yml` declares the roster-filter row.
   - `lead` — a copy of the shipped `standard` plugin list (23 of its 24 rows:
     `tool-cordis` is deliberately left out) plus one extra row for the pre-0.2.3
     Office package name and our `tool-preset-pool` row (25 total); its intended
@@ -109,10 +115,34 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
     `tool-preset-pool` row passes the same `profileDir: !!js baseUrl` and is the
     only way an agent can change the file: the session file tools cannot write
     the profile directory.
-  - `worker` / `reader` — minimal teammate presets; `reader` mounts `tool-fs`
-    with `write: false, edit: false`. Both mount `skill-filesystem` + `tool-skill`
+  - `worker` / `reader` / `researcher` / `reviewer` / `verifier` — internal
+    teammate presets, hidden from the new-session picker and Settings roster by
+    `roster-filter` (see below). All five mount `skill-filesystem` + `tool-skill`
     (project and user skill roots; the shipped `dsh-doc` directory is lead-only),
-    and both mount `tool-subagent-control`. Neither mounts a delegation tool.
+    mount `tool-subagent-control`, and mount no delegation tool. `worker` is
+    writable and mounts the shell; `reader` is read-only (no write/edit/applyPatch,
+    no shell, no web); `researcher` is read-only plus `tool-web`
+    (`searchTimeoutMs: 60000`, `fetch: true`, no shell); `reviewer` is read-only
+    with no shell or web; `verifier` is read-only (`tool-fs` write/edit/applyPatch
+    false) and mounts the shell to run tests and builds.
+  - `roster-filter` — a Host-only unit that hides the bundle's internal role
+    presets from the two human selection surfaces. Both read the
+    `agentPresets/list` Remote, whose implementation is
+    `AgentPresetRegistry.remoteExportList()`; DSH's gateway resolves that method
+    from the service instance per call (`Reflect.get(callReceiver,
+    implementation)`), so the unit defines an own `remoteExportList` property on
+    the real service instance (`roster-filter/index.js`, `apply`) returning the
+    answer with `config.hidden` rows removed. It keeps the row that `isDefault`,
+    leaves `list()` / `resolve()` / `select()` / subagent spawning untouched,
+    fails open on a malformed roster, and restores the previous method on
+    disposal. `roster-filter/cordis.patch.yml` lists the five hidden ids;
+    `validate-patch.cjs` pins that list to the declared presets minus `lead`.
+    This is a selection-surface layer, not a Host permission: programmatic
+    selection can still start a root session on a hidden preset until DSH adds a
+    declaration field (upstream ask: `docs/upstream/preset-visibility.md`). If a
+    future gateway stops resolving the Remote method per call, the filter stops
+    hiding (the roles reappear in pickers) rather than breaking mounts;
+    `validate-roster-filter.cjs` covers the filter contract.
   - `pool` — a Host-only unit with no preset. It resolves the profile
     directory from its row config (`profileDir: !!js baseUrl`, with
     `DSH_PROFILE_DIR` as a fallback), seeds `<profile>/lead-presets.json` on the
@@ -136,9 +166,9 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
 - `allowedAgentPresets` lists only presets that mount `tool-subagent-control`. A
   child can use only the tools its own preset declares, so a preset without that
   row gives the teammate no `send_message`, `list_agents`, or `wait_agent`: inside
-  a team it could neither be reached nor answer. `worker`, `reader`, and `cordis`
-  all mount it; the shipped `minimal` preset is deliberately excluded for exactly
-  this reason.
+  a team it could neither be reached nor answer. `worker`, `reader`, `researcher`,
+  `reviewer`, `verifier`, and `cordis` all mount it; the shipped `minimal` preset
+  is deliberately excluded for exactly this reason.
 - The allowlist file is **profile state**, not package content:
   `<profile>/lead-presets.json` is written by the user and never shipped. The
   expression that reads it must stay synchronous (config resolution is), treat
@@ -146,11 +176,13 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   on every branch — the tool's schema requires at least one id, so an empty or
   throwing result would fail the mount. Every failure path therefore returns the
   shipped fallback; `scripts/validate-preset-pool.cjs` pins that contract.
-- Each row names its own **subpath plugin** (`dsh-subagent-preset-select/lead`,
-  `/worker`, `/reader`) instead of the shared `@deepseek-ai/dsh-agent-preset`
-  specifier. The Plugins page derives a component row's title and description from
-  the row's module specifier alone, so the subpaths (each with its own
-  `locale/en.json` + `locale/zh.json`) are what make the three rows distinct.
+- Each preset row names its own **subpath plugin** (`dsh-subagent-preset-select/lead`,
+  `/worker`, `/reader`, `/researcher`, `/reviewer`, `/verifier`) instead of the
+  shared `@deepseek-ai/dsh-agent-preset` specifier. The Plugins page derives a
+  component row's title and description from the row's module specifier alone, so
+  the subpaths (each with its own `locale/en.json` + `locale/zh.json`) are what
+  make the preset rows distinct. The `pool` and `roster-filter` Host units each
+  take their own `dsh-subagent-preset-select/<id>` subpath for the same reason.
   Each `*/index.js` re-exports the shipped declaration plugin; the package
   declares `@deepseek-ai/dsh-agent-preset` as a peer so the linked install resolves
   that import from the DSH installation.
@@ -190,7 +222,8 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   at `README.md` (en) or `README.zh.md` (zh) so the Plugins detail page follows the
   Harness UI language.
 - `scripts/` holds the checks and triage tools above (`validate-patch.cjs`,
-  `validate-preset-pool.cjs`, `validate-client.cjs`, `validate-pool-seed.cjs`, `validate-pool-tool.cjs`, `validate-changelog.cjs`,
+  `validate-preset-pool.cjs`, `validate-client.cjs`, `validate-pool-seed.cjs`,
+  `validate-pool-tool.cjs`, `validate-roster-filter.cjs`, `validate-changelog.cjs`,
   `scan-sessions.cjs`, `find-locked-paths.cjs`, `find-handle-holder.ps1`,
   `release-assets.cjs`), plus `lib/patch-io.cjs` — the shared reader that swaps
   each inline `!!js` scalar for `!!str` so `js-yaml` parses the patch and the
@@ -236,16 +269,25 @@ folder and patch layer, not to splitting the package.
   key, so it replaces no UI), and the `pool` unit writes
   `<profile>/lead-presets.json` — only while the
   file still matches the hash it seeded, and with a `.bak` before any rewrite; its `preset_pool` tool writes the same file on the agent's behalf, marking it user-owned.
+  The `roster-filter` unit adds a temporary coupling to DSH's Remote dispatch: it
+  defines an own `remoteExportList` property on the `agentPresets` service
+  instance (the implementation behind `agentPresets/list`), so the new-session
+  picker and the Settings roster hide the bundle's internal role presets. That
+  relies on the gateway resolving the method per call (`Reflect.get(callReceiver,
+  implementation)`); if that changes, the filter silently stops hiding (the roles
+  reappear in the pickers) rather than breaking mounts, and the unit can be
+  deleted when DSH adds a declaration field (`docs/upstream/preset-visibility.md`).
   Each has a stated failure mode and mitigation in this file or in
-  `CONTRIBUTING.md`; do not add a sixth silently.
+  `CONTRIBUTING.md`; do not add another coupling silently.
 - **Stay additive.** Patches remain insert-only. A feature that would have to
   rewrite another unit's row or an upstream package's markup becomes a documented
   limitation or an upstream request under `docs/upstream/`, not a patch.
 - **Check it in review.** Ask "what breaks if this unit is deleted?" and "can the
   feature be toggled by its own row alone?" — an answer of "only that feature"
   passes. Unit contracts stay with their unit: `validate-preset-pool.cjs` for the
-  pool expression, `validate-client.cjs` for the browser artifact, and
-  `validate-patch.cjs` for the manifest shape across units.
+  pool expression, `validate-client.cjs` for the browser artifact,
+  `validate-roster-filter.cjs` for the roster filter, and `validate-patch.cjs` for
+  the manifest shape across units.
 
 ## Git workflow
 
@@ -304,14 +346,19 @@ A change is breaking when it alters anything a user or a downstream bundle can
 depend on today:
 
 1. the package name, or an `exports` subpath (`"."`, `./client`, `./lead`,
-   `./worker`, `./reader`, `./pool`, `./pool/tool`, `./pool/format`, `./icon`, `./<id>/icon`, `./pool/icon`,
+   `./worker`, `./reader`, `./researcher`, `./reviewer`, `./verifier`,
+   `./roster-filter`, `./pool`, `./pool/tool`, `./pool/format`, `./icon`,
+   `./<id>/icon`, `./pool/icon`, `./roster-filter/icon`,
    `./locale/*.json`, `./<id>/locale/*.json`, `./pool/locale/*.json`);
-2. a preset id (`lead`, `worker`, `reader`), a row id (`preset-lead`,
-   `preset-worker`, `preset-reader`, `preset-label`, `preset-pool`), or the rule
+2. a preset id (`lead`, `worker`, `reader`, `researcher`, `reviewer`, `verifier`),
+   a row id (`preset-lead`, `preset-worker`, `preset-reader`,
+   `preset-researcher`, `preset-reviewer`, `preset-verifier`, `preset-label`,
+   `preset-pool`, `preset-roster-filter`), or the rule
    that the package-root row's `name` equals the package name;
 3. the `agent_preset` enum or the `<profile>/lead-presets.json` contract — file
    name, profile location, the string-array and `{ id, note }` forms, the
-   `^[a-z0-9-]+$` filter, and the fallback pool `worker`, `reader`, `cordis`;
+   `^[a-z0-9-]+$` filter, and the fallback pool `worker`, `reader`, `researcher`,
+   `reviewer`, `verifier`, `cordis`;
 4. a patch path listed in `dsh.bundle.patch` (users copy one to override `lead`);
 5. `engines.dsh` / the peer range — raising the floor or re-narrowing breaks
    installs; widening or lowering never does;
@@ -370,8 +417,8 @@ release must not make anyone edit config; a PATCH must not make anyone notice.
   probe; both stay disabled when it is inconclusive), and the `tool-preset-pool`
   row.
   The first two are `!!js` expressions reading
-  `<profile>/lead-presets.json` and fall back to `worker`, `reader`, `cordis`
-  (ids) / the base persona (text).
+  `<profile>/lead-presets.json` and fall back to `worker`, `reader`, `researcher`,
+  `reviewer`, `verifier`, `cordis` (ids) / the base persona (text).
 - `!!js` values are evaluated against the loading plugin's context
   (`with (ctx) { return eval(expr) }`), where `baseUrl` is the root Include's base
   — the profile directory for rows a bundle patch inserts, not the declaring patch
@@ -463,8 +510,12 @@ message is lost.
 - Env names only: `DSH_HOME`, `DSH_PROFILE`, `DSH_PROFILE_DIR`, `DSH_INSTALL_DIR`,
   `DSH_NODE_EXECUTABLE`. Never hard-code their values.
 - Available presets are `standard`, `ptc`, `minimal`, `cordis` (shipped; DSH calls
-  `cordis` 创造模式 / Creator mode) plus `lead`, `worker`, `reader` (this bundle).
-  `minimal` has no `tool-subagent-control`, so it is a poor child preset.
+  `cordis` 创造模式 / Creator mode) plus `lead`, `worker`, `reader`, `researcher`,
+  `reviewer`, `verifier` (this bundle). `minimal` has no `tool-subagent-control`,
+  so it is a poor child preset. The bundle's five teammate presets are hidden
+  from the new-session picker and Settings roster by `roster-filter`; they remain
+  assignable through `agent_preset` (and programmatically selectable as a root
+  preset until DSH supports a declaration flag).
 - A preset is bound when an agent starts; a session cannot switch after its first
   turn (`agent-preset/locked`). Verify changes in a new session.
 - `<profile>/lead-presets.json` is read when this bundle's row mounts, not per
@@ -551,8 +602,9 @@ auto-loaded, so read the relevant one before a task that depends on it:
   shipped file.
 - `docs/Knowledge/README.md` — the index of DSH contracts and host traps the code
   cannot state about itself (see "Knowledge base" above).
-- `docs/acceptance/lead-check.md`, `docs/acceptance/preset-pool-check.md` — the
-  manual runbooks for claims a validator cannot make (UI, reload, new session);
+- `docs/acceptance/lead-check.md`, `docs/acceptance/preset-pool-check.md`,
+  `docs/acceptance/roster-filter-check.md` — the manual runbooks for claims a
+  validator cannot make (UI, reload, new session, picker visibility);
   `docs/acceptance/lead-report.json` is the last run's machine report.
 - `docs/releases/TEMPLATE.md` — the skeleton every `docs/releases/<version>.md`
   starts from; `docs/verification.md` / `docs/verification.zh.md` are the curated

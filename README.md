@@ -8,8 +8,12 @@ Adds the **Lead** preset — it breaks the rule that a subagent only inherits it
 parent's preset: when Lead runs as the root agent, its `subagent` tool takes an
 `agent_preset` parameter and can assign a different preset to each child.
 
-Two teammate presets ship with it: the writable **Worker** and the read-only
-**Reader**.
+Five teammate presets ship with it: the writable **Worker**, the read-only
+**Reader**, the read-only web researcher **Researcher**, the read-only
+**Reviewer**, and the **Verifier** that runs tests and commands to check a claim.
+All five are internal roles: they never appear in the new-session preset picker
+or the **Settings → Agent preset** list; Lead assigns them through
+`agent_preset`.
 
 Requires **DSH 0.2.2-rc.5 or newer** (DeepSeek Harness). There is no upper bound;
 acceptance runs are recorded in the repository's
@@ -36,7 +40,7 @@ preset package can require a new release of this bundle.
 | | `standard` (built-in) | `lead` (this bundle) |
 |---|---|---|
 | child preset | inherits the parent's preset | chosen per child via `agent_preset` |
-| `agent_preset` values | — | `worker`, `reader`, `cordis` (configurable) |
+| `agent_preset` values | — | `worker`, `reader`, `researcher`, `reviewer`, `verifier`, `cordis` (configurable) |
 | persona routing hints | — | one line per `note` in `<profile>/lead-presets.json` |
 | preset-pool editing | — | `preset_pool` tool (`list` / `set`, writes require approval) |
 | everything else | the standard composition | the standard composition, minus `tool-cordis` and `apply_patch`, plus the Office compatibility row |
@@ -44,16 +48,28 @@ preset package can require a new release of this bundle.
 
 ## Assignable preset pool
 
-| Preset | Edits files | Runs commands | Use it for |
-|---|---|---|---|
-| `worker` | yes | yes | delegated implementation, tests, and reviews |
-| `reader` | no | no | read-only investigation and reporting |
-| `cordis` (Creator mode) | yes | yes | a child that develops plugins in Creator mode |
+| Preset | Edits files | Runs commands | Uses the web | Use it for |
+|---|---|---|---|---|
+| `worker` | yes | yes | no | delegated implementation, tests, and reviews |
+| `reader` | no | no | no | local read-only investigation and reporting |
+| `researcher` | no | no | yes | external docs and current information (web search and fetch) |
+| `reviewer` | no | no | no | read-only review of a change or design, findings ordered by severity |
+| `verifier` | no | yes | no | independent checks: run tests, builds, or commands and report real output without editing source |
+| `cordis` (Creator mode) | yes | yes | yes | a child that develops plugins in Creator mode |
 
-The default pool is `worker`, `reader`, and `cordis`; a JSON file beside the
-profile replaces it with your own list — see **Change the assignable preset
-pool**. A preset must appear in that pool to be assignable, and a preset used
-there must mount `@deepseek-ai/dsh-tool-subagent-control` to take part in a team.
+The default pool is `worker`, `reader`, `researcher`, `reviewer`, `verifier`,
+and `cordis`; a JSON file beside the profile replaces it with your own list —
+see **Change the assignable preset pool**. A preset must appear in that pool to
+be assignable, and a preset used there must mount
+`@deepseek-ai/dsh-tool-subagent-control` to take part in a team.
+
+The five teammate presets do not appear in the new-session preset picker or the
+**Settings → Agent preset** list — Lead assigns them, and they should not be
+started as a root agent. This is a selection-surface filter, not a host-level
+permission: session resume, subagent delegation, and a preset that is currently
+the default stay unaffected; until DSH ships a delegation-only preset flag, a
+programmatic caller can still select an internal role as a root preset. See
+[docs/upstream/preset-visibility.md](https://github.com/sogeisetsu/subagent-preset-select/blob/main/docs/upstream/preset-visibility.md).
 
 ## Installation
 
@@ -98,6 +114,11 @@ Ask for the teammate you want:
 - “Use a `worker` subagent to implement X and run the tests.”
 - “Use a `reader` subagent to investigate Y and report back.”
 - “Spawn one `worker` for the fix and one `reader` to review it.”
+- “Use a `researcher` subagent to look up the library's current usage and return
+  the source links.”
+- “Have a `reviewer` check the change I just made and list findings by severity.”
+- “Have a `verifier` run the tests and build independently to confirm nothing
+  broke.”
 - “Assign a subagent that does not inherit context, in Creator mode, to develop a
   plugin for what we just discussed.”
 
@@ -178,7 +199,8 @@ carry a `note`:
   you edit the file, upgrades leave it alone forever. Delete the pool file and the
   sidecar to get a fresh seed.
 - The file **replaces** the built-in pool, so list every id you want to keep.
-  Without the file the pool stays `worker`, `reader`, `cordis`.
+  Without the file the pool stays `worker`, `reader`, `researcher`, `reviewer`,
+  `verifier`, `cordis`.
 - Only ids made of lowercase letters, digits, and hyphens are used; invalid
   entries are ignored and the first occurrence of a duplicated id wins (its note
   is the one kept). Order is preserved. A plain string array is still valid.
@@ -259,13 +281,14 @@ should live in this bundle instead — and add the custom preset's declaration t
 the same `insert` list:
 
 ```yaml
-allowedAgentPresets: [worker, reader, cordis, my-reviewer]
+allowedAgentPresets: [worker, reader, researcher, reviewer, verifier, cordis, my-reviewer]
 ```
 
 Then install that directory from **Plugins → Add plugin**. A declaration with the
 same id overrides this bundle's `preset-lead`, so it takes effect in the next new
-conversation. Keep this bundle installed; it still provides `worker`, `reader`, and
-`cordis`. A literal allowlist here ignores `lead-presets.json`.
+conversation. Keep this bundle installed; it still provides `worker`, `reader`,
+`researcher`, `reviewer`, `verifier`, and `cordis`. A literal allowlist here
+ignores `lead-presets.json`.
 
 ## Contributing
 

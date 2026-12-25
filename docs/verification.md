@@ -260,6 +260,41 @@ E:\DSH some plugin\subagent-preset-select`).
   (9 cases), `validate-pool-tool.cjs` (registration, list/set, 5 rejections), and
   `validate-changelog.cjs` all OK.
 
+## 1.12.0 — role team and internal-role roster filter (offline, 2026-12-26)
+
+This slice was verified offline against the installed DSH 0.3.0-rc.4 sources;
+the real Desktop acceptance run (new-session picker, Settings roster, a live
+Lead session delegating the new roles) has not been recorded yet —
+[`docs/acceptance/roster-filter-check.md`](acceptance/roster-filter-check.md) is
+its runbook.
+
+- `npm run validate` passes all seven groups:
+  - `validate-patch.cjs` parses nine patch files (14 `!!js` expressions) and
+    checks the preset rows: `lead` 25 rows; `worker` 11, `reader` 9,
+    `researcher` 10, `reviewer` 9, `verifier` 11 rows, with tool-set assertions
+    (read-only `tool-fs`, shell only on `worker`/`verifier`, `tool-web` only on
+    `researcher`) and the `roster-filter` hidden list pinned to the five internal
+    role ids;
+  - `validate-preset-pool.cjs` (15 pool + 8 persona fixtures + format cross-check)
+    with the fallback `worker, reader, researcher, reviewer, verifier, cordis`;
+  - `validate-client.cjs`, `validate-pool-seed.cjs` (9 cases),
+    `validate-pool-tool.cjs` (list fallback six ids, seeded six entries, 8
+    rejections), and `validate-changelog.cjs`;
+  - `validate-roster-filter.cjs` passes its 10 cases: hides the five roles from
+    `agentPresets/list` while `list()` / `resolve()` / `select()` stay
+    unfiltered, keeps a hidden default visible, normalizes config, unwinds
+    stacked mounts, fails open on malformed/empty rosters, and propagates the
+    original error.
+- Runtime mechanism checked in the installed 0.3.0-rc.4 sources:
+  `dsh-api-gateway/lib/index.js` resolves the Remote implementation per call
+  (`Reflect.get(callReceiver, implementation)`), `dsh-agent-preset-registry`'s
+  `agentPresets/list` maps to `remoteExportList`, and Cordis's traceable proxy
+  exposes the real instance through `Symbol.for('cordis.original')`.
+- Packaging: `npm pack --dry-run --json` (with a workspace cache because the
+  global npm cache sits outside the sandbox) lists 53 runtime files, including
+  the three new preset units and `roster-filter/`, and no `docs/`,
+  `scripts/`, or `AGENTS.md`.
+
 ## Limits
 
 - The run was driven through the running Desktop app by a person; the Agent side

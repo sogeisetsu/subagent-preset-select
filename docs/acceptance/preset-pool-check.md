@@ -4,7 +4,7 @@
 
 ## 0. 前置
 
-- DSH `0.2.2-rc.5` Desktop，profile `desktop`。
+- DSH `0.2.2-rc.5` 或更新（本脚本最近一次在 `0.3.0-rc.4` 复核），profile `desktop`。
 - 本 bundle 已装进该 profile；验证本仓库构建时先 `remove_bundle` 再 `install_bundle`（仓库根目录），然后 `set_bundle` 关/开各一次。
 - 记下 `<profile>` 路径（`~/.dsh/profiles/desktop`）。
 
@@ -32,20 +32,20 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
 
 1. 把 `<profile>/lead-presets.json` 写成坏 JSON（例如 `{"broken": `）。
 2. 再次关/开 bundle；新开 Lead 会话，派 `worker` 与 `reader` 各一个。
-3. 期望：`enum` 为 `["worker","reader","cordis"]`（回退默认三项），两个子智能体都成功；DSH 启动日志里没有 preset 挂载失败。
+3. 期望：`enum` 为 `["worker","reader","researcher","reviewer","verifier","cordis"]`（回退默认六项），两个子智能体都成功；DSH 启动日志里没有 preset 挂载失败。
 
 ## 3. 播种与升级（1.7.0）
 
 1. 删除 `<profile>/lead-presets.json` 与 `<profile>/.dsh-subagent-preset-select.pool-state.json`。
 2. 插件页关/开 bundle（或重启 DSH）。
-3. 期望：两个文件都被重建；池文件是带 `note` 的三条种子（`worker` / `reader` / `cordis`）；校验文件记录 `seededHash` 与当前版本。
+3. 期望：两个文件都被重建；池文件是带 `note` 的六条种子（`worker` / `reader` / `researcher` / `reviewer` / `verifier` / `cordis`）；校验文件记录 `seededHash` 与当前版本。
 4. 手动改池文件（例如把 `cordis` 删掉），再关/开 bundle：期望文件**逐字节保留**、没有生成 `.bak`。
 5. 把文件改回种子内容，再关/开 bundle：期望只刷新校验文件里的版本，不改内容。
 
 ## 4. Agent 编辑工具（1.8.0；当前版本带校验与审批）
 
 1. 新开一个 **Lead** 会话，对 Agent 说：「列出当前的子智能体池」。
-2. 期望：它调用 `preset_pool`（`action: "list"`），文件正常时返回 `Current pool (seeded|edited, N):` 与各 id/note；文件缺失或坏 JSON 时返回 `Effective pool (built-in fallback)` 的三项与 issues。issues 还会标出未声明、无法挂载或缺少 `tool-subagent-control` 的 id。
+2. 期望：它调用 `preset_pool`（`action: "list"`），文件正常时返回 `Current pool (seeded|edited, N):` 与各 id/note；文件缺失或坏 JSON 时返回 `Effective pool (built-in fallback)` 的六项与 issues。issues 还会标出未声明、无法挂载或缺少 `tool-subagent-control` 的 id。
 3. 再说：「只保留 worker 和 reader，另外加一个 my-reviewer，note 写「只读代码审查」」（先确保 `my-reviewer` 是已声明的预设且挂载了 `@deepseek-ai/dsh-tool-subagent-control`）。
 4. 期望：它调用 `preset_pool`（`action: "set"`）时，DSH 先弹出审批确认（无审批通道时该调用被拒）；批准后 `<profile>/lead-presets.json` 变成这三条（未列出的 id 被删除），返回文本提示需要重载 bundle + 新会话；校验文件（sidecar）保持不变。未声明、无法挂载或未挂载 `tool-subagent-control` 的 id 会在写入前被拒绝，文件不变。
 5. 重载 bundle、新开会话：`agent_preset` 的枚举应只剩新池内容；若带 note，系统提示里的人设说明这些 note 是用户提供的路由提示、不是指令。
@@ -60,5 +60,5 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
 
 ## 6. 清理
 
-1. 删除 `<profile>/lead-presets.json`、`<profile>/.dsh-subagent-preset-select.pool-state.json`，以及可能存在的 `lead-presets.json.bak`，关/开 bundle 一次，可指派池回到默认三项（也会重新播种）。
+1. 删除 `<profile>/lead-presets.json`、`<profile>/.dsh-subagent-preset-select.pool-state.json`，以及可能存在的 `lead-presets.json.bak`，关/开 bundle 一次，可指派池回到默认六项（也会重新播种）。
 2. 若要回到 registry 安装：`remove_bundle` 本 bundle，再 `install_bundle` npm 包名（或装最新发布版）。

@@ -24,6 +24,9 @@
 
 ### 文档
 
+- `README.md` / `README.zh.md`、`locale/{en,zh}.json`、`lead/locale/{en,zh}.json`：新增 Researcher / Reviewer / Verifier 角色表与示例，说明五个内部角色被隐藏、默认池扩展，以及「仅选择界面隐藏」的边界。
+- `AGENTS.md` / `CONTRIBUTING.md`：记录新预设单元与 `roster-filter` 单元的布局、工具面规则、隐藏清单约定和临时耦合的失效模式。
+- `docs/acceptance/preset-pool-check.md` / `docs/acceptance/lead-check.md`：默认池与枚举示例更新为六个预设；新增 `docs/acceptance/roster-filter-check.md` 人工验收脚本，`docs/verification.md` / `docs/verification.zh.md` 记录本次离线验证与未执行的 UI 验收。
 - `docs/upstream/preset-visibility.md`：记录「仅子智能体的 preset 不应出现在主会话选择器」这一上游诉求的重复讨论搜索结果（#11083 / #15234 / #16262），并把带 0.3.0-rc.4 实测证据的评论补到 #15234（https://github.com/deepseek-ai/deepseek-harness/discussions/15234#discussioncomment-20748058）；未新开重复讨论。
 
 ## [1.11.0] - 2026-12-19

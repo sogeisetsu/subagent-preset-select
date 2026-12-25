@@ -32,7 +32,7 @@ New-Item -ItemType Directory -Force '<repo>\verification\raw' | Out-Null
 
 把结果里 `name === "subagent"` 的那个工具对象完整写到 `verification/raw/01-subagent-tool.json`（单个对象，包含 `description` 与 `parameters`）。同时把全部工具名写到 `verification/raw/01-tool-names.json`（`{"toolNames":[...]}`）。
 
-判定点：`subagent.parameters.properties.agent_preset` 存在，且 `enum` 至少包含 `worker`、`reader`、`cordis`。
+判定点：`subagent.parameters.properties.agent_preset` 存在，且 `enum` 至少包含 `worker`、`reader`、`researcher`、`reviewer`、`verifier`、`cordis`。
 
 ## 2. 验收 2a：显式 `agent_preset: worker`
 
@@ -59,7 +59,7 @@ New-Item -ItemType Directory -Force '<repo>\verification\raw' | Out-Null
 {
   "description": "Probe inherited preset",
   "name": "inher",
-  "prompt": "你被用来验证子智能体是否继承父会话的 preset。请从你自己的工具定义列出自己的工具（不要调用 cordis_inspect_query），把结果写成 <repo>\\verification\\raw\\03-inherit.json，内容形如 {\"toolNames\":[...],\"subagentHasAgentPreset\":true,\"subagentAgentPresetEnum\":[\"worker\",\"reader\",\"cordis\"],\"personaFirstLine\":\"<你自己的系统提示第一句原文>\"}。subagentHasAgentPreset 表示你自己的工具列表里 subagent 工具的参数是否含 agent_preset。写完后回复 PROBE-INHERIT-DONE。"
+  "prompt": "你被用来验证子智能体是否继承父会话的 preset。请从你自己的工具定义列出自己的工具（不要调用 cordis_inspect_query），把结果写成 <repo>\\verification\\raw\\03-inherit.json，内容形如 {\"toolNames\":[...],\"subagentHasAgentPreset\":true,\"subagentAgentPresetEnum\":[\"worker\",\"reader\",\"researcher\",\"reviewer\",\"verifier\",\"cordis\"],\"personaFirstLine\":\"<你自己的系统提示第一句原文>\"}。subagentHasAgentPreset 表示你自己的工具列表里 subagent 工具的参数是否含 agent_preset。写完后回复 PROBE-INHERIT-DONE。"
 }
 ```
 
