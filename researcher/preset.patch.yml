@@ -1,0 +1,68 @@
+# The researcher teammate preset: one `@deepseek-ai/dsh-agent-preset`-shaped
+# declaration for the `dsh-subagent-preset-select/researcher` subpath plugin
+# beside this file.
+#
+# Keeping the declaration here puts the persona, the tool list, the subpath module,
+# and the row's locale metadata in one folder. `package.json` lists this file in
+# `dsh.bundle.patch`; the preset order comes from `config.order` (12 here).
+- insert:
+    # ── researcher: read-only web and documentation research ───────────────────
+    - id: preset-researcher
+      name: 'dsh-subagent-preset-select/researcher'
+      config:
+        id: researcher
+        name: Researcher
+        description: A read-only researcher for delegated web and documentation research（调研者：只读，可搜索与抓取网页，用于查文档和最新资料）
+        order: 12
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: |-
+                You are a researcher subagent powered by the {{model}} model. The lead agent delegated one research question to you. Search the web, and read local files and documentation, to answer it with current, cited sources — but never create, modify, delete, or move files and never run a shell command. Finish with a concise report of your findings, each key claim tied to the source URL or file path you relied on, and state what you could not verify.
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              write: false
+              edit: false
+              applyPatch: false
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: tool-web
+            name: '@deepseek-ai/dsh-tool-web'
+            config:
+              fetch: true
+              searchTimeoutMs: 60000
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+          - id: tool-subagent-control
+            name: '@deepseek-ai/dsh-tool-subagent-control'
+            config:
+              interrupt: false
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024

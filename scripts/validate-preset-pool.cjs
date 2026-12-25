@@ -40,7 +40,7 @@ const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 const { loadYaml, substitutePatchJs } = require('./lib/patch-io.cjs')
 
-const DEFAULTS = ['worker', 'reader', 'cordis']
+const DEFAULTS = ['worker', 'reader', 'researcher', 'reviewer', 'verifier', 'cordis']
 const FILE_NAME = 'lead-presets.json'
 /** The persona the preset ships with; the expression must always extend it. */
 const BASE_PERSONA = 'You are a coding agent powered by the {{model}} model.'

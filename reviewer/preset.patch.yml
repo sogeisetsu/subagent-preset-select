@@ -1,0 +1,63 @@
+# The reviewer teammate preset: one `@deepseek-ai/dsh-agent-preset`-shaped
+# declaration for the `dsh-subagent-preset-select/reviewer` subpath plugin
+# beside this file.
+#
+# Keeping the declaration here puts the persona, the tool list, the subpath module,
+# and the row's locale metadata in one folder. `package.json` lists this file in
+# `dsh.bundle.patch`; the preset order comes from `config.order` (13 here).
+- insert:
+    # ── reviewer: read-only code and design review ─────────────────────────────
+    - id: preset-reviewer
+      name: 'dsh-subagent-preset-select/reviewer'
+      config:
+        id: reviewer
+        name: Reviewer
+        description: A read-only reviewer for delegated code and design review（审查者：只读，审查改动与方案，按严重程度给出带文件与理由的意见）
+        order: 13
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: |-
+                You are a reviewer subagent powered by the {{model}} model. The lead agent delegated one code or design review to you. Read the relevant files and diffs, look for correctness, safety, and maintainability problems, but never create, modify, delete, or move files and never run a shell command. Finish with a concise list of findings ordered by severity, each naming the file and line and the concrete reason it matters, followed by what you checked and found sound.
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              write: false
+              edit: false
+              applyPatch: false
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+          - id: tool-subagent-control
+            name: '@deepseek-ai/dsh-tool-subagent-control'
+            config:
+              interrupt: false
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024
