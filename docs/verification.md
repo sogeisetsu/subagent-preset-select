@@ -324,3 +324,17 @@ its runbook.
 3. After the session replies `DONE`, regenerate the Host-side scan with
    `node scripts/scan-sessions.cjs <encoded-workspace-dir>` and compare it with
    `docs/verification.zh.md` (the detailed Chinese report from the original run).
+
+## Unreleased — user-controlled subagent-only list (offline, 2026-12-26)
+
+- `roster-filter` now reads `<profile>/subagent-only-presets.json` at mount: a
+  valid array replaces the five-id fallback completely (`[]` shows all), a
+  missing file is seeded with the fallback, malformed/non-array content falls
+  back without modification, and the current `isDefault` stays visible.
+- `node scripts/validate-roster-filter.cjs` passes 19 cases (the old 10 plus:
+  custom user-list replacement, empty array, missing-file seeding, three
+  malformed forms, normalized entries, `file:` URL `profileDir`, and seed-write
+  failure); `node scripts/validate-patch.cjs` passes with the added
+  `profileDir: !!js baseUrl` assertion.
+- Real Desktop acceptance of editing the list and reloading remains unexecuted;
+  steps are in `docs/acceptance/roster-filter-check.md`.

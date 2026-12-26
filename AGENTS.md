@@ -116,8 +116,8 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
     only way an agent can change the file: the session file tools cannot write
     the profile directory.
   - `worker` / `reader` / `researcher` / `reviewer` / `verifier` — internal
-    teammate presets, hidden from the new-session picker and Settings roster by
-    `roster-filter` (see below). All five mount `skill-filesystem` + `tool-skill`
+    teammate presets, hidden by default from the new-session picker and Settings
+    roster by `roster-filter` (see below; the user-editable list decides). All five mount `skill-filesystem` + `tool-skill`
     (project and user skill roots; the shipped `dsh-doc` directory is lead-only),
     mount `tool-subagent-control`, and mount no delegation tool. `worker` is
     writable and mounts the shell; `reader` is read-only (no write/edit/applyPatch,
@@ -125,24 +125,32 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
     (`searchTimeoutMs: 60000`, `fetch: true`, no shell); `reviewer` is read-only
     with no shell or web; `verifier` is read-only (`tool-fs` write/edit/applyPatch
     false) and mounts the shell to run tests and builds.
-  - `roster-filter` — a Host-only unit that hides the bundle's internal role
-    presets from the two human selection surfaces. Both read the
+  - `roster-filter` — a Host-only unit that hides subagent-only presets from the
+    two human selection surfaces. The ids come from
+    `<profile>/subagent-only-presets.json`, a user-editable JSON array seeded
+    with this bundle's five internal role presets when missing: a valid array
+    replaces the row's `config.hidden` default completely (an empty array hides
+    nothing; unlisted custom presets stay visible as main-agent choices), while
+    malformed/unreadable content falls back to `config.hidden` without modifying
+    the file; seeding is best effort. The file is read at mount, not per list
+    call. Both selectors read the
     `agentPresets/list` Remote, whose implementation is
     `AgentPresetRegistry.remoteExportList()`; DSH's gateway resolves that method
     from the service instance per call (`Reflect.get(callReceiver,
     implementation)`), so the unit defines an own `remoteExportList` property on
     the real service instance (`roster-filter/index.js`, `apply`) returning the
-    answer with `config.hidden` rows removed. It keeps the row that `isDefault`,
-    leaves `list()` / `resolve()` / `select()` / subagent spawning untouched,
-    fails open on a malformed roster, and restores the previous method on
-    disposal. `roster-filter/cordis.patch.yml` lists the five hidden ids;
-    `validate-patch.cjs` pins that list to the declared presets minus `lead`.
+    answer with listed rows removed. It keeps the row that `isDefault`, leaves
+    `list()` / `resolve()` / `select()` / subagent spawning untouched, fails
+    open on a malformed roster, and restores the previous method on disposal.
+    `roster-filter/cordis.patch.yml` carries the `profileDir: !!js baseUrl` row
+    config and the five default hidden ids; `validate-patch.cjs` pins that list
+    to the declared presets minus `lead` and pins the platform expression.
     This is a selection-surface layer, not a Host permission: programmatic
     selection can still start a root session on a hidden preset until DSH adds a
     declaration field (upstream ask: `docs/upstream/preset-visibility.md`). If a
     future gateway stops resolving the Remote method per call, the filter stops
     hiding (the roles reappear in pickers) rather than breaking mounts;
-    `validate-roster-filter.cjs` covers the filter contract.
+    `validate-roster-filter.cjs` covers the filter and user-list contract.
   - `pool` — a Host-only unit with no preset. It resolves the profile
     directory from its row config (`profileDir: !!js baseUrl`, with
     `DSH_PROFILE_DIR` as a fallback), seeds `<profile>/lead-presets.json` on the
@@ -281,6 +289,9 @@ folder and patch layer, not to splitting the package.
   defines an own `remoteExportList` property on the `agentPresets` service
   instance (the implementation behind `agentPresets/list`), so the new-session
   picker and the Settings roster hide the bundle's internal role presets. That
+  uses the user list `<profile>/subagent-only-presets.json` (seeded with the
+  five defaults when missing; a valid array replaces them completely). This
+  coupling
   relies on the gateway resolving the method per call (`Reflect.get(callReceiver,
   implementation)`); if that changes, the filter silently stops hiding (the roles
   reappear in the pickers) rather than breaking mounts, and the unit can be
@@ -377,14 +388,17 @@ depend on today:
    card through the `conversation.session.panel.activity.item.details` entry
    keyed `subagents`;
 7. the documented workflow: install paths, "a preset binds at session start",
-   rollback steps.
+   rollback steps;
+8. the `<profile>/subagent-only-presets.json` contract — file name, profile
+   location, JSON-array shape, valid-array replacement of the default hidden
+   list (empty = show all), default seed and the five-id fallback.
 
 ### Picking the digit
 
 | Digit | Use when | In this repository |
 | --- | --- | --- |
 | MAJOR | any item above changes incompatibly | renaming or removing a preset id, row id, package name, or export subpath; changing the `lead-presets.json` shape, name, location, or default-pool semantics; raising the `engines.dsh` floor; dropping a shipped feature |
-| MINOR | new capability, and every documented use still works | a new preset, tool row, skill mount, or UI element in an existing slot; a new optional `lead-presets.json` field; **widening** the DSH range (1.6.0); pool-file seeding (1.7.0); the agent-editable pool tool (1.8.0); the icons of 1.4.0, the pool file and footer of 1.5.0 |
+| MINOR | new capability, and every documented use still works | a new preset, tool row, skill mount, or UI element in an existing slot; a new optional `lead-presets.json` field; the user-editable subagent-only list (1.13.0); **widening** the DSH range (1.6.0); pool-file seeding (1.7.0); the agent-editable pool tool (1.8.0); the icons of 1.4.0, the pool file and footer of 1.5.0 |
 | PATCH | a fix, with no new behavior | 1.5.1 / 1.5.2 grouping and validation fixes; locale, `description`, or README copy that ships; `scripts/`; CI; a `files` trim that removes nothing documented |
 | none | nothing shipped changes | AGENTS / CONTRIBUTING / CHANGELOG / `docs`-only edits — they stay in `## [未发布]` and ride the next release (CONTRIBUTING → Releasing) |
 
@@ -520,12 +534,22 @@ message is lost.
 - Available presets are `standard`, `ptc`, `minimal`, `cordis` (shipped; DSH calls
   `cordis` 创造模式 / Creator mode) plus `lead`, `worker`, `reader`, `researcher`,
   `reviewer`, `verifier` (this bundle). `minimal` has no `tool-subagent-control`,
-  so it is a poor child preset. The bundle's five teammate presets are hidden
-  from the new-session picker and Settings roster by `roster-filter`; they remain
-  assignable through `agent_preset` (and programmatically selectable as a root
-  preset until DSH supports a declaration flag).
+  so it is a poor child preset. The bundle's five teammate presets are hidden by
+  default from the new-session picker and Settings roster by `roster-filter`
+  using `<profile>/subagent-only-presets.json`; they remain assignable through
+  `agent_preset` (and programmatically selectable as a root preset until DSH
+  supports a declaration flag). Any declared preset can be put in or removed
+  from that user list.
 - A preset is bound when an agent starts; a session cannot switch after its first
   turn (`agent-preset/locked`). Verify changes in a new session.
+- `<profile>/subagent-only-presets.json` is read by `roster-filter` when the
+  bundle mounts: after editing it, toggle the bundle off/on in Plugins (or
+  restart DSH). A valid JSON array replaces the five-id default completely
+  (empty array = nothing hidden); a missing file is re-seeded with the five
+  role ids; malformed JSON or a non-array falls back to them without modifying
+  the file. The preset that is currently `isDefault` stays visible even when
+  listed. Subagent-only is a selection-surface restriction, not a permission:
+  programmatic root selection still works.
 - `<profile>/lead-presets.json` is read when this bundle's row mounts, not per
   delegation: after editing it, toggle the bundle off/on in Plugins (or restart
   DSH), then check the new session. It feeds both the `agent_preset` enum and the

@@ -35,9 +35,12 @@ own list.
 (read-only + `tool-web`, no shell), `reviewer` (read-only, no shell/web), and
 `verifier` (read-only files + shell) are internal roles. All mount
 `tool-subagent-control`; none mounts a delegation tool. `roster-filter` hides
-the five ids from the `agentPresets/list` Remote so the new-session picker and
-the Settings roster only offer main-agent presets; `list()`/`resolve()`/
-`select()` stay unfiltered, so delegation, resume, and the current default work.
+the five ids by default through the user-editable
+`<profile>/subagent-only-presets.json` (a valid array replaces the default list;
+see `dsh-preset-roster-filter.md`) from the `agentPresets/list` Remote, so the
+new-session picker and the Settings roster only offer main-agent presets;
+`list()`/`resolve()`/`select()` stay unfiltered, so delegation, resume, and the
+current default work.
 
 ## The teammate contract
 

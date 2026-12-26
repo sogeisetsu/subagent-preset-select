@@ -1,16 +1,20 @@
 - insert:
-    # Hides this bundle's internal role presets from the wires the new-session
-    # picker and the Settings roster read (`agentPresets/list`). The unit wraps
+    # Hides subagent-only presets from the wires the new-session picker and the
+    # Settings roster read (`agentPresets/list`). The unit wraps
     # `remoteExportList` on the service instance only; `list()`, `resolve()`,
     # `select()`, and subagent spawning stay untouched, and a preset that is
     # currently the default stays visible.
     #
-    # `hidden` must name exactly the role presets this bundle declares (not
-    # `lead`); `scripts/validate-roster-filter.cjs` pins that against the
-    # declared rows. A user's custom presets are never hidden.
+    # `<profile>/subagent-only-presets.json` is the user-editable list: a valid
+    # JSON array of ids replaces `hidden` completely (an empty array shows every
+    # preset). When the file is missing it is seeded with `hidden`; invalid or
+    # unreadable content falls back to it. `hidden` must name exactly the role
+    # presets this bundle declares (not `lead`); `scripts/validate-patch.cjs`
+    # pins that default against the declared rows.
     - id: preset-roster-filter
       name: 'dsh-subagent-preset-select/roster-filter'
       config:
+        profileDir: !!js baseUrl
         hidden:
           - worker
           - reader

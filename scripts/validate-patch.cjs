@@ -395,12 +395,16 @@ for (const relative of ['./roster-filter/index.js', './roster-filter/cordis.patc
 const rosterFilterRow = rows.find((row) => row.id === 'preset-roster-filter')
 if (rosterFilterRow === undefined) fail('preset-roster-filter row is missing')
 else {
+  const profileDir = rosterFilterRow.config && rosterFilterRow.config.profileDir
+  if (typeof profileDir !== 'string' || !profileDir.includes('baseUrl')) {
+    fail(`preset-roster-filter: config.profileDir must be the !!js baseUrl expression, got ${JSON.stringify(profileDir)}`)
+  }
   const hidden = rosterFilterRow.config && rosterFilterRow.config.hidden
   const expectedHidden = ['worker', 'reader', 'researcher', 'reviewer', 'verifier']
   if (JSON.stringify(hidden) !== JSON.stringify(expectedHidden)) {
     fail(`preset-roster-filter: config.hidden is ${JSON.stringify(hidden)}, expected ${JSON.stringify(expectedHidden)}`)
   }
-  notes.push('roster-filter: hides worker, reader, researcher, reviewer, verifier from agentPresets/list')
+  notes.push('roster-filter: default hidden list worker, reader, researcher, reviewer, verifier; user list from subagent-only-presets.json overrides it')
 }
 
 // ── row ids are unique per preset ─────────────────────────────────────────────

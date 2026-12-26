@@ -14,7 +14,14 @@
 
 ## [未发布]
 
-（暂无）
+### 新增
+
+- 预设是否只能当 subagent 使用，改由用户名单完全决定：profile 目录下的 `subagent-only-presets.json` 是预设 id 的 JSON 数组。有效数组完整替换默认隐藏名单：写进去的 id 从新建会话选择器与 **设置 → Agent 预设** 列表隐藏（Lead 仍可指派），没写进去的预设（包括用户自定义预设）都可作为主智能体启动；`[]` 表示所有预设都显示。文件缺失时首次挂载写入五个内置角色 id（`worker`、`reader`、`researcher`、`reviewer`、`verifier`）并自动生成；JSON 无效或不是数组时回退到内置五项且不改写文件；当前默认预设始终保留显示。`roster-filter/cordis.patch.yml` 的 `config.hidden` 现在只是默认/回退名单，并增加 `profileDir: !!js baseUrl` 读取 profile；修改名单后重载 bundle 或重启 DSH 生效。
+- 内部：`scripts/validate-roster-filter.cjs` 扩到 19 项，覆盖用户名单完全替换默认、自定义 id、空数组、缺失文件自动播种、损坏文件回退且不改写、条目归一化、`profileDir` 的 `file:` URL、播种失败容忍；`scripts/validate-patch.cjs` 校验 `profileDir` 表达式。
+
+### 文档
+
+- `README.md` / `README.zh.md`、`docs/Knowledge/dsh-preset-roster-filter.md`、`docs/Knowledge/dsh-agent-presets.md`、`docs/acceptance/roster-filter-check.md`、`AGENTS.md`：说明用户可编辑的 subagent-only 名单、默认值与回退规则，以及自定义预设如何隐藏或保持可作为主智能体。
 
 ## [1.12.0] - 2026-12-26
 

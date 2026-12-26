@@ -63,12 +63,26 @@ see **Change the assignable preset pool**. A preset must appear in that pool to
 be assignable, and a preset used there must mount
 `@deepseek-ai/dsh-tool-subagent-control` to take part in a team.
 
-The five teammate presets do not appear in the new-session preset picker or the
-**Settings → Agent preset** list — Lead assigns them, and they should not be
-started as a root agent. This is a selection-surface filter, not a host-level
-permission: session resume, subagent delegation, and a preset that is currently
-the default stay unaffected; until DSH ships a delegation-only preset flag, a
-programmatic caller can still select an internal role as a root preset. See
+Which presets are subagent-only is your choice. The profile directory's
+`subagent-only-presets.json` (Desktop:
+`~/.dsh/profiles/desktop/subagent-only-presets.json`) is a JSON array of preset
+ids. It is created with the five teammate ids on first mount
+(`worker`, `reader`, `researcher`, `reviewer`, `verifier`):
+
+- list an id to hide that preset from the new-session preset picker and the
+  **Settings → Agent preset** list (it can still be assigned by Lead);
+- leave an id out — including your own custom presets — to let it start a main
+  agent session;
+- write `[]` to show every preset;
+- a malformed or non-array file falls back to the five built-in ids without
+  being modified; a missing file is recreated with them;
+- a preset that is currently set as the default stays visible even if listed.
+
+The file is read when the bundle mounts: toggle it off/on in **Plugins** or
+restart DSH after editing. This is a selection-surface filter, not a host-level
+permission: session resume and subagent delegation stay unaffected; until DSH
+ships a delegation-only preset flag, a programmatic caller can still select a
+hidden preset as a root preset. See
 [docs/upstream/preset-visibility.md](https://github.com/sogeisetsu/subagent-preset-select/blob/main/docs/upstream/preset-visibility.md).
 
 ## Installation
@@ -175,6 +189,10 @@ rejects a preset that does not:
 
 Install the bundle that declares it from **Plugins → Add plugin**, then wait
 until its row is enabled.
+
+A custom preset is visible as a main-agent preset unless you add its id to
+`subagent-only-presets.json`. Add it to `lead-presets.json` as well when Lead
+should be able to assign it.
 
 #### 2. Edit the pool in `lead-presets.json`
 

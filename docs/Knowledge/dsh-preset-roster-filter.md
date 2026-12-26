@@ -26,19 +26,34 @@ comment 2026-12-26), so every healthy preset appears in the human pickers. The
 internal roles (worker/reader/researcher/reviewer/verifier), keeps the row that
 is currently `isDefault` visible, and restores the previous method on disposal.
 
+## User list
+
+Which presets are hidden is user state in `<profile>/subagent-only-presets.json`
+(read at mount, not per list call):
+
+- a valid JSON array of preset ids replaces the row's `config.hidden` default
+  completely; `[]` hides nothing, and custom preset ids can be listed;
+- a missing file is seeded best-effort with the default five ids;
+- malformed JSON, a non-array value, or an unreadable file falls back to the
+  defaults without modifying the file;
+- ids are filtered by `^[a-z0-9-]+$` and de-duplicated in order.
+
 ## Caveats
 
 - Selection-surface layer, not a Host permission: a programmatic caller can
   still select a hidden preset as a root Session until DSH adds the field.
+- The `isDefault` row stays visible even when listed, so a blank session never
+  lands on a preset the picker cannot show.
 - If a future DSH gateway stops resolving the method per call, the filter stops
   hiding (the roles reappear in the pickers) instead of failing mounts.
-- The configured `hidden` ids are pinned by `scripts/validate-patch.cjs` to the
-  declared preset ids minus `lead`; `scripts/validate-roster-filter.cjs` covers
-  the filtering, default protection, fail-open, and disposal contract.
+- The default `config.hidden` ids are pinned by `scripts/validate-patch.cjs` to
+  the declared preset ids minus `lead`; `scripts/validate-roster-filter.cjs`
+  covers default protection, user-list replacement/seeding/fallback, filtering,
+  fail-open, and disposal.
 
 ## Re-check
 
 - Read `dsh-api-gateway/lib/index.js` `prepareInvocation` (`Reflect.get` on the
   implementation) and `dsh-agent-preset-registry/lib/typert.host.js` (the `list`
   implementation is `'remoteExportList'`).
-- `node scripts/validate-roster-filter.cjs` and `npm run validate:patch`.
+- `node scripts/validate-roster-filter.cjs` and `node scripts/validate-patch.cjs`.

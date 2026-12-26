@@ -271,3 +271,9 @@ OK ./preset-label/client.js (browser artifact)
   `preset-researcher` / `preset-reviewer` / `preset-verifier` /
   `preset-roster-filter` 行均 active。预设池随后被重置为六条 `SEED`，新的 Lead 枚举
   与选择器隐藏效果仍需重启 DSH 后再验收。
+
+## 未发布 — 用户名单决定 subagent-only 预设（离线，2026-12-26）
+
+- `roster-filter` 在挂载时读取 `<profile>/subagent-only-presets.json`：有效数组完全替换五项默认名单（`[]` 全部显示），缺失文件播种默认值，畸形/非数组内容回退且不改写，当前 `isDefault` 仍保留显示。
+- `node scripts/validate-roster-filter.cjs` 19 项通过（原 10 项 + 自定义名单替换、空数组、缺文件播种、三种畸形文件、条目归一化、`file:` URL 的 `profileDir`、播种写入失败）；`node scripts/validate-patch.cjs` 通过（新增 `profileDir: !!js baseUrl` 断言）。
+- 真实桌面端修改名单并重载的验收尚未执行；步骤见 `docs/acceptance/roster-filter-check.md`。

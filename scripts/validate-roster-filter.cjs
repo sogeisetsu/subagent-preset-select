@@ -2,8 +2,11 @@
 /**
  * Offline check for the roster-filter unit (`roster-filter/index.js`).
  *
- * The unit hides this bundle's internal role presets from the human selection
- * surfaces without touching the registry's internal reads. It wraps the Remote
+ * The unit hides subagent-only presets from the human selection surfaces
+ * without touching the registry's internal reads. They come from the user's
+ * `<profile>/subagent-only-presets.json` when present (a valid array replaces
+ * the row's default list completely); otherwise the row's `config.hidden`
+ * default applies. It wraps the Remote
  * implementation method (`remoteExportList`, backing `agentPresets/list`) as an
  * own property on the service instance, which works because DSH's gateway
  * resolves the implementation per call:
@@ -12,12 +15,17 @@
  *
  * This script fabricates a registry + Cordis traceable proxy and covers:
  *
- *   - every configured id is hidden from the roster answer, while other presets
+ *   - every listed id is hidden from the roster answer, while other presets
  *     (standard, lead, cordis, custom) stay;
  *   - a hidden preset that is currently the default stays visible;
  *   - `list()`, `resolve()`, and `select()` remain untouched;
  *   - the config is normalized: invalid ids are dropped, duplicates collapse,
  *     empty or non-array configs mount nothing;
+ *   - a valid user file replaces the config default completely: custom ids can
+ *     be hidden, omitted internal roles become visible, and `[]` hides nothing;
+ *   - a missing user file is seeded with the defaults; malformed content is
+ *     left untouched and falls back to them; seeding failure is tolerated;
+ *   - `profileDir` accepts a plain path or a `file:` URL;
  *   - disposal restores the previous method, and stacked mounts unwind cleanly;
  *   - a malformed roster, an empty roster, or an unexpected filter failure
  *     leaves the answer unchanged (fail open), and an original error propagates.
@@ -27,6 +35,7 @@
 'use strict'
 
 const fs = require('node:fs')
+const os = require('node:os')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 
@@ -157,7 +166,7 @@ async function main() {
     if (idsOf(filtered).includes('reader')) fail('default preset: other hidden roles should still be removed')
   }
 
-  // 3. Only the configured ids are hidden; a custom preset is never touched.
+  // 3. Only the configured ids are hidden; an unlisted custom preset stays visible.
   {
     const service = new FakeRegistry()
     const { ctx, proxy } = makeCtx(service)
@@ -280,6 +289,107 @@ async function main() {
     }
     checks.push('missing agentPresets service tolerated')
   }
+
+  // 11. User visibility file: a valid array fully replaces the row default.
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-roster-filter-'))
+  try {
+    const writeVisibility = (name, content) => {
+      const dir = path.join(tmp, name)
+      fs.mkdirSync(dir, { recursive: true })
+      fs.writeFileSync(path.join(dir, 'subagent-only-presets.json'), content, 'utf8')
+      return dir
+    }
+    {
+      const dir = writeVisibility('custom', JSON.stringify(['worker', 'my-custom']))
+      const service = new FakeRegistry()
+      const { ctx, proxy } = makeCtx(service)
+      unit.apply(ctx, { hidden: HIDDEN, profileDir: dir })
+      const filtered = await viaGateway(proxy)
+      checks.push(`user list replaces defaults → ${idsOf(filtered).join(',')}`)
+      const expected = ALL_IDS.filter((id) => id !== 'worker' && id !== 'my-custom')
+      if (!same(idsOf(filtered), expected)) {
+        fail(`user list: got ${JSON.stringify(idsOf(filtered))}, expected ${JSON.stringify(expected)}`)
+      }
+      if (!idsOf(filtered).includes('reader')) fail('user list: unlisted default role should become visible')
+    }
+    {
+      const dir = writeVisibility('empty', '[]\n')
+      const service = new FakeRegistry()
+      const { ctx, proxy } = makeCtx(service)
+      unit.apply(ctx, { hidden: HIDDEN, profileDir: dir })
+      if (Object.getOwnPropertyDescriptor(service, TARGET) !== undefined) {
+        fail('empty user list: a filter was installed even though nothing is hidden')
+      }
+      const roster = await viaGateway(proxy)
+      if (roster.presets.length !== ALL_IDS.length) fail('empty user list: roster should expose every preset')
+      checks.push('empty user list → nothing hidden')
+    }
+    {
+      const dir = path.join(tmp, 'missing')
+      fs.mkdirSync(dir, { recursive: true })
+      const service = new FakeRegistry()
+      const { ctx, proxy } = makeCtx(service)
+      unit.apply(ctx, { hidden: HIDDEN, profileDir: dir })
+      const seededPath = path.join(dir, 'subagent-only-presets.json')
+      if (!fs.existsSync(seededPath)) {
+        fail('missing user file: defaults were not seeded')
+      } else {
+        const seeded = JSON.parse(fs.readFileSync(seededPath, 'utf8'))
+        if (!same(seeded, HIDDEN)) fail(`missing user file: seeded ${JSON.stringify(seeded)}`)
+      }
+      const filtered = await viaGateway(proxy)
+      const expected = ALL_IDS.filter((id) => !HIDDEN.includes(id))
+      if (!same(idsOf(filtered), expected)) fail(`missing user file: got ${JSON.stringify(idsOf(filtered))}`)
+      checks.push('missing user file → seeded with defaults')
+    }
+    for (const [name, content] of [['bad-json', '{ not json'], ['object', '{"hidden":["worker"]}'], ['string', '"worker"']]) {
+      const dir = writeVisibility(name, content)
+      const service = new FakeRegistry()
+      const { ctx, proxy } = makeCtx(service)
+      unit.apply(ctx, { hidden: HIDDEN, profileDir: dir })
+      const filtered = await viaGateway(proxy)
+      const expected = ALL_IDS.filter((id) => !HIDDEN.includes(id))
+      if (!same(idsOf(filtered), expected)) fail(`${name}: malformed user file did not fall back to defaults`)
+      const after = fs.readFileSync(path.join(dir, 'subagent-only-presets.json'), 'utf8')
+      if (after !== content) fail(`${name}: malformed user file was modified`)
+      checks.push(`malformed user file (${name}) → defaults, untouched`)
+    }
+    {
+      const dir = writeVisibility('normalized', JSON.stringify(['worker', 42, 'Bad Id', 'worker']))
+      const service = new FakeRegistry()
+      const { ctx, proxy } = makeCtx(service)
+      unit.apply(ctx, { hidden: HIDDEN, profileDir: dir })
+      const filtered = await viaGateway(proxy)
+      if (!idsOf(filtered).includes('reader') || idsOf(filtered).includes('worker')) {
+        fail(`normalized user list: got ${JSON.stringify(idsOf(filtered))}`)
+      }
+      checks.push('user list entries normalized')
+    }
+    {
+      const dir = writeVisibility('file-url', JSON.stringify(['reader']))
+      const service = new FakeRegistry()
+      const { ctx, proxy } = makeCtx(service)
+      unit.apply(ctx, { hidden: ['worker'], profileDir: pathToFileURL(dir).href })
+      const filtered = await viaGateway(proxy)
+      if (!idsOf(filtered).includes('worker') || idsOf(filtered).includes('reader')) {
+        fail(`file URL: got ${JSON.stringify(idsOf(filtered))}`)
+      }
+      checks.push('profileDir file: URL')
+    }
+    {
+      const dir = path.join(tmp, 'no-such-dir')
+      const service = new FakeRegistry()
+      const { ctx, proxy } = makeCtx(service)
+      unit.apply(ctx, { hidden: HIDDEN, profileDir: dir })
+      const filtered = await viaGateway(proxy)
+      const expected = ALL_IDS.filter((id) => !HIDDEN.includes(id))
+      if (!same(idsOf(filtered), expected)) fail('seed failure: defaults were not applied')
+      if (fs.existsSync(path.join(dir, 'subagent-only-presets.json'))) fail('seed failure: file unexpectedly appeared')
+      checks.push('seed failure tolerated, defaults used')
+    }
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true })
+  }
 }
 
 main()
@@ -289,7 +399,7 @@ main()
       for (const problem of problems) console.error(` - ${problem}`)
       process.exit(1)
     }
-    console.log('OK roster-filter/index.js (hides internal role presets from agentPresets/list)')
+    console.log('OK roster-filter/index.js (user list controls subagent-only presets in agentPresets/list)')
     for (const check of checks) console.log(` - ${check}`)
   })
   .catch((error) => {
