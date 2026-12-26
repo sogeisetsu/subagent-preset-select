@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 /**
- * Offline check for the agent-facing `preset_pool` tool (`pool/tool.js`).
+ * Offline check for the agent-facing `preset_pool` and `preset_visibility`
+ * tools (`pool/tool.js`).
  *
- * The tool is mounted by the Lead preset and is the only way an agent can change
- * `<profile>/lead-presets.json`, because the session file tools cannot write the
- * profile directory. This script runs the plugin against a fake tools service in
- * throwaway directories and pins:
+ * The tools are mounted by the Lead preset and are the only way an agent can
+ * change `<profile>/lead-presets.json` and
+ * `<profile>/subagent-only-presets.json`, because the session file tools cannot
+ * write the profile directory. This script runs the plugin against a fake tools
+ * service in throwaway directories and pins:
  *
  *   - registration: exactly one `preset_pool` tool, the `tools` injection, a
  *     list/set `action` enum, a schema accepting string or object entries, and
@@ -21,6 +23,10 @@
  *     preset without tool-subagent-control — throw and leave the file as it was;
  *   - an unavailable agentPresets service degrades to a warning issue, not a
  *     crash, and `render` returns the message as text.
+ *   - `preset_visibility`: registration/description/schema, list fallback on a
+ *     missing/invalid file, current-list diagnostics, set write/normalize/empty
+ *     list, rejected writes leaving the file untouched, approval ask for set,
+ *     and tolerance of a missing agentPresets service.
  *
  *   node scripts/validate-pool-tool.cjs
  */
@@ -58,9 +64,16 @@ async function main() {
   const index = await import(pathToFileURL(path.join(root, 'pool', 'index.js')).href)
   const unit = await import(pathToFileURL(path.join(root, 'pool', 'tool.js')).href)
   const format = await import(pathToFileURL(path.join(root, 'pool', 'format.js')).href)
+  const roster = await import(pathToFileURL(path.join(root, 'roster-filter', 'index.js')).href)
   const { ensurePoolFile, SEED, POOL_FILE, STATE_FILE, DEFAULT_POOL } = index
   if (!Array.isArray(unit.inject) || !unit.inject.includes('tools')) fail('tool.js does not inject the tools service')
   if (typeof unit.apply !== 'function') fail('tool.js does not export apply')
+  if (unit.VISIBILITY_FILE !== 'subagent-only-presets.json' || unit.VISIBILITY_FILE !== roster.VISIBILITY_FILE) {
+    fail(`VISIBILITY_FILE is ${JSON.stringify(unit.VISIBILITY_FILE)}, expected subagent-only-presets.json (matching roster-filter)`)
+  }
+  if (JSON.stringify(unit.DEFAULT_SUBAGENT_ONLY) !== JSON.stringify(['worker', 'reader', 'researcher', 'reviewer', 'verifier'])) {
+    fail(`DEFAULT_SUBAGENT_ONLY is ${JSON.stringify(unit.DEFAULT_SUBAGENT_ONLY)}`)
+  }
   if (typeof format.DEFAULT_POOL === 'undefined') fail('pool/format.js does not export DEFAULT_POOL')
 
   const dirs = []
@@ -71,17 +84,18 @@ async function main() {
   }
   const poolPath = (dir) => path.join(dir, POOL_FILE)
   const statePath = (dir) => path.join(dir, STATE_FILE)
+  const visibilityPath = (dir) => path.join(dir, 'subagent-only-presets.json')
   const readPool = (dir) => JSON.parse(fs.readFileSync(poolPath(dir), 'utf8'))
   /** The last registered `tools/pre-execute` handler, for approval assertions. */
   let preExecuteHandler
 
   /**
-   * Mount the tool exactly like the Host would and return its definition.
+   * Mount the tools exactly like the Host would and return their definitions.
    * @param {string} dir profile directory
    * @param {{ inventory?: object[] | ((id: string) => object | undefined), service?: boolean }} [options]
    */
-  const mount = (dir, options = {}) => {
-    let definition
+  const mountAll = (dir, options = {}) => {
+    const definitions = new Map()
     preExecuteHandler = undefined
     const service = options.service ?? true
     const inventory = options.inventory ?? defaultInventory
@@ -111,14 +125,20 @@ async function main() {
       },
       tools: {
         register(candidate) {
-          definition = candidate
-          return () => {}
+          definitions.set(candidate.name, candidate)
+          return () => { definitions.delete(candidate.name) }
         },
       },
     }
     unit.apply(ctx, { profileDir: dir })
-    return definition
+    return {
+      pool: definitions.get('preset_pool'),
+      visibility: definitions.get('preset_visibility'),
+      definitions,
+    }
   }
+  /** Mount and return just the pool tool (existing tests use this). */
+  const mount = (dir, options = {}) => mountAll(dir, options).pool
 
   const rejects = async (promise) => {
     try {
@@ -176,6 +196,64 @@ async function main() {
       if (other === null || typeof other !== 'object' || other.kind !== 'allow') fail('other tools should pass through the preset_pool approval handler')
     }
     checks.push('pre-execute approval ask for set, pass-through for list/other tools')
+  }
+
+  // 1b. visibility tool registration, schema, and approval policy.
+  {
+    const dir = makeDir()
+    const { visibility, definitions } = mountAll(dir)
+    checks.push('preset_visibility registration')
+    if (definitions.size !== 2 || !definitions.has('preset_pool')) {
+      fail(`expected preset_pool and preset_visibility registrations, got ${[...definitions.keys()].join(', ')}`)
+    }
+    if (visibility === undefined) {
+      fail('preset_visibility was not registered')
+    } else {
+      if (visibility.name !== 'preset_visibility') fail(`visibility tool name is ${JSON.stringify(visibility.name)}`)
+      if (typeof visibility.description !== 'string'
+        || !visibility.description.includes('agent_preset')
+        || !visibility.description.includes('subagent-only-presets.json')
+        || !visibility.description.includes('not a host-level permission')) {
+        fail('preset_visibility description is missing key contract sentences')
+      }
+      const actions = visibility.parameters && visibility.parameters.properties && visibility.parameters.properties.action
+      if (!actions || JSON.stringify(actions.enum) !== JSON.stringify(['list', 'set'])) {
+        fail('preset_visibility action enum must be list/set')
+      }
+      const ids = visibility.parameters && visibility.parameters.properties && visibility.parameters.properties.subagent_only
+      if (!ids || ids.type !== 'array' || !ids.items || ids.items.type !== 'string') {
+        fail('preset_visibility must accept subagent_only as a string array')
+      }
+      if (!visibility.output || typeof visibility.output.schema !== 'object' || typeof visibility.output.render !== 'function') {
+        fail('preset_visibility has no output schema/renderer')
+      } else if (!visibility.output.schema.properties || !visibility.output.schema.properties.subagentOnly) {
+        fail('preset_visibility output schema must carry subagentOnly')
+      }
+      if (typeof visibility.execute !== 'function') fail('preset_visibility has no execute()')
+      const next = async () => ({ kind: 'allow' })
+      if (typeof preExecuteHandler !== 'function') {
+        fail('preset_visibility: no tools/pre-execute handler was registered')
+      } else {
+        const ask = await preExecuteHandler(
+          { name: 'preset_visibility', arguments: { action: 'set', subagent_only: ['worker', 'my-reviewer'] } },
+          next,
+        )
+        if (ask === null || typeof ask !== 'object' || ask.kind !== 'ask') {
+          fail('preset_visibility set was not sent through an approval ask')
+        } else {
+          if (!String(ask.reason).includes('worker') || !String(ask.reason).includes('my-reviewer')) {
+            fail('preset_visibility approval reason does not name the requested ids')
+          }
+          if (!ask.displayReason || typeof ask.displayReason.en !== 'string' || typeof ask.displayReason.zh !== 'string') {
+            fail('preset_visibility approval ask is missing en/zh displayReason text')
+          }
+        }
+        const listed = await preExecuteHandler({ name: 'preset_visibility', arguments: { action: 'list' } }, next)
+        if (listed === null || typeof listed !== 'object' || listed.kind !== 'allow') {
+          fail('preset_visibility list should pass through without an approval ask')
+        }
+      }
+    }
   }
 
   // 2. list on a missing file: the effective fallback, not an empty list.
@@ -338,6 +416,125 @@ async function main() {
     if (JSON.stringify(readPool(dir)) !== JSON.stringify([{ id: 'worker' }])) fail('no service: set did not write the pool')
   }
 
+  // 10. preset_visibility list on a missing file → built-in fallback five.
+  {
+    const dir = makeDir()
+    const { visibility } = mountAll(dir)
+    const result = await visibility.execute({ action: 'list' })
+    checks.push(`visibility list missing → ${result.source}/${result.subagentOnly.join(',')}`)
+    if (result.source !== 'missing') fail(`visibility missing: source is ${result.source}`)
+    if (JSON.stringify(result.subagentOnly) !== JSON.stringify(unit.DEFAULT_SUBAGENT_ONLY)) {
+      fail(`visibility missing: ids are ${JSON.stringify(result.subagentOnly)}`)
+    }
+    if (!result.issues.some((issue) => issue.includes('fallback'))) fail('visibility missing: issues should explain fallback')
+    if (result.reloadRequired !== false) fail('visibility missing: reloadRequired should be false')
+    if (!result.message.includes('worker')) fail('visibility missing: message does not list ids')
+  }
+
+  // 11. current visibility file: valid ids, diagnostics, and empty-array behavior.
+  {
+    const dir = makeDir()
+    fs.writeFileSync(visibilityPath(dir), JSON.stringify(['worker', 'my-reviewer', 'worker', 42, 'ghost', 'Bad Id']))
+    const result = await mountAll(dir).visibility.execute({ action: 'list' })
+    checks.push(`visibility list current → ${result.source}/${result.subagentOnly.join(',')}`)
+    if (result.source !== 'current') fail(`visibility current: source is ${result.source}`)
+    if (JSON.stringify(result.subagentOnly) !== JSON.stringify(['worker', 'my-reviewer', 'ghost'])) {
+      fail(`visibility current: ids are ${JSON.stringify(result.subagentOnly)}`)
+    }
+    if (!result.issues.some((issue) => issue.includes('duplicate'))) fail('visibility current: missing duplicate issue')
+    if (!result.issues.some((issue) => issue.includes('invalid'))) fail('visibility current: missing invalid-entry issue')
+    if (!result.issues.some((issue) => issue.includes('unknown preset id "ghost"'))) {
+      fail('visibility current: missing undeclared-id issue')
+    }
+    const emptyDir = makeDir()
+    fs.writeFileSync(visibilityPath(emptyDir), '[]\n')
+    const empty = await mountAll(emptyDir).visibility.execute({ action: 'list' })
+    if (empty.source !== 'current' || empty.subagentOnly.length !== 0) {
+      fail(`visibility empty: got ${empty.source}/${JSON.stringify(empty.subagentOnly)}`)
+    }
+    if (!empty.message.includes('none')) fail('visibility empty: message should explain that nothing is hidden')
+    checks.push('visibility list empty array → current/none')
+  }
+
+  // 12. invalid visibility files fall back without being modified.
+  for (const [name, content] of [['invalid JSON', '{ bad'], ['object', '{"hidden":["worker"]}']]) {
+    const dir = makeDir()
+    fs.writeFileSync(visibilityPath(dir), content)
+    const result = await mountAll(dir).visibility.execute({ action: 'list' })
+    if (result.source !== 'invalid') fail(`visibility ${name}: source is ${result.source}`)
+    if (JSON.stringify(result.subagentOnly) !== JSON.stringify(unit.DEFAULT_SUBAGENT_ONLY)) {
+      fail(`visibility ${name}: ids should be the fallback`)
+    }
+    if (!result.issues.some((issue) => issue.includes('fallback'))) fail(`visibility ${name}: missing fallback issue`)
+    if (fs.readFileSync(visibilityPath(dir), 'utf8') !== content) fail(`visibility ${name}: file was modified`)
+  }
+  checks.push('visibility list invalid → fallback, untouched')
+
+  // 13. set writes the complete list, dedupes, warns about unknown ids, and accepts [].
+  {
+    const dir = makeDir()
+    const tool = mountAll(dir).visibility
+    const result = await tool.execute({ action: 'set', subagent_only: ['worker', 'reader', 'worker', 'ghost'] })
+    checks.push(`visibility set → ${result.source}/${result.subagentOnly.join(',')}`)
+    if (result.source !== 'current' || result.reloadRequired !== true) fail('visibility set: wrong source/reloadRequired')
+    if (JSON.stringify(result.subagentOnly) !== JSON.stringify(['worker', 'reader', 'ghost'])) {
+      fail(`visibility set: ids are ${JSON.stringify(result.subagentOnly)}`)
+    }
+    const written = fs.readFileSync(visibilityPath(dir), 'utf8')
+    if (written !== `${JSON.stringify(['worker', 'reader', 'ghost'], null, 2)}\n`) {
+      fail(`visibility set: file content is ${JSON.stringify(written)}`)
+    }
+    if (!result.issues.some((issue) => issue.includes('duplicate'))) fail('visibility set: duplicate was not reported')
+    if (!result.issues.some((issue) => issue.includes('unknown preset id "ghost"'))) fail('visibility set: unknown id was not reported')
+    if (!result.message.includes('Reload the bundle')) fail('visibility set: message lacks the reload instruction')
+    const rendered = tool.output.render({ action: 'set' }, result)
+    if (!Array.isArray(rendered) || rendered[0].type !== 'text' || rendered[0].text !== result.message) {
+      fail('visibility render does not return the message text')
+    }
+    const empty = await tool.execute({ action: 'set', subagent_only: [] })
+    if (empty.source !== 'current' || empty.subagentOnly.length !== 0) fail('visibility set [] did not return an empty list')
+    if (fs.readFileSync(visibilityPath(dir), 'utf8') !== '[]\n') fail('visibility set [] did not write []')
+    if (!empty.message.includes('none')) fail('visibility set [] message should explain that every preset is visible')
+    const listed = await tool.execute({ action: 'list' })
+    if (listed.source !== 'current' || listed.subagentOnly.length !== 0) fail('visibility list after set [] did not read []')
+  }
+
+  // 14. rejected visibility payloads leave the file untouched.
+  {
+    const dir = makeDir()
+    fs.writeFileSync(visibilityPath(dir), '["worker"]\n')
+    const before = fs.readFileSync(visibilityPath(dir), 'utf8')
+    const tool = mountAll(dir).visibility
+    const bad = [
+      { action: 'set' },
+      { action: 'set', subagent_only: 'worker' },
+      { action: 'set', subagent_only: ['Bad Id'] },
+      { action: 'set', subagent_only: [42] },
+      { action: 'set', subagent_only: ['ok-1', 42] },
+      { action: 'delete' },
+    ]
+    let rejected = 0
+    for (const args of bad) {
+      if (await rejects(tool.execute(args))) rejected += 1
+    }
+    checks.push(`visibility rejections → ${rejected}/${bad.length}`)
+    if (rejected !== bad.length) fail(`only ${rejected} of ${bad.length} invalid visibility payloads were rejected`)
+    if (fs.readFileSync(visibilityPath(dir), 'utf8') !== before) fail('an invalid visibility payload modified the file')
+  }
+
+  // 15. a missing agentPresets service warns for visibility list/set but still works.
+  {
+    const dir = makeDir()
+    const { visibility } = mountAll(dir, { service: false })
+    const listed = await visibility.execute({ action: 'list' })
+    if (!listed.issues.some((issue) => issue.includes('could not verify'))) fail('visibility no service: list should warn')
+    const setResult = await visibility.execute({ action: 'set', subagent_only: ['worker'] })
+    if (!setResult.issues.some((issue) => issue.includes('could not verify'))) fail('visibility no service: set should warn')
+    if (fs.readFileSync(visibilityPath(dir), 'utf8') !== `${JSON.stringify(['worker'], null, 2)}\n`) {
+      fail('visibility no service: set did not write the file')
+    }
+  }
+
   for (const dir of dirs) {
     try {
       fs.rmSync(dir, { recursive: true, force: true })
@@ -354,7 +551,7 @@ main()
       for (const problem of problems) console.error(` - ${problem}`)
       process.exit(1)
     }
-    console.log('OK pool/tool.js (preset_pool tool)')
+    console.log('OK pool/tool.js (preset_pool + preset_visibility tools)')
     for (const check of checks) console.log(` - ${check}`)
   })
   .catch((error) => {

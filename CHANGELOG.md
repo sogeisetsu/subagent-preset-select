@@ -14,7 +14,14 @@
 
 ## [未发布]
 
-（暂无）
+### 新增
+
+- Lead 现在能自己管理仅作 subagent 的名单：`pool/tool.js` 注册新工具 `preset_visibility`（`list` / `set`），直接读写 profile 目录的 `subagent-only-presets.json`。`list` 按 `roster-filter` 同样规则解析并标出未声明的 id；`set` 整份替换名单，拒绝非法 id、去重时附 issue、允许 `[]`（全部预设都显示），合法但当前未声明的 id 允许写入并警告（便于删除失效 id 或提前填写）。每次 `set` 前 DSH 都会请求用户批准，工具结果提示需重载 bundle 并新开会话才生效。Lead 的 persona 同时新增固定提示，告诉模型 `preset_pool`（可指派池）与 `preset_visibility`（主选择器可见性）的用途。
+- 内部：`scripts/validate-pool-tool.cjs` 覆盖两个工具的注册、`preset_visibility` 的 schema/审批、缺失与损坏文件回退、当前名单诊断、空数组、写入/拒绝及无 `agentPresets` 服务容错；`scripts/validate-preset-pool.cjs` 的 persona 基线断言包含新的固定工具提示，并交叉检查 `roster-filter` 与 `pool/tool.js` 的名单文件名一致。
+
+### 文档
+
+- `README.md` / `README.zh.md`、`AGENTS.md`（及中文镜像）、`docs/Knowledge/dsh-preset-roster-filter.md`、`docs/acceptance/roster-filter-check.md`、`docs/verification.md` / `docs/verification.zh.md`、`pool/locale/{en,zh}.json`：说明 `preset_visibility` 的用法、审批与生效规则，以及 Lead persona 的工具提示。
 
 ## [1.13.0] - 2026-12-26
 
