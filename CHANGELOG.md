@@ -14,6 +14,10 @@
 
 ## [未发布]
 
+（暂无）
+
+## [1.12.0] - 2026-12-26
+
 ### 新增
 
 - 新增三个内部角色预设：`researcher`（只读，挂 `tool-web` 可搜索与抓取网页，无 shell）、`reviewer`（只读，无 shell、无 web）、`verifier`（只读文件工具 + shell，可跑测试与构建核对结论）。与原有 `worker`（可写 + shell）、`reader`（只读，无 shell/web）共五个队友预设，全部挂载 `tool-subagent-control` 且不挂委派工具。
@@ -356,7 +360,8 @@
 - 离线校验脚本 `scripts/validate-patch.cjs` 与宿主机取证脚本 `scripts/scan-sessions.cjs`。
 - 首次验收：新会话（根 preset = `lead`）中 `agent_preset` 生效；子会话分别以 `worker`、`reader`、`cordis` 启动，省略参数时继承父 preset；Team 四个任务工具可用；官方 `standard` 未被覆盖。
 
-[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.11.0...HEAD
+[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.12.0...HEAD
+[1.12.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.8.1...v1.9.0
