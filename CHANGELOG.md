@@ -14,6 +14,10 @@
 
 ## [未发布]
 
+（暂无）
+
+## [1.14.0] - 2026-12-26
+
 ### 新增
 
 - Lead 现在能自己管理仅作 subagent 的名单：`pool/tool.js` 注册新工具 `preset_visibility`（`list` / `set`），直接读写 profile 目录的 `subagent-only-presets.json`。`list` 按 `roster-filter` 同样规则解析并标出未声明的 id；`set` 整份替换名单，拒绝非法 id、去重时附 issue、允许 `[]`（全部预设都显示），合法但当前未声明的 id 允许写入并警告（便于删除失效 id 或提前填写）。每次 `set` 前 DSH 都会请求用户批准，工具结果提示需重载 bundle 并新开会话才生效。Lead 的 persona 同时新增固定提示，告诉模型 `preset_pool`（可指派池）与 `preset_visibility`（主选择器可见性）的用途。
@@ -378,7 +382,8 @@
 - 离线校验脚本 `scripts/validate-patch.cjs` 与宿主机取证脚本 `scripts/scan-sessions.cjs`。
 - 首次验收：新会话（根 preset = `lead`）中 `agent_preset` 生效；子会话分别以 `worker`、`reader`、`cordis` 启动，省略参数时继承父 preset；Team 四个任务工具可用；官方 `standard` 未被覆盖。
 
-[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.13.0...HEAD
+[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.14.0...HEAD
+[1.14.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.13.0...v1.14.0
 [1.13.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.10.0...v1.11.0
