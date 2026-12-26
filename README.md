@@ -15,7 +15,7 @@ All five are internal roles: they never appear in the new-session preset picker
 or the **Settings → Agent preset** list; Lead assigns them through
 `agent_preset`.
 
-Requires **DSH 0.2.2-rc.5 or newer** (DeepSeek Harness). There is no upper bound;
+Requires **DSH 0.4.0-rc.1 or newer** (DeepSeek Harness). There is no upper bound;
 acceptance runs are recorded in the repository's
 [verification report](https://github.com/sogeisetsu/subagent-preset-select/blob/main/docs/verification.md).
 

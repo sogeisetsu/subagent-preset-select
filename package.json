@@ -77,13 +77,13 @@
     "doctor:paths": "node scripts/find-locked-paths.cjs"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-agent-preset": ">=0.2.2-rc.5"
+    "@deepseek-ai/dsh-agent-preset": ">=0.4.0-rc.1"
   },
   "dependencies": {
     "zod": "^4.6.6"
   },
   "engines": {
-    "dsh": ">=0.2.2-rc.5"
+    "dsh": ">=0.4.0-rc.1"
   },
   "devDependencies": {
     "js-yaml": "^4.1.0"

@@ -8,7 +8,7 @@
 
 另外附带五个现成的队友预设：可写的 **Worker**、只读的 **Reader**、只读并可上网调研的 **Researcher**、只读审查的 **Reviewer**、能跑测试与命令验证结论的 **Verifier**。这五个都是内部角色，不会出现在新建会话的预设选择器和设置页的 Agent 预设列表里；它们只由 Lead 通过 `agent_preset` 指派。
 
-适用于 **DSH 0.2.2-rc.5 及更高版本**（DeepSeek Harness），没有版本上限；验收记录见仓库的[验收报告](https://github.com/sogeisetsu/subagent-preset-select/blob/main/docs/verification.md)。
+适用于 **DSH 0.4.0-rc.1 及更高版本**（DeepSeek Harness），没有版本上限；验收记录见仓库的[验收报告](https://github.com/sogeisetsu/subagent-preset-select/blob/main/docs/verification.md)。
 
 ## Lead 与 `standard` 的对比
 

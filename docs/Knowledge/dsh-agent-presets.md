@@ -84,6 +84,9 @@ and module probes (`MISS @deepseek-ai/dsh-workflow-ptc`, `MISS @deepseek-ai/dsh-
 - Re-check: read `.../dsh-web-app/presets/standard.patch.yml`; probe
   `require.resolve('<pkg>/package.json', { paths: [DSH_INSTALL_DIR] })` for each
   row name; `npm run validate:patch` pins the lead row count and required rows.
+- Because `@deepseek-ai/dsh-progress-updates` does not exist in `0.3.0-rc.4`
+  or `0.2.2-rc.5`, the bundle's `engines.dsh` floor is now `0.4.0-rc.1` (see
+  `dsh-plugin-engines.md`).
 
 ## Evidence
 

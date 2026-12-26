@@ -403,3 +403,19 @@ its runbook.
   full app restart). The running Host already had several other plugins in
   `restart-required: package-moved` from updates made by other sessions at
   03:41–03:45, so no resolution change could be hot-applied.
+
+## Unreleased — minimum DSH floor raised to 0.4.0-rc.1 (2026-12-27)
+
+- Evidence (`lead/preset.patch.yml` at 1.14.1): the `lead` composition has a
+  top-level `progress-updates` row naming `@deepseek-ai/dsh-progress-updates`
+  without a `disabled` guard. npm registry version documents: `0.4.0-rc.1`
+  returns 200 with the package metadata; `0.3.0-rc.4` and `0.2.2-rc.5` both
+  return `version not found`. A preset row naming a missing package fails the
+  whole preset mount, so `lead` cannot load on those older DSH releases.
+- Change: `package.json` `engines.dsh` and the `@deepseek-ai/dsh-agent-preset`
+  peer range are `>=0.4.0-rc.1` (no upper bound); README/AGENTS/CONTRIBUTING,
+  the release template, the pool acceptance runbook, the `lead` comment and
+  `docs/Knowledge/dsh-plugin-engines.md` / `dsh-agent-presets.md` state the same
+  floor. Raising the floor is a breaking public-API change (`AGENTS.md`
+  Versioning), so the next release must be MAJOR.
+- Checks: `npm run validate` passes; `git diff --check` clean.

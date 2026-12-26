@@ -4,7 +4,7 @@
 
 ## 0. 前置
 
-- DSH `0.2.2-rc.5` 或更新（本脚本最近一次在 `0.3.0-rc.4` 复核），profile `desktop`。
+- DSH `0.4.0-rc.1` 或更新，profile `desktop`（本脚本上一次实测在 `0.3.0-rc.4`，尚未在新下限上复核）。
 - 本 bundle 已装进该 profile；验证本仓库构建时先 `remove_bundle` 再 `install_bundle`（仓库根目录），然后 `set_bundle` 关/开各一次。
 - 记下 `<profile>` 路径（`~/.dsh/profiles/desktop`）。
 
