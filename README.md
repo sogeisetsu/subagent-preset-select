@@ -192,12 +192,16 @@ carry a `note`:
 ```
 
 - Edit it whenever you want a different pool; the next mount uses your file.
-- **Upgrades only touch the file while you have not.** A hidden sidecar
+- **Upgrades keep edited entries and only append new presets.** A hidden sidecar
   (`.dsh-subagent-preset-select.pool-state.json`) records the hash of what the
-  bundle seeded. If the file still matches that hash, a changed default pool is
-  written on upgrade and the previous file stays as `lead-presets.json.bak`; once
-  you edit the file, upgrades leave it alone forever. Delete the pool file and the
-  sidecar to get a fresh seed.
+  bundle seeded and the preset ids the bundle shipped (`knownIds`). If the file
+  still matches that hash, a changed default pool replaces it on upgrade (the
+  previous file stays as `lead-presets.json.bak`). Once you edit the file, an
+  upgrade never rewrites, reorders, or removes your entries — including notes
+  you changed and presets you removed — and only **appends** presets that are
+  new in the plugin's defaults and that your file does not mention yet; the
+  pre-merge file stays as `lead-presets.json.bak`. Delete the pool file and the
+  sidecar to get a fresh default seed.
 - The file **replaces** the built-in pool, so list every id you want to keep.
   Without the file the pool stays `worker`, `reader`, `researcher`, `reviewer`,
   `verifier`, `cordis`.

@@ -22,6 +22,11 @@
 - 校验：`scripts/validate-patch.cjs` 增加五个角色的工具面断言（`tool-fs` 只读、shell 仅在 `worker`/`verifier`、`tool-web` 仅在 `researcher`）以及 `roster-filter` 隐藏清单与声明预设的一致性检查；新增 `scripts/validate-roster-filter.cjs`（`npm run validate:roster-filter`）覆盖隐藏、默认保护、只影响 `agentPresets/list`、配置规范化、堆叠挂载与清理、畸形数据放行、原始错误透传。
 - 内部：`docs/Knowledge/dsh-preset-roster-filter.md` 记录网关逐次反射分派 Remote 实现的机制与失效表现；`docs/acceptance/roster-filter-check.md` 为人工验收脚本。
 
+### 变更
+
+- 用户手动改过的 `<profile>/lead-presets.json` 在升级时不再完全跳过：隐藏的同目录 sidecar（`.dsh-subagent-preset-select.pool-state.json`）现在同时记录 `seededHash`、`version` 与 `knownIds`。文件仍与种子哈希一致（用户没改过）时升级照旧整份替换；用户改过后，插件升级**只追加**这次新增、且 `knownIds` 中未出现过、用户文件里也未提到的默认预设 id，绝不改写、重排或删除已有条目（用户改过的 note、删掉的旧预设、自定义预设都保持原样），合并前文件保留为 `lead-presets.json.bak`，且 `seededHash` 仍保持旧值使文件继续保持“用户所有”；没有 `knownIds` 的旧版 sidecar 把 `worker`/`reader`/`cordis` 视为已知；用户文件 JSON 损坏或不是数组时保持原样。`scripts/validate-pool-seed.cjs` 扩到 13 项（新增合并保留用户改动/删除/自定义条目、用户已提及的新 id 不重复、旧 sidecar 迁移、畸形用户文件）。
+- `scripts/validate-pool-seed.cjs` 的 sidecar 写入同时记录 `knownIds`（当前随包默认池的有效 id 列表），用于下一次升级判断哪些默认预设是“新增”。
+
 ### 文档
 
 - `README.md` / `README.zh.md`、`locale/{en,zh}.json`、`lead/locale/{en,zh}.json`：新增 Researcher / Reviewer / Verifier 角色表与示例，说明五个内部角色被隐藏、默认池扩展，以及「仅选择界面隐藏」的边界。

@@ -1,6 +1,6 @@
 # PRESET-POOL-CHECK — 可指派预设池、池文件播种与 Agent 编辑工具
 
-这是一份可重跑的人工验收脚本：验证 `<profile>/lead-presets.json` 的替换/回退语义（1.5.0）、首次挂载自动播种与「用户改过就不覆盖」的升级规则（1.7.0），以及 Lead 的 `preset_pool` 工具（1.8.0）。**不要**在自动化会话里直接照做——需要真实 Desktop 界面与一次应用重启。
+这是一份可重跑的人工验收脚本：验证 `<profile>/lead-presets.json` 的替换/回退语义（1.5.0）、首次挂载自动播种与升级规则（1.7.0；用户改过的池只追加新增默认预设、不改已有条目），以及 Lead 的 `preset_pool` 工具（1.8.0）。**不要**在自动化会话里直接照做——需要真实 Desktop 界面与一次应用重启。
 
 ## 0. 前置
 
@@ -39,7 +39,8 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
 1. 删除 `<profile>/lead-presets.json` 与 `<profile>/.dsh-subagent-preset-select.pool-state.json`。
 2. 插件页关/开 bundle（或重启 DSH）。
 3. 期望：两个文件都被重建；池文件是带 `note` 的六条种子（`worker` / `reader` / `researcher` / `reviewer` / `verifier` / `cordis`）；校验文件记录 `seededHash` 与当前版本。
-4. 手动改池文件（例如把 `cordis` 删掉），再关/开 bundle：期望文件**逐字节保留**、没有生成 `.bak`。
+4. 手动改池文件（例如把 `cordis` 删掉），再关/开 bundle：在没有新增默认预设时，期望文件**逐字节保留**、没有生成 `.bak`。
+   若新插件版本引入了新的默认预设 id（例如 1.12.0 的 `researcher` / `reviewer` / `verifier`）：期望只把这三个用户未提及的新 id 追加到文件末尾，已有的 note / 顺序 / 自定义条目 / 被删掉的 `cordis` 都保持原样，合并前文件留作 `.bak`。
 5. 把文件改回种子内容，再关/开 bundle：期望只刷新校验文件里的版本，不改内容。
 
 ## 4. Agent 编辑工具（1.8.0；当前版本带校验与审批）

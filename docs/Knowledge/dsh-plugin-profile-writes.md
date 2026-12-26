@@ -27,12 +27,20 @@ touched.
 `<profile>/lead-presets.json` is written by `pool/index.js`:
 
 1. **missing file** → write the bundle's `SEED` template and a sidecar
-   `.dsh-subagent-preset-select.pool-state.json` holding `{ seededHash, version }`;
+   `.dsh-subagent-preset-select.pool-state.json` holding `{ seededHash, version, knownIds }`;
 2. **file exists, sidecar hash matches the current bytes** → the user has not
    edited it, so a changed `SEED` replaces it (previous file kept as
    `lead-presets.json.bak`) and the sidecar is updated;
-3. **file exists, sidecar missing or hash mismatch** → treated as user-owned:
-   never touched, no backup, no state change;
+3. **file exists, hash mismatch (user-edited)** → existing entries are never
+   rewritten, reordered, or removed (including changed notes and user-removed
+   presets). Shipped template ids that are not in the sidecar's `knownIds` and
+   not mentioned by the user are appended at the end; the pre-merge file is kept
+   as `lead-presets.json.bak` and the sidecar's `seededHash` stays the old one,
+   so the file remains user-owned. A legacy sidecar without `knownIds` treats
+   `worker`, `reader`, `cordis` as already known. A malformed / non-array user
+   file is left untouched;
+   **sidecar missing** → treated as user-owned, untouched (no merge is possible
+   without knowing which defaults the user has already seen);
 4. **same seed, newer version** → keep the file, refresh the sidecar version so a
    later template change still applies.
 
@@ -59,8 +67,11 @@ documented, and deleting it safely downgrades the file to "user-owned".
 ## Evidence
 
 - `pool/index.js` exports `ensurePoolFile` / `resolveProfileDir` so
-  `scripts/validate-pool-seed.cjs` can pin all four branches against temp dirs
-  (9 checks, including a `.bak` assertion and a corrupt-sidecar case).
+  `scripts/validate-pool-seed.cjs` can pin all branches against temp dirs,
+  including the user-edited merge cases (13 checks: seeding, upgrades, no-new-ids,
+  merge preserving changed/removed/custom entries, user-mentioned new id,
+  legacy sidecar, malformed user content, missing/corrupt sidecar, version refresh,
+  profileDir resolution, `apply`).
 - `pool/cordis.patch.yml` passes `profileDir: !!js baseUrl`;
   `scripts/validate-patch.cjs` asserts that expression is present and that the
   unit ships in `files`/`exports`.

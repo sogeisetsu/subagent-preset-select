@@ -277,7 +277,9 @@ its runbook.
     role ids;
   - `validate-preset-pool.cjs` (15 pool + 8 persona fixtures + format cross-check)
     with the fallback `worker, reader, researcher, reviewer, verifier, cordis`;
-  - `validate-client.cjs`, `validate-pool-seed.cjs` (9 cases),
+  - `validate-client.cjs`, `validate-pool-seed.cjs` (13 cases, including the
+    user-edited-pool merge: changed/removed/custom entries preserved, new shipped
+    ids appended, legacy sidecar migration, malformed user content kept),
     `validate-pool-tool.cjs` (list fallback six ids, seeded six entries, 8
     rejections), and `validate-changelog.cjs`;
   - `validate-roster-filter.cjs` passes its 10 cases: hides the five roles from
@@ -294,6 +296,14 @@ its runbook.
   global npm cache sits outside the sandbox) lists 53 runtime files, including
   the three new preset units and `roster-filter/`, and no `docs/`,
   `scripts/`, or `AGENTS.md`.
+- Desktop install exercise (2026-12-26, DSH 0.3.0-rc.4): the registry 1.11.0
+  install was removed and the local checkout installed through Plugin Manager
+  (`remove_bundle` → `install_bundle` on this repository root), both
+  `application: "applied"`; the profile now uses the link and the new
+  `preset-researcher` / `preset-reviewer` / `preset-verifier` /
+  `preset-roster-filter` rows are active. After the user pool was reset to the
+  six `SEED` entries, a final DSH restart is required before judging the new
+  Lead enum and the hidden-role picker.
 
 ## Limits
 
