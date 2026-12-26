@@ -14,6 +14,10 @@
 
 ## [未发布]
 
+（暂无）
+
+## [1.14.1] - 2026-12-27
+
 ### 修复
 
 - 修复 DSH 0.4.0-rc.1 下 `lead` 预设无法使用（加载失败）的问题：`lead/preset.patch.yml` 不再挂载 DSH 0.4.0 已删除的 `@deepseek-ai/dsh-workflow-ptc` 与 `@deepseek-ai/dsh-tool-workflow`，并按新版自带 `standard` 对齐为顶层 `tool-subagent-control`、`tool-subagent`、`tool-subagent-fork` 三行，补上 `progress-updates` 行，移除旧版遗留的 `tool-fs.applyPatch: false`（`apply_patch` 重新与 `standard` 一致），保留 `tool-preset-pool` 与 `tool-office` 兼容行。
@@ -394,7 +398,8 @@
 - 离线校验脚本 `scripts/validate-patch.cjs` 与宿主机取证脚本 `scripts/scan-sessions.cjs`。
 - 首次验收：新会话（根 preset = `lead`）中 `agent_preset` 生效；子会话分别以 `worker`、`reader`、`cordis` 启动，省略参数时继承父 preset；Team 四个任务工具可用；官方 `standard` 未被覆盖。
 
-[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.14.0...HEAD
+[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.14.1...HEAD
+[1.14.1]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.14.0...v1.14.1
 [1.14.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.13.0...v1.14.0
 [1.13.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.11.0...v1.12.0
