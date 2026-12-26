@@ -190,8 +190,9 @@
           # is enabled only when its own package is positively found and the other
           # name is not also present; when a probe is inconclusive both rows stay
           # disabled, so a future DSH cannot fail the whole preset mount on a
-          # missing package. `engines.dsh` floor 0.2.2-rc.5 still gets Office tools
-          # and 0.2.3+ gets the document tools.
+          # missing package. `engines.dsh` now starts at 0.4.0-rc.1, where
+          # `tool-document` is installed; the legacy `tool-office` row is kept as
+          # a fail-closed guard and stays disabled whenever `tool-document` is present.
           - id: tool-document
             name: '@deepseek-ai/dsh-tool-document'
             disabled: !!js "(() => { const probe = (name) => { try { const pp = ctx.get('pluginPackages'); if (pp !== undefined) { try { return pp.packageOf(name, baseUrl) !== undefined } catch {} } } catch {} try { const req = process.getBuiltinModule('node:module').createRequire(baseUrl); try { req.resolve(name + '/package.json'); return true } catch {} try { const fs = process.getBuiltinModule('node:fs'); const p = process.getBuiltinModule('node:path'); for (const root of req.resolve.paths(name) ?? []) { if (fs.existsSync(p.join(root, name, 'package.json'))) return true } } catch {} } catch {} return undefined }; const doc = probe('@deepseek-ai/dsh-tool-document'); const office = probe('@deepseek-ai/dsh-tool-office'); return doc !== true || office === true })()"

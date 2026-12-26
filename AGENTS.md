@@ -1,6 +1,6 @@
 # subagent-preset-select
 
-A configuration-only bundle for **DSH 0.2.2-rc.5 or newer** (verified on 0.4.0-rc.1
+A configuration-only bundle for **DSH 0.4.0-rc.1 or newer** (verified on 0.4.0-rc.1
 Desktop; `engines.dsh` has no upper bound): it gives DeepSeek Harness a Lead
 orchestrator whose `subagent` tool takes `agent_preset`, plus five internal
 teammate presets (`worker`, `reader`, `researcher`, `reviewer`, `verifier`) that
@@ -458,8 +458,8 @@ release must not make anyone edit config; a PATCH must not make anyone notice.
   use the repository's configured Git identity.
 - Evidence first: acceptance claims cite real tool output; the curated summary
   goes to `docs/verification.md`, the runbook to `docs/acceptance/`.
-- State the supported DSH range accurately. This bundle targets DSH `0.2.2-rc.5`
-  or newer (`engines.dsh: >=0.2.2-rc.5`, no upper bound); when editing READMEs,
+- State the supported DSH range accurately. This bundle targets DSH `0.4.0-rc.1`
+  or newer (`engines.dsh: >=0.4.0-rc.1`, no upper bound); when editing READMEs,
   release notes, metadata, comments, or tests, never copy an outdated or different
   adapted DSH version. Check the stated version against `package.json` and the
   acceptance records in `docs/verification.md`.

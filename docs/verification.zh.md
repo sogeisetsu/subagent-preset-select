@@ -293,3 +293,9 @@ OK ./preset-label/client.js (browser artifact)
 - 离线验证：`npm run validate` 全绿。`validate-patch.cjs` 通过（lead 28 行，含 `progress-updates`、顶层三个子代理行，无 delegation/workflow 行，Office 探测 5 种场景仍失败关闭）；`validate-client.cjs` 通过（Host 投影映射与 fork 边界；运行中、失败、已中断、已完成、未运行及 5 种混合状态；en/zh 文案；标签回退、嵌套、环、外部条目、订阅刷新与 hover 槽位）；其余 5 组校验通过。
 - profile 组合验证：用安装版 `@deepseek-ai/dsh-app-boot` 的 `loadProfileDirectory` + `composeEntries` 读取磁盘上的 Desktop profile，`preset-lead` 为 28 行、含 `progress-updates`、无 workflow/delegation 行，三个子代理行在顶层；profile 的依赖已指向 `link:E:/DSH some plugin/subagent-preset-select`，链接目录的 `preset-label` 两半都包含新逻辑，`zod` 可从链接目录解析。
 - 未验证（运行中的 Host 已因其他会话在 03:41–03:45 更新的多个插件处于 `restart-required: package-moved` 状态，任何解析变更都无法热应用）：真实重启后的 Lead 会话挂载、`agent_preset` 枚举与工具面；以及 Desktop 页面中「子智能体预设」分区在真实运行/完成/失败/中断组合下的视觉呈现（浏览器产物必须完全重启应用才会重新加载）。
+
+## 未发布 — 最低 DSH 版本下限提升到 0.4.0-rc.1（2026-12-27）
+
+- 依据（1.14.1 的 `lead/preset.patch.yml`）：`lead` 组合有一个顶层 `progress-updates` 行，指向 `@deepseek-ai/dsh-progress-updates`，没有 `disabled` 探测保护。npm registry 的版本文档显示：`0.4.0-rc.1` 返回 200 且含包元数据；`0.3.0-rc.4` 与 `0.2.2-rc.5` 都返回 `version not found`。预设行引用缺失包会导致整个预设挂载失败，因此 `lead` 在这些旧版 DSH 上无法加载。
+- 变更：`package.json` 的 `engines.dsh` 与 `@deepseek-ai/dsh-agent-preset` peer 范围改为 `>=0.4.0-rc.1`（无上限）；README/AGENTS/CONTRIBUTING、发布模板、预设池验收 runbook、`lead` 注释以及 `docs/Knowledge/dsh-plugin-engines.md` / `dsh-agent-presets.md` 同步同一最低版本。提高下限属于破坏性的公开 API 变更（`AGENTS.md` Versioning），下一个版本必须是 MAJOR。
+- 校验：`npm run validate` 通过；`git diff --check` 无空白错误。
