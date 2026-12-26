@@ -163,6 +163,21 @@ if (manifest.exports?.['.'] !== './preset-label/index.js') {
 if (manifest.exports?.['./client'] !== './preset-label/client.js') {
   fail(`exports["./client"] is ${JSON.stringify(manifest.exports?.['./client'])}, expected ./preset-label/client.js`)
 }
+const hostHalf = path.join(root, 'preset-label', 'index.js')
+if (!fs.existsSync(hostHalf)) {
+  fail('./preset-label/index.js is missing')
+} else {
+  const hostSource = fs.readFileSync(hostHalf, 'utf8')
+  if (!hostSource.includes('sessionProjections')) {
+    fail('preset-label/index.js must register its turn-outcome projection on sessionProjections')
+  }
+  if (!hostSource.includes(`'presetSelectTurnOutcome'`)) {
+    fail('preset-label/index.js no longer registers the presetSelectTurnOutcome projection key')
+  }
+  if (typeof manifest.dependencies?.zod !== 'string' || manifest.dependencies.zod === '') {
+    fail('package.json must declare the zod runtime dependency used by preset-label/index.js')
+  }
+}
 if (manifest.dsh?.client?.platform !== 'web') {
   fail(`dsh.client.platform is ${JSON.stringify(manifest.dsh?.client?.platform)}, expected "web"`)
 }
@@ -181,6 +196,9 @@ if (fs.existsSync(browserArtifact)) {
   }
   if (!source.includes(`id: '${manifest.name}'`)) {
     fail(`preset-label/client.js registers under an id other than ${JSON.stringify(manifest.name)}`)
+  }
+  if (!source.includes(`presetSelectTurnOutcome`)) {
+    fail('preset-label/client.js does not read the presetSelectTurnOutcome summary projection')
   }
   if (/<[a-z][\w-]*[^<>]*>/i.test(stripCommentsAndStrings(source))) {
     fail('preset-label/client.js contains JSX; the shipped artifact must be plain JavaScript')
@@ -216,11 +234,20 @@ const leadPlugins = lead?.config?.plugins
 if (lead === undefined) fail('lead preset is missing')
 else if (!Array.isArray(leadPlugins)) fail('lead: config.plugins is not a list')
 else {
-  const delegation = leadPlugins.find((plugin) => plugin.id === 'delegation')
-  if (!delegation || !Array.isArray(delegation.config)) fail('lead: delegation group is missing')
-  const spawn = delegation && Array.isArray(delegation.config)
-    ? delegation.config.find((plugin) => plugin.id === 'tool-subagent')
-    : undefined
+  // DSH 0.4.0's shipped `standard` preset moved these rows out of a
+  // `delegation` group (whose only purpose was isolating the removed
+  // workflow engine); keep the lead composition aligned.
+  const spawn = leadPlugins.find((plugin) => plugin.id === 'tool-subagent')
+  for (const required of ['progress-updates', 'tool-subagent-control', 'tool-subagent', 'tool-subagent-fork']) {
+    if (!leadPlugins.some((plugin) => plugin.id === required)) {
+      fail(`lead: missing shipped standard row "${required}"`)
+    }
+  }
+  for (const removed of ['delegation', 'workflow-ptc', 'tool-workflow']) {
+    if (leadPlugins.some((plugin) => plugin.id === removed)) {
+      fail(`lead: obsolete row "${removed}" is not part of DSH 0.4.0's standard preset`)
+    }
+  }
   if (!spawn) fail('lead: tool-subagent row is missing')
   else {
     // The pool is no longer a literal: `lead-presets.json` replaces it at mount.
@@ -244,12 +271,13 @@ else {
   if (typeof prefix !== 'string' || !prefix.includes('lead-presets.json') || !prefix.includes('{{model}}')) {
     fail('lead: persona.prefix must be the !!js expression reading lead-presets.json and keeping the {{model}} placeholder')
   }
-  // The row list is the shipped `standard` composition (24 rows) minus `tool-cordis`
-  // (deliberate: only the `cordis` preset sees `cordis_inspect_*`), plus the Office
-  // compatibility pair and the pool editor row; a new or dropped row is a deliberate
-  // change that also updates this number and the docs.
-  if (leadPlugins.length !== 25) {
-    fail(`lead: expected 23 shipped rows plus the office/document pair and the pool editor, found ${leadPlugins.length}`)
+  // The row list is the shipped `standard` composition (27 rows on DSH 0.4.0)
+  // minus `tool-cordis` (deliberate: only the `cordis` preset sees
+  // `cordis_inspect_*`), plus the legacy Office compatibility row and the pool
+  // editor row; a new or dropped row is a deliberate change that also updates
+  // this number and the docs.
+  if (leadPlugins.length !== 28) {
+    fail(`lead: expected 26 shipped rows plus the legacy office row and the pool editor, found ${leadPlugins.length}`)
   }
   // DSH 0.2.3-alpha.2 renamed the Office package. A preset row needs a literal
   // `name` (the registry rejects an expression), so the two names are two rows and

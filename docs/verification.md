@@ -358,3 +358,48 @@ its runbook.
 - Real Desktop acceptance (agent calls the tool, approval dialog, reload, picker
   change) remains unexecuted; steps are in
   `docs/acceptance/roster-filter-check.md` §6.
+
+## Unreleased — DSH 0.4.0-rc.1 compatibility and child status display (2026-12-27)
+
+- Environment: DSH `0.4.0-rc.1` Desktop; the running Host reported `0.4.0-rc.1`
+  through `cordis_inspect` host `Runtime.getVersion`.
+- Root causes (verified): DSH 0.4.0-rc.1 removed `@deepseek-ai/dsh-workflow-ptc`
+  and `@deepseek-ai/dsh-tool-workflow`; its shipped `standard` now has 27
+  top-level rows (`progress-updates` added, `tool-subagent-control` /
+  `tool-subagent` / `tool-subagent-fork` promoted to top level, the old
+  `delegation` group removed). `lead/preset.patch.yml` still named the two
+  removed modules, so the whole preset failed to mount. The 「未运行」 row in
+  「子智能体预设」 came from `preset-label/client.js` hard-coding
+  `status: 'inactive'` on every preset group (the panel renders `inactive` as
+  「未运行」), not from status data failing to arrive.
+- Fix: `lead/preset.patch.yml` now matches the 0.4.0 `standard` (28 rows: 27
+  minus the deliberately excluded `tool-cordis`, plus the legacy Office
+  compatibility row and `tool-preset-pool`; `tool-fs` no longer overrides
+  `applyPatch`); `preset-label/index.js` registers the `presetSelectTurnOutcome`
+  summary projection on `sessionProjections` (`completed` / `aborted` /
+  `blocked` / `error` / `other`, ignoring fork-inherited events; `zod` added to
+  `dependencies`); `preset-label/client.js` aggregates each group from live
+  `uiSession:sessionStatus`, that projection and `subagentTiming` (running /
+  failed / interrupted / done / no run recorded yet), states the counts in the
+  row text, and lists every child with its own state and label in the hover
+  card, in English and Chinese.
+- Offline checks: `npm run validate` passes. `validate-patch.cjs`: lead has 28
+  rows including `progress-updates`, the three top-level subagent rows, no
+  delegation/workflow rows, and the Office probe keeps its five fail-closed
+  cases. `validate-client.cjs`: Host projection mapping and fork boundary;
+  running, failed, interrupted, done, inactive and a five-state mix; en/zh copy;
+  label fallback, nesting, cycles, external entries, subscriptions and the hover
+  slot. The other five groups pass.
+- Profile composition check: loading the on-disk Desktop profile with the
+  installed `@deepseek-ai/dsh-app-boot` (`loadProfileDirectory` +
+  `composeEntries`) shows `preset-lead` with 28 rows, `progress-updates` present,
+  no workflow/delegation rows, and the three subagent rows at top level. The
+  profile dependency now resolves to
+  `link:E:/DSH some plugin/subagent-preset-select`; both halves of the linked
+  `preset-label` contain the new code and `zod` resolves from the link.
+- Not verified: the live post-restart Lead session's mount, `agent_preset` enum
+  and tool surface, and the visual rendering of real running/completed/failed/
+  interrupted combinations in Desktop (the browser artifact only reloads after a
+  full app restart). The running Host already had several other plugins in
+  `restart-required: package-moved` from updates made by other sessions at
+  03:41–03:45, so no resolution change could be hot-applied.

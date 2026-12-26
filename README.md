@@ -26,9 +26,8 @@ assign a different preset to each child (`allowedAgentPresets`), its persona add
 one routing line per preset `note` from `<profile>/lead-presets.json` plus a
 fixed hint about `preset_pool` and `preset_visibility`, and it mounts those two
 tools so the agent can edit the pool and the subagent-only visibility list. It also differs in
-three deliberate ways: it leaves out `tool-cordis` (the Creator-mode inspect tools
-stay in the `cordis` preset), it disables the `apply_patch` file tool
-(`tool-fs` with `applyPatch: false`), and it carries a compatibility row for the
+two deliberate ways: it leaves out `tool-cordis` (the Creator-mode inspect tools
+stay in the `cordis` preset), and it carries a compatibility row for the
 pre-0.2.3 Office package that disables itself on newer DSH. The rest of the
 composition — instructions, skills, markets, and the other tools — matches
 `standard`. Think of it as an **enhanced `standard` that can pick a preset for every
@@ -45,7 +44,7 @@ preset package can require a new release of this bundle.
 | persona routing hints | — | one line per `note` in `<profile>/lead-presets.json` + a fixed tool-usage hint |
 | preset-pool editing | — | `preset_pool` tool (`list` / `set`, writes require approval) |
 | preset-visibility editing | — | `preset_visibility` tool (`list` / `set`, writes require approval) |
-| everything else | the standard composition | the standard composition, minus `tool-cordis` and `apply_patch`, plus the Office compatibility row |
+| everything else | the standard composition | the standard composition, minus `tool-cordis`, plus the Office compatibility row |
 | use it for | default sessions | sessions that delegate with a chosen preset |
 
 ## Assignable preset pool
@@ -151,14 +150,19 @@ The lead calls `subagent` with `agent_preset`:
 
 Omit `agent_preset` and the child inherits the parent's preset.
 
-To see which preset a child runs: open its conversation — the session header
-names the preset. While the parent stays on screen, open the Session panel (the
-toggle in its header): hover any row in the **Subagents** section and its hover
-card names the preset that child was started with. A **Subagent presets** section
-also lists one row per preset (`<preset id> ×<count>`), grouped across all
-reachable descendants, and the row's hover card names the subagents running it,
-separated by `、`. A subagent row's own text still cannot show the preset — it is
-shipped markup with no inline-text slot.
+To see which preset a child runs and how it is doing: open its conversation —
+the session header names the preset. While the parent stays on screen, open the
+Session panel (the toggle in its header): hover any row in the **Subagents**
+section and its hover card names the preset that child was started with. A
+**Subagent presets** section also lists one row per preset
+(`<preset id> ×<count> · <state summary>`), grouped across all reachable
+descendants — for example `1 running, 2 done` or
+`2 not running (no run recorded yet)`. A running group carries the in-progress
+icon, and the icon plus the text state the overall status; hovering the row
+lists every child with its own state and name (running / done / failed /
+interrupted / not running (no run recorded yet)), so states, counts, and
+specific subagents line up. A subagent row's own text still cannot show the
+preset — it is shipped markup with no inline-text slot.
 
 ![Hovering a Subagent row in the Session panel shows its preset in the hover card](assets/subagent-row-preset-hover.png)
 

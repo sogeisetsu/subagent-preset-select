@@ -28,7 +28,7 @@ the Agent presets, their localized docs, and the verification scripts.
 | --- | --- |
 | `lead/`, `worker/`, `reader/`, `researcher/`, `reviewer/`, `verifier/` | one capability unit per preset: its subpath plugin, its `locale/`, its `preset.patch.yml` declaration, and its `icon.svg` |
 | `roster-filter/` | the Host-only unit that hides the bundle's internal role presets from `agentPresets/list` (the new-session picker and the Settings roster): `index.js`, `cordis.patch.yml` with the `hidden` id list, `locale/`, `icon.svg` |
-| `preset-label/` | the client unit: host half `index.js`, browser artifact `client.js`, and the package-root `cordis.patch.yml` |
+| `preset-label/` | the state/label unit: Host half `index.js` (registers the `presetSelectTurnOutcome` summary projection), browser artifact `client.js`, and the package-root `cordis.patch.yml` |
 | `pool/` | the Host-only unit that seeds `<profile>/lead-presets.json` and keeps it in sync while the user has not edited it (`index.js`, `cordis.patch.yml`, `locale/`, `icon.svg`) |
 | `locale/{en,zh}.json` | bundle card text and the per-language `meta.detail` |
 | `assets/` | README images the plugin detail page shows: relative destinations resolve beside the selected README, so these files ship through `package.json` `files` |
@@ -40,13 +40,13 @@ the Agent presets, their localized docs, and the verification scripts.
 ## Setup and checks
 
 ```sh
-npm install                     # installs js-yaml for the validators (devDependency only)
+npm install                     # installs js-yaml (validators) and zod (Host preset-label half)
 npm run validate                # patch structure + every !!js expression, the
                                 # lead-presets.json allowlist and persona fixtures,
                                 # the browser-artifact smoke check, the pool seeding
                                 # rules, the pool tool, and the changelog structure
 npm run validate:preset-pool    # only the allowlist + persona fixtures
-npm run validate:client         # only the browser-artifact smoke check
+npm run validate:client         # only the preset-label unit (browser artifact + Host projection)
 npm run validate:pool-seed      # only the seeding/upgrade rules
 npm run validate:pool-tool      # only the preset_pool tool
 npm run validate:roster-filter  # only the internal-role roster filter
@@ -76,11 +76,15 @@ checks. CI runs `npm run validate` on every push and pull request.
 ### Changing the patch or a preset
 
 - Keep the patch **insert-only** and never patch `preset-standard` or the Host
-  rows; a bare `tool-subagent` / `delegation` id in a profile patch hits the
-  wrong row.
-- Keep `lead` a faithful copy of the shipped `standard` plugin list plus exactly
-  three intentional changes: the spawn row's `allowedAgentPresets`, the persona
-  `prefix`, and the `tool-preset-pool` row. Both expressions are `!!js` values
+  rows; a bare `tool-subagent` id in a profile patch hits a row owned by another
+  layer.
+- Keep `lead` a faithful copy of the shipped `standard` plugin list plus the
+  intentional changes: the spawn row's `allowedAgentPresets`, the persona
+  `prefix`, the `tool-office` compatibility row beside the shipped
+  `tool-document` row, and the `tool-preset-pool` row. DSH 0.4.0's `standard`
+  has no `delegation` group or workflow rows: keep `tool-subagent-control`,
+  `tool-subagent`, and `tool-subagent-fork` at top level and include
+  `progress-updates`. Both expressions are `!!js` values
   reading `<profile>/lead-presets.json`: `allowedAgentPresets` filters ids
   to `^[a-z0-9-]+$`, de-duplicates them, and returns `worker`, `reader`,
   `researcher`, `reviewer`, `verifier`, `cordis` on every failure (a missing
@@ -217,10 +221,10 @@ Before handing a README change over, check:
   `standard`, assignable preset pool, installation, usage, contributing, license.
   No agent-team collaboration claims. Rollback lives in the release notes
   (`docs/releases/<version>.md`), not in the README.
-- Lead vs `standard` names all three additions (`allowedAgentPresets`, the
-  persona routing lines, and `preset_pool`), the deliberate differences (no
-  `tool-cordis`, `apply_patch` disabled, the Office compatibility row), and the
-  copy caveat; the table repeats that.
+- Lead vs `standard` names all additions (`allowedAgentPresets`, the persona
+  routing lines, `preset_pool`, and `preset_visibility`), the deliberate
+  differences (no `tool-cordis`, the Office compatibility row), and the copy
+  caveat; the table repeats that.
 - Installation lists the UI path first (插件 → 添加插件, npm name / GitHub
   address / local path) and the CLI second.
 - Examples use `@latest`; a pinned example version matches the current release.

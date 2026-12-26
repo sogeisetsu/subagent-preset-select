@@ -14,7 +14,19 @@
 
 ## [未发布]
 
-（暂无）
+### 修复
+
+- 修复 DSH 0.4.0-rc.1 下 `lead` 预设无法使用（加载失败）的问题：`lead/preset.patch.yml` 不再挂载 DSH 0.4.0 已删除的 `@deepseek-ai/dsh-workflow-ptc` 与 `@deepseek-ai/dsh-tool-workflow`，并按新版自带 `standard` 对齐为顶层 `tool-subagent-control`、`tool-subagent`、`tool-subagent-fork` 三行，补上 `progress-updates` 行，移除旧版遗留的 `tool-fs.applyPatch: false`（`apply_patch` 重新与 `standard` 一致），保留 `tool-preset-pool` 与 `tool-office` 兼容行。
+- 修复「子智能体预设」分区在子智能体正在运行时显示「未运行」的问题：`preset-label/client.js` 之前把每个预设分组固定写成 `status: 'inactive'`，面板于是把整组标成「未运行」。现在按 `uiSession:sessionStatus` 的实时运行状态、`subagentTiming` 以及本单元新增的 `presetSelectTurnOutcome` Host 摘要投影聚合每个分组：运行中的组使用进行中图标并写明「N 个运行中」，结束后切换到已完成、失败或已中断；行文案列出各状态数量（如「1 个运行中，2 个已完成」），悬浮卡逐条列出每个子智能体的状态与名字，对没有运行记录的条目写明「未运行（尚无运行记录）」。中英文文案同步。
+
+### 内部
+
+- `preset-label/index.js` 不再是空的 Host 半部：它在 `sessionProjections` 上注册 `presetSelectTurnOutcome` 摘要投影（按 fork 边界忽略继承事件，映射 `turn/end` 的 `completed` / `aborted` / `blocked` / `error` / 未知为 `other`），让浏览器端能区分失败与中断；`package.json` 增加 `zod` 运行时依赖。
+- `scripts/validate-patch.cjs` 更新 lead 组合断言（28 行、顶层子代理行、`progress-updates`、禁止旧的 delegation/workflow 行、Host 投影与 zod 依赖）；`scripts/validate-preset-pool.cjs` 改为从顶层查找 `tool-subagent`；`scripts/validate-client.cjs` 扩到 Host 投影映射、运行/失败/中断/完成/未运行及混合状态、中英文文案、标签回退、嵌套/环/外部条目、订阅刷新与 hover 插槽。
+
+### 文档
+
+- `README.md` / `README.zh.md`、`AGENTS.md`、`CONTRIBUTING.md`：更新 Lead 与 `standard` 的实际差异（仅不含 `tool-cordis`、多一条 Office 兼容行），并说明「子智能体预设」分区的状态聚合、逐条状态与「未运行（尚无运行记录）」的含义。
 
 ## [1.14.0] - 2026-12-26
 

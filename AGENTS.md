@@ -1,6 +1,6 @@
 # subagent-preset-select
 
-A configuration-only bundle for **DSH 0.2.2-rc.5 or newer** (verified on 0.3.0-rc.4
+A configuration-only bundle for **DSH 0.2.2-rc.5 or newer** (verified on 0.4.0-rc.1
 Desktop; `engines.dsh` has no upper bound): it gives DeepSeek Harness a Lead
 orchestrator whose `subagent` tool takes `agent_preset`, plus five internal
 teammate presets (`worker`, `reader`, `researcher`, `reviewer`, `verifier`) that
@@ -12,17 +12,17 @@ acceptance runs.
 ## Commands
 
 ```sh
-npm install                 # installs the validator's js-yaml (devDependency only)
+npm install                 # installs js-yaml (validators) and zod (Host preset-label half)
 npm run validate            # validate-patch.cjs, validate-preset-pool.cjs,
                             # validate-client.cjs, validate-pool-seed.cjs, validate-pool-tool.cjs, validate-roster-filter.cjs, validate-changelog.cjs: parses
                             # the patch, compiles every !!js expression, asserts
-                            # the declarations, the browser artifact, the pool
+                            # the declarations, the preset-label Host projection and browser artifact, the pool
                             # expression and persona text, the seeding rules, the pool tool, the internal-role filter, and the changelog
 npm run validate:preset-pool
                             # only the <profile>/lead-presets.json check (15 pool
                             # fixtures + 8 persona-note fixtures + a format.js
                             # cross-check of the inline rules)
-npm run validate:client     # only the browser-artifact smoke check
+npm run validate:client     # only the preset-label unit (browser artifact + Host projection)
 npm run validate:pool-seed  # only the pool seeding/upgrade/merge rules (13 cases)
 npm run validate:pool-tool  # only the preset_pool/preset_visibility tools (registration, list/set, rejections)
 npm run validate:roster-filter # only the internal-role roster filter unit
@@ -98,17 +98,24 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   `preset-label/cordis.patch.yml` declares the package-root row, and
   `pool/cordis.patch.yml` declares the pool row, and
   `roster-filter/cordis.patch.yml` declares the roster-filter row.
-  - `lead` — a copy of the shipped `standard` plugin list (23 of its 24 rows:
-    `tool-cordis` is deliberately left out) plus one extra row for the pre-0.2.3
-    Office package name and our `tool-preset-pool` row (25 total); its intended
-    changes are the spawn `tool-subagent` row's `allowedAgentPresets` (the
-    model-visible `agent_preset` enum), the `persona` row's `prefix`, the
+  - `lead` — a copy of the shipped `standard` plugin list as of DSH
+    0.4.0-rc.1 (26 of its 27 rows: `tool-cordis` is deliberately left out) plus
+    one extra row for the pre-0.2.3 Office package name (the shipped
+    `tool-document` row is still the other half of the pair) and our
+    `tool-preset-pool` row (28 total). The shipped rows include
+    `progress-updates`, and `tool-subagent-control` / `tool-subagent` /
+    `tool-subagent-fork` sit at top level: 0.4.0 dropped the old `delegation`
+    group together with `@deepseek-ai/dsh-workflow-ptc` and
+    `@deepseek-ai/dsh-tool-workflow`, so those rows must not come back. Its
+    intended changes are the spawn `tool-subagent` row's `allowedAgentPresets`
+    (the model-visible `agent_preset` enum), the `persona` row's `prefix`, the
     `tool-office` / `tool-document` pair (each uses a literal `name` and a
     fail-closed package probe through the Host inventory plus a Node-resolution
     fallback; when the probe is inconclusive both rows stay disabled, because a
     disabled row is never imported and an enabled missing module fails the whole
     mount), and the `tool-preset-pool` row that registers the `preset_pool` and
-    `preset_visibility` tools.
+    `preset_visibility` tools. `tool-fs` has no config override, so
+    `apply_patch` matches `standard`.
     The first two are `!!js` expressions reading `<profile>/lead-presets.json`: the enum
     takes the ids, the prefix appends a fixed management hint plus one routing line per `{ id, note }` entry,
     and both return their shipped fallback on every failure. The file may hold a
@@ -211,15 +218,26 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   client unit needs a Loader row named exactly after the package
   (`preset-label/cordis.patch.yml`, drawn by `exports["."]` and declared by
   `dsh.client`), because `dsh-client-modules` only treats a bare package-name row
-  as a client row. The client half fills
-  one activity section on the shipped `sessionPanelActivities` service: one
-  `<preset id> ×<count>` row per preset, with that group's labels from all
-  reachable descendant subagents joined by `、` in the row's hover card
-  (`details.description`), because the panel owns row markup and a row carries a
-  single line. It traverses every Session's `subagentCatalog` projection
-  (cycle-safe, skipping `external` leaves) and reads each child's `agentPreset`
-  projection, using the shipped label fallback (`label`, Session title, entry
-  name for continuable/external, id otherwise); subscribing triggers one
+  as a client row. The row's Host half registers a client-visible summary
+  projection, `presetSelectTurnOutcome`, on `sessionProjections`
+  (`{ outcome, endedAt }` after the Session's fork boundary, with `outcome` one
+  of `completed` / `aborted` / `blocked` / `error` / `other`), so the browser
+  half can tell a failed turn from an interrupted one; the shipped
+  `subagentTiming` projection only carries a completion boolean. The client
+  half fills one activity section on the shipped `sessionPanelActivities`
+  service: one row per preset whose `<preset id> ×<count> · <state summary>`
+  text and icon aggregate the children's real states, with priority running /
+  failed / interrupted (`canceled` in the panel) / done / inactive. States come
+  from the live `uiSession:sessionStatus` map, the Host outcome projection, and
+  the shipped `subagentTiming` fallback; `inactive` means no run is recorded yet
+  and says so (`未运行（尚无运行记录）` / `Not running (no run recorded yet)`).
+  The row's hover card (`details.description`) lists every child with its own
+  state and label, so counts and states map to specific subagents. The traversal
+  reads every Session's `subagentCatalog` projection (cycle-safe, skipping
+  `external` leaves) and each child's `agentPreset` projection, using the
+  shipped label fallback (`label`, Session title, entry name for
+  continuable/external, id otherwise); subscribing listens to Session list,
+  `uiSession:sessionStatus`, and locale changes, and triggers one
   `refreshProjections` of the observed Session. The same client half also
   registers the shipped per-row hover-card body slot
   `conversation.session.panel.activity.item.details` under the `subagents` key
@@ -284,8 +302,10 @@ folder and patch layer, not to splitting the package.
   the shipped `standard` composition (DSH has no preset inheritance), the
   assignable-pool contract (`allowedAgentPresets` may name only presets that mount
   `tool-subagent-control`), and `preset-label` reads the shipped
-  `subagentCatalog` / `agentPreset` projections and registers an activity on the
-  shipped `sessionPanelActivities` service and fills the `subagents` key of the
+  `subagentCatalog` / `agentPreset` / `subagentTiming` projections and the live
+  `uiSession:sessionStatus` map, registers its own `presetSelectTurnOutcome`
+  summary projection on `sessionProjections`, registers an activity on the
+  shipped `sessionPanelActivities` service, and fills the `subagents` key of the
   shipped `conversation.session.panel.activity.item.details` slot (an unoccupied
   key, so it replaces no UI), and the `pool` unit writes
   `<profile>/lead-presets.json` — replacing it while the file still matches the
@@ -444,11 +464,13 @@ release must not make anyone edit config; a PATCH must not make anyone notice.
   adapted DSH version. Check the stated version against `package.json` and the
   acceptance records in `docs/verification.md`.
 - Keep the patch insert-only and keep `lead` a faithful copy of the shipped
-  `standard` row; the intentional config changes are the spawn row's
-  `allowedAgentPresets`, the persona `prefix`, the `tool-office` /
-  `tool-document` pair (literal `name`s, each gated by the fail-closed package
+  `standard` row list for the supported DSH (0.4.0-rc.1 ships 27 top-level rows);
+  the intentional additions/changes are the spawn row's `allowedAgentPresets`,
+  the persona `prefix`, the `tool-office` compatibility row beside the shipped
+  `tool-document` row (literal `name`s, each gated by the fail-closed package
   probe; both stay disabled when it is inconclusive), and the `tool-preset-pool`
-  row.
+  row. Do not reintroduce the removed workflow rows or the old `delegation`
+  group.
   The first two are `!!js` expressions reading
   `<profile>/lead-presets.json` and fall back to `worker`, `reader`, `researcher`,
   `reviewer`, `verifier`, `cordis` (ids) / the base persona (text).
@@ -666,7 +688,8 @@ auto-loaded, so read the relevant one before a task that depends on it:
 - Do not hand-edit profile files under `<dshHome>/profiles/<profile>/`
   (`package.json`, `cordis.patch.yml`); use `plugin_manager`.
 - Do not patch or overwrite the shipped `preset-standard` declaration, and do not
-  target the bare `tool-subagent` / `delegation` ids from a profile patch.
+  target the bare `tool-subagent` / `tool-subagent-control` ids from a profile
+  patch.
 - Do not edit the installed copy under `<profile>/node_modules/<name>/`; updates
   replace it. Change the checkout and reinstall, or ship a bundle override.
 - Do not commit `verification/raw/` or other machine-specific evidence.
