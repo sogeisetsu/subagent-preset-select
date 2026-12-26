@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Preset pool file",
-    "description": "首次挂载时在 profile 目录生成 lead-presets.json，未修改时随版本整体更新；手动改过后只追加插件新增且用户未提及的预设，不改写已有条目。"
+    "description": "首次挂载时在 profile 目录生成 lead-presets.json，并注册 Lead 的 preset_pool 与 preset_visibility 工具来管理可指派预设池与仅作 subagent 的可见性名单（写入需用户批准）。"
   }
 }

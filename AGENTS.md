@@ -24,7 +24,7 @@ npm run validate:preset-pool
                             # cross-check of the inline rules)
 npm run validate:client     # only the browser-artifact smoke check
 npm run validate:pool-seed  # only the pool seeding/upgrade/merge rules (13 cases)
-npm run validate:pool-tool  # only the preset_pool tool (registration, list/set, rejections)
+npm run validate:pool-tool  # only the preset_pool/preset_visibility tools (registration, list/set, rejections)
 npm run validate:roster-filter # only the internal-role roster filter unit
 npm run validate:changelog  # only CHANGELOG.md structure (headings, order, compare links)
 npm run release:assets      # builds the release tarball + zip + SHA256SUMS under verification/release/v<version>/
@@ -107,9 +107,10 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
     fail-closed package probe through the Host inventory plus a Node-resolution
     fallback; when the probe is inconclusive both rows stay disabled, because a
     disabled row is never imported and an enabled missing module fails the whole
-    mount), and the `tool-preset-pool` row that registers the `preset_pool` tool.
+    mount), and the `tool-preset-pool` row that registers the `preset_pool` and
+    `preset_visibility` tools.
     The first two are `!!js` expressions reading `<profile>/lead-presets.json`: the enum
-    takes the ids, the prefix appends one routing line per `{ id, note }` entry,
+    takes the ids, the prefix appends a fixed management hint plus one routing line per `{ id, note }` entry,
     and both return their shipped fallback on every failure. The file may hold a
     plain string array (ids only, no persona lines) or the object form. The
     `tool-preset-pool` row passes the same `profileDir: !!js baseUrl` and is the
@@ -162,16 +163,24 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
     knownIds }`; a legacy sidecar without `knownIds` treats `worker`, `reader`,
     `cordis` as known. The previous file is kept as `lead-presets.json.bak` before
     an automatic update or merge. Seeding is best effort: a read-only profile
-    must not fail the mount. The same unit's `tool.js` registers `preset_pool`
-    (`list` / `set`) for the Lead preset so the agent can add, retitle, and remove
-    pool entries; a tool write leaves the sidecar alone, so later upgrades merge
-    only new defaults into the file rather than replacing it. `list` reports the effective
-    pool (built-in fallback plus issues when the file is missing, invalid, or
-    names undeclared / broken / non-team presets); `set` validates the requested
-    ids through `agentPresets.compositionInventory()` and requires an enabled
-    `@deepseek-ai/dsh-tool-subagent-control` row, and registers a
-    `tools/pre-execute` handler that returns `{ kind: 'ask' }` for every `set`,
-    so the Host asks the user before a pool write changes future Lead prompts.
+    must not fail the mount. The same unit's `tool.js` registers two tools for
+    the Lead preset: `preset_pool` (`list` / `set`) for
+    `<profile>/lead-presets.json`, and `preset_visibility` (`list` / `set`) for
+    `<profile>/subagent-only-presets.json` (read/seeded by `roster-filter`; see
+    below). `preset_pool` adds, retitles, and removes pool entries; a tool write
+    leaves the sidecar alone, so later upgrades merge only new defaults into the
+    file rather than replacing it. `preset_pool list` reports the effective pool
+    (built-in fallback plus issues when the file is missing, invalid, or names
+    undeclared / broken / non-team presets); `preset_pool set` validates the
+    requested ids through `agentPresets.compositionInventory()` and requires an
+    enabled `@deepseek-ai/dsh-tool-subagent-control` row. `preset_visibility`
+    mirrors roster-filter's parsing (invalid entries dropped, `[]` = show all);
+    `list` flags undeclared ids, while `set` rejects invalid ids, drops
+    duplicates with an issue, accepts `[]`, and accepts valid-but-undeclared ids
+    with a warning so stale or not-yet-declared ids can be removed or pre-listed.
+    A `tools/pre-execute` handler returns `{ kind: 'ask' }` for every `set` on
+    either tool, so the Host asks the user before a write changes future Lead
+    prompts or picker visibility.
     `pool/format.js` owns the canonical normalization rules, the atomic writer,
     and the built-in fallback; the two patch expressions duplicate the rules and
     `scripts/validate-preset-pool.cjs` cross-checks them against `format.js`.
@@ -284,7 +293,8 @@ folder and patch layer, not to splitting the package.
   the sidecar's `knownIds` does not already know and the user has not mentioned
   (never rewriting existing entries), with a `.bak` before any rewrite or merge;
   its `preset_pool` tool writes the same file on the agent's behalf, leaving the
-  sidecar untouched.
+  sidecar untouched, and its `preset_visibility` tool writes
+  `<profile>/subagent-only-presets.json`, which `roster-filter` reads and seeds.
   The `roster-filter` unit adds a temporary coupling to DSH's Remote dispatch: it
   defines an own `remoteExportList` property on the `agentPresets` service
   instance (the implementation behind `agentPresets/list`), so the new-session
@@ -391,14 +401,15 @@ depend on today:
    rollback steps;
 8. the `<profile>/subagent-only-presets.json` contract — file name, profile
    location, JSON-array shape, valid-array replacement of the default hidden
-   list (empty = show all), default seed and the five-id fallback.
+   list (empty = show all), default seed and the five-id fallback;
+9. the `preset_pool` and `preset_visibility` tool names and action contracts.
 
 ### Picking the digit
 
 | Digit | Use when | In this repository |
 | --- | --- | --- |
 | MAJOR | any item above changes incompatibly | renaming or removing a preset id, row id, package name, or export subpath; changing the `lead-presets.json` shape, name, location, or default-pool semantics; raising the `engines.dsh` floor; dropping a shipped feature |
-| MINOR | new capability, and every documented use still works | a new preset, tool row, skill mount, or UI element in an existing slot; a new optional `lead-presets.json` field; the user-editable subagent-only list (1.13.0); **widening** the DSH range (1.6.0); pool-file seeding (1.7.0); the agent-editable pool tool (1.8.0); the icons of 1.4.0, the pool file and footer of 1.5.0 |
+| MINOR | new capability, and every documented use still works | a new preset, tool row, skill mount, or UI element in an existing slot; a new optional `lead-presets.json` field; the user-editable subagent-only list (1.13.0); the agent-facing visibility tool (1.14.0); **widening** the DSH range (1.6.0); pool-file seeding (1.7.0); the agent-editable pool tool (1.8.0); the icons of 1.4.0, the pool file and footer of 1.5.0 |
 | PATCH | a fix, with no new behavior | 1.5.1 / 1.5.2 grouping and validation fixes; locale, `description`, or README copy that ships; `scripts/`; CI; a `files` trim that removes nothing documented |
 | none | nothing shipped changes | AGENTS / CONTRIBUTING / CHANGELOG / `docs`-only edits — they stay in `## [未发布]` and ride the next release (CONTRIBUTING → Releasing) |
 
@@ -549,7 +560,11 @@ message is lost.
   role ids; malformed JSON or a non-array falls back to them without modifying
   the file. The preset that is currently `isDefault` stays visible even when
   listed. Subagent-only is a selection-surface restriction, not a permission:
-  programmatic root selection still works.
+  programmatic root selection still works. The Lead preset's `preset_visibility`
+  tool reads/replaces this file on the agent's behalf (`list` / `set`); writes
+  ask the user first, reject invalid ids, accept `[]`, and accept undeclared
+  valid ids with a warning. Changes take effect after a bundle reload and a new
+  conversation.
 - `<profile>/lead-presets.json` is read when this bundle's row mounts, not per
   delegation: after editing it, toggle the bundle off/on in Plugins (or restart
   DSH), then check the new session. It feeds both the `agent_preset` enum and the
@@ -560,7 +575,7 @@ message is lost.
   `.dsh-subagent-preset-select.pool-state.json` records `{ seededHash, version,
   knownIds }`, old copy kept as `lead-presets.json.bak`).
   `scripts/scan-sessions.cjs` records the exposed `agent_preset` enum, which is
-  the cheapest evidence that the file was picked up. The Lead preset also mounts `preset_pool` (`list` / `set`) — the only way an agent can edit the file, because the session file tools cannot write the profile directory; a tool write leaves the sidecar untouched, so upgrades never overwrite it. `set` requires user approval (`tools/pre-execute` ask) and validates each id against the declared preset compositions with `tool-subagent-control` enabled; `list` reports the effective fallback and issues. Hand-edited files are not validated at mount, so the Lead patch still silently falls back on broken JSON while `preset_pool list` reports why.
+  the cheapest evidence that the file was picked up. The Lead preset also mounts `preset_pool` (`list` / `set`) — the only way an agent can edit the file, because the session file tools cannot write the profile directory; a tool write leaves the sidecar untouched, so upgrades never overwrite it. `set` requires user approval (`tools/pre-execute` ask) and validates each id against the declared preset compositions with `tool-subagent-control` enabled; `list` reports the effective fallback and issues. It also mounts `preset_visibility` (`list` / `set`) for `subagent-only-presets.json`, with the same approval-before-write rule. Hand-edited files are not validated at mount, so the Lead patch still silently falls back on broken JSON while `preset_pool list` reports why.
 - A browser artifact (`dsh.client` / `exports["./client"]`) enters the page's module
   graph at page load. Toggling the bundle reloads only the Host half, and Desktop
   has no working Ctrl+R reload, so after editing `preset-label/client.js` quit

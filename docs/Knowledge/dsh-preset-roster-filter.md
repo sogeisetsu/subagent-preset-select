@@ -38,6 +38,19 @@ Which presets are hidden is user state in `<profile>/subagent-only-presets.json`
   defaults without modifying the file;
 - ids are filtered by `^[a-z0-9-]+$` and de-duplicated in order.
 
+## Agent access (1.14.0)
+
+The Lead preset's `pool/tool.js` row registers `preset_visibility` (`list` /
+`set`) in addition to `preset_pool`. It runs in the Host and reads/writes
+`<profile>/subagent-only-presets.json` directly (session file tools cannot write
+the profile): `list` mirrors roster-filter's parsing and flags undeclared ids;
+`set` requires an id array, rejects invalid ids, drops duplicates with an issue,
+accepts `[]`, and accepts valid-but-undeclared ids with a warning (so stale or
+not-yet-declared ids can be removed or pre-listed). Every `set` asks for user
+approval through `tools/pre-execute` before writing. Lead's persona also carries
+a fixed hint naming both tools; each tool description restates the file name,
+the empty-array rule, and the reload requirement.
+
 ## Caveats
 
 - Selection-surface layer, not a Host permission: a programmatic caller can
@@ -57,3 +70,5 @@ Which presets are hidden is user state in `<profile>/subagent-only-presets.json`
   implementation) and `dsh-agent-preset-registry/lib/typert.host.js` (the `list`
   implementation is `'remoteExportList'`).
 - `node scripts/validate-roster-filter.cjs` and `node scripts/validate-patch.cjs`.
+- `node scripts/validate-pool-tool.cjs` (visibility registration, list/set,
+  approvals, and undeclared-id warnings).
