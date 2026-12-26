@@ -3,15 +3,25 @@
  * Offline check for the pool seeding unit (`pool/index.js`).
  *
  * The unit runs on the Host at mount time: it creates `<profile>/lead-presets.json`
- * on first install and updates it later only while the file still matches what the
- * bundle wrote. A user-edited file must never be touched, and a missing or broken
- * seed sidecar must never cause an overwrite. Those are the behaviours this script
- * pins, against throwaway directories:
+ * on first install. While the file still matches what the bundle wrote, a changed
+ * template replaces it; once the user has edited it, existing entries are never
+ * rewritten and only shipped ids the user has not seen or mentioned are appended.
+ * A missing or broken seed sidecar must never cause an overwrite. Those are the
+ * behaviours this script pins, against throwaway directories:
  *
- *   - missing file → seeded, sidecar records the hash and the version;
+ *   - missing file → seeded, sidecar records the hash, version, and known ids;
  *   - current file → kept, nothing rewritten;
  *   - untouched file + a changed template → `.bak` written, file and sidecar updated;
- *   - user-edited file → kept, byte-for-byte, and no `.bak`;
+ *   - user-edited file + no new shipped ids → kept, byte-for-byte, and no `.bak`;
+ *   - user-edited file + new shipped ids → only the new ids are appended after the
+ *     user's entries; changed notes, user order, custom entries, and removed
+ *     presets are preserved; `.bak` keeps the pre-merge file; the old seeded hash
+ *     stays so the file remains user-owned;
+ *   - an id the user already mentions (even with their own note) is not duplicated
+ *     or overwritten;
+ *   - a legacy sidecar without `knownIds` treats worker/reader/cordis as known, so
+ *     a user-removed legacy preset is not re-added;
+ *   - malformed or non-array user content is kept untouched;
  *   - missing or corrupt sidecar → kept (treated as user-owned);
  *   - version-only change → kept but the sidecar version is refreshed;
  *   - `resolveProfileDir` normalizes `file:` URLs and falls back to DSH_PROFILE_DIR;
@@ -51,6 +61,7 @@ async function main() {
   const poolPath = (dir) => path.join(dir, POOL_FILE)
   const statePath = (dir) => path.join(dir, STATE_FILE)
   const seedText = (template) => `${JSON.stringify(template, null, 2)}\n`
+  const serializeJson = (value) => `${JSON.stringify(value, null, 2)}\n`
 
   // 1. missing file is seeded with the shipped template and its hash is recorded.
   {
@@ -63,6 +74,9 @@ async function main() {
     const state = JSON.parse(fs.readFileSync(statePath(dir), 'utf8'))
     if (state.version !== '1.0.0') fail(`missing file: state version is ${JSON.stringify(state.version)}`)
     if (state.seededHash !== sha256(text)) fail('missing file: state hash does not match the seeded file')
+    if (JSON.stringify(state.knownIds) !== JSON.stringify(SEED.map((entry) => entry.id))) {
+      fail(`missing file: state knownIds is ${JSON.stringify(state.knownIds)}`)
+    }
   }
 
   // 2. the current seed is left alone.
@@ -159,6 +173,110 @@ async function main() {
     checks.push('apply(profileDir) → seeded')
     if (!fs.existsSync(poolPath(dir))) fail('apply: the pool file was not created')
   }
+
+  // Shared fixtures for the merge rules below.
+  const legacyTemplate = [
+    { id: 'worker', note: 'old worker' },
+    { id: 'reader', note: 'old reader' },
+    { id: 'cordis', note: 'old cordis' },
+  ]
+  const newDefaults = [
+    { id: 'researcher', note: 'new researcher' },
+    { id: 'reviewer', note: 'new reviewer' },
+    { id: 'verifier', note: 'new verifier' },
+  ]
+  const extendedTemplate = [...legacyTemplate, ...newDefaults]
+  const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'))
+
+  // 10. a user-edited pool gains only newly shipped ids; existing entries stay as
+  // the user left them (changed note, removed legacy ids, custom additions).
+  {
+    const dir = makeDir()
+    ensurePoolFile({ dir, template: legacyTemplate, version: '1.10.0' })
+    const seededState = readJson(statePath(dir))
+    const userEntries = [
+      { id: 'worker', note: '用户改过的 worker' },
+      { id: 'my-reviewer', note: '只读代码审查' },
+    ]
+    const userText = seedText(userEntries)
+    fs.writeFileSync(poolPath(dir), userText)
+    const result = ensurePoolFile({ dir, template: extendedTemplate, version: '1.12.0' })
+    checks.push(`user-edited + new defaults → ${result.action}/${result.reason}`)
+    if (result.action !== 'updated') fail(`merge: expected updated, got ${result.action}/${result.reason}`)
+    const merged = readJson(poolPath(dir))
+    const expected = [...userEntries, ...newDefaults]
+    if (JSON.stringify(merged) !== JSON.stringify(expected)) {
+      fail(`merge: merged entries are ${JSON.stringify(merged)}, expected ${JSON.stringify(expected)}`)
+    }
+    if (merged.some((entry) => entry && entry.id === 'reader' && typeof entry === 'object')) {
+      fail('merge: a legacy preset the user removed was re-added')
+    }
+    if (merged.some((entry) => entry && entry.id === 'cordis')) fail('merge: a legacy preset the user removed was re-added')
+    const backup = `${poolPath(dir)}.bak`
+    if (!fs.existsSync(backup)) fail('merge: no .bak was written')
+    else if (fs.readFileSync(backup, 'utf8') !== userText) fail('merge: .bak is not the pre-merge user file')
+    const state = readJson(statePath(dir))
+    if (state.seededHash !== seededState.seededHash) fail('merge: seededHash changed, so the file would stop being user-owned')
+    if (state.version !== '1.12.0') fail('merge: sidecar version not updated')
+    const expectedKnown = extendedTemplate.map((entry) => entry.id)
+    if (JSON.stringify(state.knownIds) !== JSON.stringify(expectedKnown)) fail(`merge: knownIds is ${JSON.stringify(state.knownIds)}`)
+    const again = ensurePoolFile({ dir, template: extendedTemplate, version: '1.12.0' })
+    if (again.action !== 'kept') fail(`merge: second mount should not append again, got ${JSON.stringify(again)}`)
+    if (JSON.stringify(readJson(poolPath(dir))) !== JSON.stringify(expected)) fail('merge: second mount changed the file')
+  }
+
+  // 11. an id the user already added with their own note is neither duplicated nor
+  // overwritten; only the other new ids are appended.
+  {
+    const dir = makeDir()
+    ensurePoolFile({ dir, template: legacyTemplate, version: '1.10.0' })
+    const userEntries = [
+      { id: 'worker', note: 'mine' },
+      { id: 'researcher', note: '我的调研员' },
+      { id: 'cordis', note: 'my cordis note' },
+    ]
+    fs.writeFileSync(poolPath(dir), seedText(userEntries))
+    const result = ensurePoolFile({ dir, template: extendedTemplate, version: '1.12.0' })
+    const expected = [...userEntries, newDefaults[1], newDefaults[2]]
+    if (result.action !== 'updated') fail(`merge mention: expected updated, got ${result.action}/${result.reason}`)
+    if (JSON.stringify(readJson(poolPath(dir))) !== JSON.stringify(expected)) {
+      fail(`merge mention: got ${JSON.stringify(readJson(poolPath(dir)))}`)
+    }
+    checks.push('user-mentioned new id kept, not duplicated')
+  }
+
+  // 12. legacy sidecar without knownIds: the old worker/reader/cordis ids count as
+  // known, so presets the user removed are not re-added, only the new ids are.
+  {
+    const dir = makeDir()
+    const userText = seedText([{ id: 'worker', note: 'w' }])
+    fs.writeFileSync(poolPath(dir), userText)
+    fs.writeFileSync(statePath(dir), serializeJson({ seededHash: sha256(seedText(legacyTemplate)), version: '1.8.0' }))
+    const result = ensurePoolFile({ dir, template: extendedTemplate, version: '1.12.0' })
+    const merged = readJson(poolPath(dir))
+    const expected = [{ id: 'worker', note: 'w' }, ...newDefaults]
+    if (result.action !== 'updated') fail(`legacy sidecar merge: expected updated, got ${result.action}/${result.reason}`)
+    if (JSON.stringify(merged) !== JSON.stringify(expected)) fail(`legacy sidecar merge: got ${JSON.stringify(merged)}`)
+    const state = readJson(statePath(dir))
+    if (JSON.stringify(state.knownIds) !== JSON.stringify(extendedTemplate.map((entry) => entry.id))) {
+      fail(`legacy sidecar merge: knownIds is ${JSON.stringify(state.knownIds)}`)
+    }
+    checks.push('legacy sidecar without knownIds → adds only new defaults')
+  }
+
+  // 13. malformed or non-array user content is never rewritten.
+  for (const content of ['{ "worker": ', JSON.stringify({ worker: true })]) {
+    const dir = makeDir()
+    ensurePoolFile({ dir, template: legacyTemplate, version: '1.10.0' })
+    fs.writeFileSync(poolPath(dir), content)
+    const result = ensurePoolFile({ dir, template: extendedTemplate, version: '1.12.0' })
+    if (result.action !== 'kept' || result.reason !== 'user-edited') {
+      fail(`malformed user file ${JSON.stringify(content)}: got ${JSON.stringify(result)}`)
+    }
+    if (fs.readFileSync(poolPath(dir), 'utf8') !== content) fail('malformed user file: content was rewritten')
+    if (fs.existsSync(`${poolPath(dir)}.bak`)) fail('malformed user file: a .bak was written')
+  }
+  checks.push('malformed/non-array user file → kept untouched')
 
   for (const dir of dirs) {
     try {

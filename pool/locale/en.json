@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Preset pool file",
-    "description": "Creates lead-presets.json in the profile directory on the first mount and keeps it in sync while the file is still untouched; a file you edited is never overwritten."
+    "description": "Creates lead-presets.json in the profile directory on the first mount and replaces it while untouched; once you edit the file, it only appends newly shipped defaults you have not mentioned and never rewrites your existing entries."
   }
 }

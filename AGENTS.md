@@ -23,7 +23,7 @@ npm run validate:preset-pool
                             # fixtures + 8 persona-note fixtures + a format.js
                             # cross-check of the inline rules)
 npm run validate:client     # only the browser-artifact smoke check
-npm run validate:pool-seed  # only the pool seeding/upgrade rules (9 cases)
+npm run validate:pool-seed  # only the pool seeding/upgrade/merge rules (13 cases)
 npm run validate:pool-tool  # only the preset_pool tool (registration, list/set, rejections)
 npm run validate:roster-filter # only the internal-role roster filter unit
 npm run validate:changelog  # only CHANGELOG.md structure (headings, order, compare links)
@@ -146,14 +146,18 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   - `pool` — a Host-only unit with no preset. It resolves the profile
     directory from its row config (`profileDir: !!js baseUrl`, with
     `DSH_PROFILE_DIR` as a fallback), seeds `<profile>/lead-presets.json` on the
-    first mount, and rewrites it later only while it still matches the hash this
-    bundle wrote (recorded in `.dsh-subagent-preset-select.pool-state.json`). An
-    edited file is never overwritten; before an automatic update the old file is
-    kept as `lead-presets.json.bak`. Seeding is best effort: a read-only profile
+    first mount, replaces it while untouched, and once the user has edited the
+    file only appends newly shipped default ids that the user has not mentioned
+    — existing entries, changed notes, user order, custom presets, and user-removed
+    presets stay exactly as the user left them. The sidecar
+    `.dsh-subagent-preset-select.pool-state.json` records `{ seededHash, version,
+    knownIds }`; a legacy sidecar without `knownIds` treats `worker`, `reader`,
+    `cordis` as known. The previous file is kept as `lead-presets.json.bak` before
+    an automatic update or merge. Seeding is best effort: a read-only profile
     must not fail the mount. The same unit's `tool.js` registers `preset_pool`
     (`list` / `set`) for the Lead preset so the agent can add, retitle, and remove
-    pool entries; a tool write leaves the sidecar alone, which makes the file
-    user-owned and therefore never auto-updated. `list` reports the effective
+    pool entries; a tool write leaves the sidecar alone, so later upgrades merge
+    only new defaults into the file rather than replacing it. `list` reports the effective
     pool (built-in fallback plus issues when the file is missing, invalid, or
     names undeclared / broken / non-team presets); `set` validates the requested
     ids through `agentPresets.compositionInventory()` and requires an enabled
@@ -267,8 +271,12 @@ folder and patch layer, not to splitting the package.
   shipped `sessionPanelActivities` service and fills the `subagents` key of the
   shipped `conversation.session.panel.activity.item.details` slot (an unoccupied
   key, so it replaces no UI), and the `pool` unit writes
-  `<profile>/lead-presets.json` — only while the
-  file still matches the hash it seeded, and with a `.bak` before any rewrite; its `preset_pool` tool writes the same file on the agent's behalf, marking it user-owned.
+  `<profile>/lead-presets.json` — replacing it while the file still matches the
+  hash it seeded, and once the user edits the file only appending shipped defaults
+  the sidecar's `knownIds` does not already know and the user has not mentioned
+  (never rewriting existing entries), with a `.bak` before any rewrite or merge;
+  its `preset_pool` tool writes the same file on the agent's behalf, leaving the
+  sidecar untouched.
   The `roster-filter` unit adds a temporary coupling to DSH's Remote dispatch: it
   defines an own `remoteExportList` property on the `agentPresets` service
   instance (the implementation behind `agentPresets/list`), so the new-session
@@ -522,9 +530,11 @@ message is lost.
   delegation: after editing it, toggle the bundle off/on in Plugins (or restart
   DSH), then check the new session. It feeds both the `agent_preset` enum and the
   persona lines, so a `note` change is visible only after the same reload. The
-  `pool` unit seeds the file on the first mount and updates it on a later mount
-  only while it is untouched (sidecar `.dsh-subagent-preset-select.pool-state.json`,
-  old copy kept as `lead-presets.json.bak`); an edited file is never rewritten.
+  `pool` unit seeds the file on the first mount, replaces it on a later mount
+  while it is untouched, and once edited only appends newly shipped defaults the
+  user has not mentioned (never rewriting existing entries; sidecar
+  `.dsh-subagent-preset-select.pool-state.json` records `{ seededHash, version,
+  knownIds }`, old copy kept as `lead-presets.json.bak`).
   `scripts/scan-sessions.cjs` records the exposed `agent_preset` enum, which is
   the cheapest evidence that the file was picked up. The Lead preset also mounts `preset_pool` (`list` / `set`) — the only way an agent can edit the file, because the session file tools cannot write the profile directory; a tool write leaves the sidecar untouched, so upgrades never overwrite it. `set` requires user approval (`tools/pre-execute` ask) and validates each id against the declared preset compositions with `tool-subagent-control` enabled; `list` reports the effective fallback and issues. Hand-edited files are not validated at mount, so the Lead patch still silently falls back on broken JSON while `preset_pool list` reports why.
 - A browser artifact (`dsh.client` / `exports["./client"]`) enters the page's module

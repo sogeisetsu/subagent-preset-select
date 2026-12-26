@@ -251,7 +251,8 @@ OK ./preset-label/client.js (browser artifact)
     只在 `researcher`，并把 `roster-filter` 的隐藏清单钉到五个内部角色 id；
   - `validate-preset-pool.cjs`（15 池 + 8 人设夹具 + format 交叉校验）：回退池为
     `worker, reader, researcher, reviewer, verifier, cordis`；
-  - `validate-client.cjs`、`validate-pool-seed.cjs`（9 例）、`validate-pool-tool.cjs`
+  - `validate-client.cjs`、`validate-pool-seed.cjs`（13 例，含用户改过预设池的合并：
+    保留改动/删除/自定义条目、追加新默认 id、旧 sidecar 迁移、畸形内容原样保留）、`validate-pool-tool.cjs`
     （list 回退六个 id、种子六条、8 种拒绝）、`validate-changelog.cjs` 均 OK；
   - `validate-roster-filter.cjs` 10 项通过：从 `agentPresets/list` 隐藏五个角色而
     `list()` / `resolve()` / `select()` 保持未过滤；隐藏的当前默认预设仍可见；配置
@@ -264,3 +265,9 @@ OK ./preset-label/client.js (browser artifact)
 - 打包：`npm pack --dry-run --json`（全局 npm 缓存在沙箱外，改用工作区缓存）列出
   53 个运行时文件，包含三个新预设单元与 `roster-filter/`，不包含 `docs/`、
   `scripts/` 或 `AGENTS.md`。
+- 桌面端安装演练（2026-12-26，DSH 0.3.0-rc.4）：通过 Plugin Manager 移除
+  1.11.0 registry 安装，改用本地仓库目录安装（`remove_bundle` → `install_bundle`），
+  两步均 `application: "applied"`；profile 现在指向本地链接，新增的
+  `preset-researcher` / `preset-reviewer` / `preset-verifier` /
+  `preset-roster-filter` 行均 active。预设池随后被重置为六条 `SEED`，新的 Lead 枚举
+  与选择器隐藏效果仍需重启 DSH 后再验收。

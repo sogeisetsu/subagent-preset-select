@@ -1,7 +1,9 @@
 - insert:
     # The pool unit seeds the user-editable `<profile>/lead-presets.json` on the
-    # first mount and keeps it in sync only while the file is still exactly what
-    # this bundle wrote. It declares no preset and no tool of its own.
+    # first mount. While the file is still untouched it follows the shipped
+    # template; once the user has edited it, it only appends newly shipped
+    # defaults the user has not mentioned and never rewrites existing entries.
+    # It declares no preset and no tool of its own.
     - id: preset-pool
       name: 'dsh-subagent-preset-select/pool'
       config:
