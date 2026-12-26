@@ -87,10 +87,7 @@ if (Array.isArray(patches)) {
     .flatMap((entry) => (entry && Array.isArray(entry.insert) ? entry.insert : []))
     .find((row) => row && row.id === 'preset-lead')
   const plugins = lead && lead.config && Array.isArray(lead.config.plugins) ? lead.config.plugins : []
-  const delegation = plugins.find((plugin) => plugin && plugin.id === 'delegation')
-  const spawn = delegation && Array.isArray(delegation.config)
-    ? delegation.config.find((plugin) => plugin && plugin.id === 'tool-subagent')
-    : undefined
+  const spawn = plugins.find((plugin) => plugin && plugin.id === 'tool-subagent')
   const allowed = spawn && spawn.config ? spawn.config.allowedAgentPresets : undefined
   if (typeof allowed !== 'string') {
     fail(`lead: tool-subagent.config.allowedAgentPresets is ${JSON.stringify(allowed)}, expected a !!js expression string`)
