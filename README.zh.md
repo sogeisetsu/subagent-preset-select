@@ -38,7 +38,20 @@
 
 默认预设池是 `worker`、`reader`、`researcher`、`reviewer`、`verifier`、`cordis`；profile 目录下的一个 JSON 文件可以把它换成你自己的列表，见**修改可被指派的预设池**。预设必须出现在这个池里才能被指派，而池中的预设必须挂载 `@deepseek-ai/dsh-tool-subagent-control` 才能参与团队。
 
-五个队友预设不会出现在新建会话的预设选择器和 **设置 → Agent 预设** 列表里——它们由 Lead 指派，不该被当成主智能体开局。这是选择界面层面的隐藏，不是 Host 级权限：会话恢复、子智能体指派、以及当前恰好是默认值的预设都不受影响；直到 DSH 上游提供「仅子智能体」声明前，程序化接口仍可把内部角色选作根会话预设。详见 [docs/upstream/preset-visibility.md](https://github.com/sogeisetsu/subagent-preset-select/blob/main/docs/upstream/preset-visibility.md)。
+哪些预设只能当 subagent 由你决定。profile 目录下的 `subagent-only-presets.json`
+（Desktop 是 `~/.dsh/profiles/desktop/subagent-only-presets.json`）是一个预设 id
+的 JSON 数组；首次挂载时会写入五个队友 id（`worker`、`reader`、`researcher`、`reviewer`、`verifier`）：
+
+- 把 id 写进数组：该预设从新建会话的预设选择器和 **设置 → Agent 预设** 列表隐藏（Lead 仍可指派它）；
+- 不写进数组的预设（包括你自己的自定义预设）：可以作为主智能体启动会话；
+- 写成 `[]`：所有预设都显示；
+- 文件不是合法 JSON 或不是数组时：回退到内置五项，且不会改写该文件；文件缺失时会重新生成这五项；
+- 当前恰好是默认值的预设：即使在名单里也保留显示。
+
+该文件在本 bundle 的行挂载时读取：编辑后在 **插件** 页把 bundle 关一次再打开，或重启 DSH。
+这是选择界面层面的过滤，不是 Host 级权限：会话恢复与子智能体指派不受影响；直到 DSH 上游提供
+「仅子智能体」声明前，程序化接口仍可把被隐藏的预设选作根会话预设。详见
+[docs/upstream/preset-visibility.md](https://github.com/sogeisetsu/subagent-preset-select/blob/main/docs/upstream/preset-visibility.md)。
 
 ## 安装
 
@@ -122,6 +135,9 @@ lead 会调用 `subagent` 并带上 `agent_preset`：
 ```
 
 在 **插件 → 添加插件** 里安装声明该预设的 bundle，等它的行变为启用状态。
+
+自定义预设默认作为主智能体预设显示；如果只允许它作为 subagent 使用，把它的 id 写进
+`subagent-only-presets.json`。还要让 Lead 能指派它时，再把它加入 `lead-presets.json`。
 
 #### 2. 修改 profile 目录里的 `lead-presets.json`
 
