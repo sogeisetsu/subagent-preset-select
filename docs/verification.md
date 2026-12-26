@@ -338,3 +338,23 @@ its runbook.
   `profileDir: !!js baseUrl` assertion.
 - Real Desktop acceptance of editing the list and reloading remains unexecuted;
   steps are in `docs/acceptance/roster-filter-check.md`.
+
+## Unreleased — `preset_visibility` agent tool (offline, 2026-12-26)
+
+- `pool/tool.js` now registers `preset_visibility` (`list` / `set`) alongside
+  `preset_pool`; `set` writes `<profile>/subagent-only-presets.json` atomically,
+  asks for user approval through `tools/pre-execute`, rejects invalid ids, drops
+  duplicates with an issue, accepts `[]`, and accepts valid-but-undeclared ids
+  with a warning.
+- `node scripts/validate-pool-tool.cjs` passes its original 10 checks plus 7
+  visibility checks (registration/schema/approval, missing-file fallback,
+  current-list diagnostics, empty array, invalid-file fallback, set readback,
+  6/6 rejected payloads); its cross-check confirms `VISIBILITY_FILE` matches
+  `roster-filter/index.js` and `DEFAULT_SUBAGENT_ONLY` equals the five pinned
+  defaults.
+- `node scripts/validate-preset-pool.cjs` passes with the persona baseline
+  extended by the fixed `preset_pool` / `preset_visibility` hint; `npm run
+  validate` passes all seven groups.
+- Real Desktop acceptance (agent calls the tool, approval dialog, reload, picker
+  change) remains unexecuted; steps are in
+  `docs/acceptance/roster-filter-check.md` §6.

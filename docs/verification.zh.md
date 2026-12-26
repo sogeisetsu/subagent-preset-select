@@ -277,3 +277,10 @@ OK ./preset-label/client.js (browser artifact)
 - `roster-filter` 在挂载时读取 `<profile>/subagent-only-presets.json`：有效数组完全替换五项默认名单（`[]` 全部显示），缺失文件播种默认值，畸形/非数组内容回退且不改写，当前 `isDefault` 仍保留显示。
 - `node scripts/validate-roster-filter.cjs` 19 项通过（原 10 项 + 自定义名单替换、空数组、缺文件播种、三种畸形文件、条目归一化、`file:` URL 的 `profileDir`、播种写入失败）；`node scripts/validate-patch.cjs` 通过（新增 `profileDir: !!js baseUrl` 断言）。
 - 真实桌面端修改名单并重载的验收尚未执行；步骤见 `docs/acceptance/roster-filter-check.md`。
+
+## 未发布 — `preset_visibility` Agent 工具（离线，2026-12-26）
+
+- `pool/tool.js` 现在与 `preset_pool` 一起注册 `preset_visibility`（`list` / `set`）：`set` 原子写入 `<profile>/subagent-only-presets.json`，写入前通过 `tools/pre-execute` 请求用户批准；拒绝非法 id、去重时记 issue、允许 `[]`、合法但未声明的 id 允许写入并警告。
+- `node scripts/validate-pool-tool.cjs` 通过原有 10 项加 7 项可见性校验（注册/schema/审批、缺文件回退、当前名单诊断、空数组、损坏文件回退、写入回读、6/6 拒绝非法载荷）；交叉检查确认 `VISIBILITY_FILE` 与 `roster-filter/index.js` 一致，`DEFAULT_SUBAGENT_ONLY` 等于固定五项默认名单。
+- `node scripts/validate-preset-pool.cjs` 通过：persona 基线断言已包含固定的 `preset_pool` / `preset_visibility` 提示；`npm run validate` 七组全部通过。
+- 真实桌面端验收（Agent 调用新工具、批准弹窗、重载、选择器变化）尚未执行；步骤见 `docs/acceptance/roster-filter-check.md` §6。

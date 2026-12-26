@@ -21,10 +21,11 @@ acceptance runs are recorded in the repository's
 
 ## Lead vs `standard`
 
-**`lead` adds three things to the `standard` preset**: its `subagent` tool can
+**`lead` adds a few things to the `standard` preset**: its `subagent` tool can
 assign a different preset to each child (`allowedAgentPresets`), its persona adds
-one routing line per preset `note` from `<profile>/lead-presets.json`, and it
-mounts the `preset_pool` tool so the agent can edit that file. It also differs in
+one routing line per preset `note` from `<profile>/lead-presets.json` plus a
+fixed hint about `preset_pool` and `preset_visibility`, and it mounts those two
+tools so the agent can edit the pool and the subagent-only visibility list. It also differs in
 three deliberate ways: it leaves out `tool-cordis` (the Creator-mode inspect tools
 stay in the `cordis` preset), it disables the `apply_patch` file tool
 (`tool-fs` with `applyPatch: false`), and it carries a compatibility row for the
@@ -41,8 +42,9 @@ preset package can require a new release of this bundle.
 |---|---|---|
 | child preset | inherits the parent's preset | chosen per child via `agent_preset` |
 | `agent_preset` values | — | `worker`, `reader`, `researcher`, `reviewer`, `verifier`, `cordis` (configurable) |
-| persona routing hints | — | one line per `note` in `<profile>/lead-presets.json` |
+| persona routing hints | — | one line per `note` in `<profile>/lead-presets.json` + a fixed tool-usage hint |
 | preset-pool editing | — | `preset_pool` tool (`list` / `set`, writes require approval) |
+| preset-visibility editing | — | `preset_visibility` tool (`list` / `set`, writes require approval) |
 | everything else | the standard composition | the standard composition, minus `tool-cordis` and `apply_patch`, plus the Office compatibility row |
 | use it for | default sessions | sessions that delegate with a chosen preset |
 
@@ -77,6 +79,11 @@ ids. It is created with the five teammate ids on first mount
 - a malformed or non-array file falls back to the five built-in ids without
   being modified; a missing file is recreated with them;
 - a preset that is currently set as the default stays visible even if listed.
+
+You can also ask the agent to change this list: Lead's `preset_visibility` tool
+lists or replaces it, and each write requires your approval. For example,
+“make `my-reviewer` subagent-only” or “show every preset in the new-session
+picker” (writes `[]`).
 
 The file is read when the bundle mounts: toggle it off/on in **Plugins** or
 restart DSH after editing. This is a selection-surface filter, not a host-level
@@ -261,6 +268,21 @@ no approval channel is available). The tool writes the same `lead-presets.json`
 and leaves it marked as user-owned, so later bundle upgrades will not overwrite
 it. Nothing takes effect immediately: **reload the bundle (or restart DSH) and
 start a new conversation**; the tool result tells the agent the same thing.
+
+#### Ask the agent to change preset visibility
+
+Lead also ships a `preset_visibility` tool for `subagent-only-presets.json`:
+
+- "List the subagent-only presets."
+- "Make `my-reviewer` subagent-only." (adds it to the list)
+- "Let `worker` start a main-agent session again." (removes it from the list)
+- "Show every preset in the new-session picker." (`set` with `[]`)
+
+`set` replaces the whole list. Invalid ids are rejected; ids that are valid but
+not currently declared are written with a warning so a stale or not-yet-declared
+id can still be removed or pre-listed. DSH asks you to approve each `set`, and
+the change takes effect only after **reloading the bundle (or restarting DSH)
+and starting a new conversation**.
 
 #### Fallback: override the `lead` declaration with a bundle
 
