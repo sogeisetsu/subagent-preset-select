@@ -284,3 +284,12 @@ OK ./preset-label/client.js (browser artifact)
 - `node scripts/validate-pool-tool.cjs` 通过原有 10 项加 7 项可见性校验（注册/schema/审批、缺文件回退、当前名单诊断、空数组、损坏文件回退、写入回读、6/6 拒绝非法载荷）；交叉检查确认 `VISIBILITY_FILE` 与 `roster-filter/index.js` 一致，`DEFAULT_SUBAGENT_ONLY` 等于固定五项默认名单。
 - `node scripts/validate-preset-pool.cjs` 通过：persona 基线断言已包含固定的 `preset_pool` / `preset_visibility` 提示；`npm run validate` 七组全部通过。
 - 真实桌面端验收（Agent 调用新工具、批准弹窗、重载、选择器变化）尚未执行；步骤见 `docs/acceptance/roster-filter-check.md` §6。
+
+## 未发布 — DSH 0.4.0-rc.1 兼容与子智能体状态显示（2026-12-27）
+
+- 环境：DSH `0.4.0-rc.1` Desktop，运行中的 Host 版本由 `cordis_inspect` 的 Host `Runtime.getVersion` 确认为 `0.4.0-rc.1`。
+- 根因（已查证）：DSH 0.4.0-rc.1 删除了 `@deepseek-ai/dsh-workflow-ptc` 与 `@deepseek-ai/dsh-tool-workflow`；内置 `standard` 预设改为 27 个顶层行（新增 `progress-updates`，`tool-subagent-control` / `tool-subagent` / `tool-subagent-fork` 提到顶层，旧 `delegation` 组移除）。`lead/preset.patch.yml` 仍挂着这两个已删除模块，整个 preset 因而挂载失败。「子智能体预设」分区的「未运行」来自旧 `preset-label/client.js` 把每个分组项的 `status` 固定写成 `'inactive'`（面板把 `inactive` 渲染为「未运行」），不是运行状态没有传递或更新。
+- 修复：`lead/preset.patch.yml` 对齐 0.4.0 的 `standard`（28 行 = 27 行减去有意排除的 `tool-cordis`，加旧版 Office 兼容行与 `tool-preset-pool` 行；`tool-fs` 不再覆盖 `applyPatch`）；`preset-label/index.js` 在 `sessionProjections` 注册 `presetSelectTurnOutcome` 摘要投影（`completed` / `aborted` / `blocked` / `error` / `other`，忽略 fork 继承事件，`package.json` 增加 `zod` 依赖）；`preset-label/client.js` 按实时 `uiSession:sessionStatus`、该投影与 `subagentTiming` 聚合分组状态（运行中 / 失败 / 已中断 / 已完成 / 尚无运行记录），行文案写出状态数量，悬浮卡逐条列出每个子智能体的状态与名字，中英文文案同步。
+- 离线验证：`npm run validate` 全绿。`validate-patch.cjs` 通过（lead 28 行，含 `progress-updates`、顶层三个子代理行，无 delegation/workflow 行，Office 探测 5 种场景仍失败关闭）；`validate-client.cjs` 通过（Host 投影映射与 fork 边界；运行中、失败、已中断、已完成、未运行及 5 种混合状态；en/zh 文案；标签回退、嵌套、环、外部条目、订阅刷新与 hover 槽位）；其余 5 组校验通过。
+- profile 组合验证：用安装版 `@deepseek-ai/dsh-app-boot` 的 `loadProfileDirectory` + `composeEntries` 读取磁盘上的 Desktop profile，`preset-lead` 为 28 行、含 `progress-updates`、无 workflow/delegation 行，三个子代理行在顶层；profile 的依赖已指向 `link:E:/DSH some plugin/subagent-preset-select`，链接目录的 `preset-label` 两半都包含新逻辑，`zod` 可从链接目录解析。
+- 未验证（运行中的 Host 已因其他会话在 03:41–03:45 更新的多个插件处于 `restart-required: package-moved` 状态，任何解析变更都无法热应用）：真实重启后的 Lead 会话挂载、`agent_preset` 枚举与工具面；以及 Desktop 页面中「子智能体预设」分区在真实运行/完成/失败/中断组合下的视觉呈现（浏览器产物必须完全重启应用才会重新加载）。

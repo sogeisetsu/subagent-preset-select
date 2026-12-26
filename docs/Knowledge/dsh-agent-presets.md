@@ -1,6 +1,7 @@
 # Agent presets: declaration, order, binding, delegation
 
-Recorded 2026-12-01 on DSH 0.2.2-rc.5 Desktop; extended 2026-12-26 on 0.3.0-rc.4.
+Recorded 2026-12-01 on DSH 0.2.2-rc.5 Desktop; extended 2026-12-26 on 0.3.0-rc.4
+and 2026-12-27 on 0.4.0-rc.1.
 
 ## Declaration
 
@@ -64,6 +65,25 @@ That pair of facts is how one composition can cover a renamed package: keep one
 row per package with a literal `name`, and disable the one this DSH does not
 install (`lead/preset.patch.yml` does this for `tool-office` / `tool-document`).
 Re-check with `scripts/validate-patch.cjs`, which pins both rows to literal names.
+
+## DSH 0.4.0-rc.1 standard composition
+
+Recorded 2026-12-27 from the installed `@deepseek-ai/dsh-web-app/presets/standard.patch.yml`
+and module probes (`MISS @deepseek-ai/dsh-workflow-ptc`, `MISS @deepseek-ai/dsh-tool-workflow`,
+`OK @deepseek-ai/dsh-progress-updates`):
+
+- The shipped `standard` has **27** top-level plugin rows (was 24 on 0.3.0-rc.4):
+  `progress-updates` is new; `tool-document` is a plain row; `tool-fs` carries no
+  config, so `apply_patch` is on.
+- The old `delegation` (`cordis:group` with `isolate.workflowEngine`) and its
+  `workflow-ptc` / `tool-workflow` rows are gone. `tool-subagent-control`,
+  `tool-subagent`, and `tool-subagent-fork` are direct preset rows.
+- A preset row list that still names a removed package fails the whole preset
+  mount/activation (the Plugins card shows load failed), not just one tool.
+  `lead/preset.patch.yml` was copied from 0.3.0, so 0.4.0 exposed this.
+- Re-check: read `.../dsh-web-app/presets/standard.patch.yml`; probe
+  `require.resolve('<pkg>/package.json', { paths: [DSH_INSTALL_DIR] })` for each
+  row name; `npm run validate:patch` pins the lead row count and required rows.
 
 ## Evidence
 
