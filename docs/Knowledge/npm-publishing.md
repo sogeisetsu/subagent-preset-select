@@ -33,7 +33,29 @@ Recorded 2026-12-01, after v1.5.0 and v1.5.1.
   `https://registry.npmjs.org/-/package/<name>/dist-tags` and
   `https://registry.npmjs.org/<name>/<version>` (check `gitHead`, `fileCount`,
   `dist.attestations`).
+- Also check the packument's `readmeFilename` is `README.md` and its `readme`
+  field matches `README.md`; with both `README.md` and `README-zh.md` in the
+  package root, npm 11 picks only one (see "README selection" below).
 - CDN propagation can take a minute or two; retry with a cache-busting query.
+
+## README selection
+
+- `npm publish` (npm 11.21.3) derives the `readme`/`readmeFilename` sent with
+  the upload in `@npmcli/package-json/lib/normalize.js`: it runs
+  `glob('{README,README.*}', { nocase: true, mark: true })` and takes the first
+  file whose name matches `/\.m?a?r?k?d?o?w?n?$/i`. Both `README.md` and
+  `README.zh.md` match; in this checkout the glob returned
+  `["README.zh.md", "README.md"]`, so v2.0.0 published with registry
+  `readmeFilename: README.zh.md` and the Chinese text as `readme`.
+- Keep exactly one root file matching `README.*`. The Chinese translation is
+  `README-zh.md` (hyphen, not `README.*`); `locale/zh.json` `meta.detail` and
+  `package.json` `files` point at it. Do not rename it back to `README.zh.md`.
+  (Same failure and fix seen in the wild:
+  https://github.com/Checkslip/sdk-js/pull/93 .)
+- npmjs.com's rendered README page can lag a new publish: v2.0.0 showed "This
+  package does not have a README" while the tarball and registry `readme` field
+  were already populated. Check the registry `readmeFilename`/`readme` fields
+  first; the page usually catches up later.
 
 ## Text npm mangles
 

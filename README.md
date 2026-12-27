@@ -1,4 +1,4 @@
-[<kbd>中文</kbd>](README.zh.md)
+[<kbd>中文</kbd>](README-zh.md)
 
 # subagent-preset-select
 

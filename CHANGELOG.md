@@ -14,7 +14,13 @@
 
 ## [未发布]
 
-（暂无）
+### 修复
+
+- **npm 包页的 README 换回英文 `README.md`**：中文说明由 `README.zh.md` 改名为 `README-zh.md`，不再与 `README.md` 同时匹配 npm 11 发布时的 `README.*` 选择规则（该规则会选中中文文件，导致 npm registry 的 `readmeFilename` 为 `README.zh.md`、`readme` 字段为中文本）。同步更新 `README.md` 顶部语言切换链接、`locale/zh.json` 的 `meta.detail`、`package.json` 的 `files` 与相关文档引用；npm 安装包、插件详情页与 README 内容本身不变。
+
+### 文档
+
+- `docs/Knowledge/npm-publishing.md`：记录 npm 11 的 README 文件选择规则、2.0.0 的证据与本次改名，以及 npmjs.com 页面 README 索引滞后时的核对方式。
 
 ## [2.0.0] - 2026-12-27
 
