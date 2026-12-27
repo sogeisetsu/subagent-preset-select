@@ -14,6 +14,10 @@
 
 ## [未发布]
 
+（暂无）
+
+## [2.0.0] - 2026-12-27
+
 ### 变更
 
 - **最低支持的 DSH 版本提升到 `0.4.0-rc.1`**：`package.json` 的 `engines.dsh` 与 `@deepseek-ai/dsh-agent-preset` peer 范围由 `>=0.2.2-rc.5` 改为 `>=0.4.0-rc.1`（仍无上限）。1.14.1 的 `lead` 预设已按 DSH 0.4.0-rc.1 的 `standard` 新增 `progress-updates` 顶层行（包 `@deepseek-ai/dsh-progress-updates`），而该包在 `0.3.0-rc.4` 与 `0.2.2-rc.5` 的 npm registry 中都不存在，旧版 DSH 会因为预设行引用缺失包而整个 `lead` 预设加载失败。提高下限属于破坏性变更（公开 API 变更），下一个版本应为 MAJOR（`2.0.0`）。
@@ -405,7 +409,8 @@
 - 离线校验脚本 `scripts/validate-patch.cjs` 与宿主机取证脚本 `scripts/scan-sessions.cjs`。
 - 首次验收：新会话（根 preset = `lead`）中 `agent_preset` 生效；子会话分别以 `worker`、`reader`、`cordis` 启动，省略参数时继承父 preset；Team 四个任务工具可用；官方 `standard` 未被覆盖。
 
-[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.14.1...HEAD
+[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.14.1...v2.0.0
 [1.14.1]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.14.0...v1.14.1
 [1.14.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.13.0...v1.14.0
 [1.13.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.12.0...v1.13.0
