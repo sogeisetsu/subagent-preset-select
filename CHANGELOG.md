@@ -14,6 +14,10 @@
 
 ## [未发布]
 
+（暂无）
+
+## [2.0.1] - 2026-12-27
+
 ### 修复
 
 - **npm 包页的 README 换回英文 `README.md`**：中文说明由 `README.zh.md` 改名为 `README-zh.md`，不再与 `README.md` 同时匹配 npm 11 发布时的 `README.*` 选择规则（该规则会选中中文文件，导致 npm registry 的 `readmeFilename` 为 `README.zh.md`、`readme` 字段为中文本）。同步更新 `README.md` 顶部语言切换链接、`locale/zh.json` 的 `meta.detail`、`package.json` 的 `files` 与相关文档引用；npm 安装包、插件详情页与 README 内容本身不变。
@@ -415,7 +419,8 @@
 - 离线校验脚本 `scripts/validate-patch.cjs` 与宿主机取证脚本 `scripts/scan-sessions.cjs`。
 - 首次验收：新会话（根 preset = `lead`）中 `agent_preset` 生效；子会话分别以 `worker`、`reader`、`cordis` 启动，省略参数时继承父 preset；Team 四个任务工具可用；官方 `standard` 未被覆盖。
 
-[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.0.0...HEAD
+[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.0.1...HEAD
+[2.0.1]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.14.1...v2.0.0
 [1.14.1]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.14.0...v1.14.1
 [1.14.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.13.0...v1.14.0
