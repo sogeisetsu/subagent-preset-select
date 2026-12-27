@@ -6,7 +6,7 @@ orchestrator whose `subagent` tool takes `agent_preset`, plus five internal
 teammate presets (`worker`, `reader`, `researcher`, `reviewer`, `verifier`) that
 Lead can assign but the new-session picker and Settings roster hide. `cordis` is
 also assignable. The repository root is the installable package; `README.md` /
-`README.zh.md` are the user-facing docs and `docs/verification.md` records the
+`README-zh.md` are the user-facing docs and `docs/verification.md` records the
 acceptance runs.
 
 ## Commands
@@ -258,7 +258,7 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   preset inside the row's own text needs an upstream change — the draft lives in
   `docs/upstream/subagent-catalog-row-preset.md`.
 - `locale/{en,zh}.json` holds the bundle card text and `meta.detail`, which points
-  at `README.md` (en) or `README.zh.md` (zh) so the Plugins detail page follows the
+  at `README.md` (en) or `README-zh.md` (zh) so the Plugins detail page follows the
   Harness UI language.
 - `scripts/` holds the checks and triage tools above (`validate-patch.cjs`,
   `validate-preset-pool.cjs`, `validate-client.cjs`, `validate-pool-seed.cjs`,
@@ -494,7 +494,7 @@ release must not make anyone edit config; a PATCH must not make anyone notice.
 - Display metadata: `meta.title` / `meta.description` / `meta.detail` in
   `locale/<language>.json`; subpath rows read `<subpath>/locale/<language>.json`.
   Keep `meta.detail` naming the README of that language (`README.md`,
-  `README.zh.md`). The detail page resolves relative image destinations beside
+  `README-zh.md`). The detail page resolves relative image destinations beside
   the selected document, so a README screenshot ships in `files` (today
   `assets/`) and is referenced from both READMEs by that relative path.
 - Component titles stay English in every locale (`meta.title` is the same string
@@ -502,10 +502,10 @@ release must not make anyone edit config; a PATCH must not make anyone notice.
   translated product name. Only `meta.description` is localized. The package
   root's locale file also supplies the bundle card, so its description must read
   as a bundle summary and as that one component's summary at the same time.
-- `README.md` and `README.zh.md` cross-link with the `<kbd>English</kbd>` /
+- `README.md` and `README-zh.md` cross-link with the `<kbd>English</kbd>` /
   `<kbd>中文</kbd>` switch at the top; keep both in sync when behavior changes.
 - Bilingual pairs are synced with the project skill
-  `.agents/skills/bilingual-sync/SKILL.md`: `README.md` ↔ `README.zh.md` are both
+  `.agents/skills/bilingual-sync/SKILL.md`: `README.md` ↔ `README-zh.md` are both
   committed, while `AGENTS.md` → `docs/Agents-zh.md` is a local-only mirror kept
   out of git by `.gitignore`.
 - **Give `edit` a unique anchor.** `CHANGELOG.md` repeats `### 新增` / `### 修复`
@@ -648,7 +648,7 @@ message is lost.
 - Published READMEs must not use `<...>` placeholders: npm strips angle-bracket
   tags out of the registry `readme` field, even inside code spans (`<profile>`
   vanished from the 1.5.0 npm page). Write the concrete path or the plain word in
-  `README.md` / `README.zh.md`; `<profile>` stays fine in repository-only docs
+  `README.md` / `README-zh.md`; `<profile>` stays fine in repository-only docs
   such as `AGENTS.md` and `CONTRIBUTING.md`.
 - `git push` can fail here with Windows schannel or TLS errors; retry once, and
   prefer `git -c credential.helper='!gh auth git-credential' push` over storing

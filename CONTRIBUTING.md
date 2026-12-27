@@ -8,7 +8,7 @@ the Agent presets, their localized docs, and the verification scripts.
 - Read [`AGENTS.md`](AGENTS.md) first: it records the repository conventions that
   both humans and coding agents follow.
 - Behavior and install/rollback steps live in [`README.md`](README.md) /
-  [`README.zh.md`](README.zh.md); the acceptance run is in
+  [`README-zh.md`](README-zh.md); the acceptance run is in
   [`docs/verification.md`](docs/verification.md).
 
 ## Environment
@@ -165,7 +165,7 @@ To add a **preset**, touch its own unit plus the manifest and the check:
    preset pool").
 4. Decide whether it is an internal role: teammate presets belong in
    `roster-filter/cordis.patch.yml` `hidden` (the validator pins that list to the
-   declared presets minus `lead`), and `README.md` / `README.zh.md` table.
+   declared presets minus `lead`), and `README.md` / `README-zh.md` table.
 5. `npm run validate`.
 
 To add a **host/tool row**, create its unit folder with a `cordis.patch.yml`, list
@@ -183,11 +183,11 @@ relative to the patch file.
 - The plugin name is English in every locale; localize descriptions in
   `locale/*.json` and `<preset>/locale/*.json`.
 - `meta.detail` names the README of that language (`README.md`,
-  `README.zh.md`); keep both READMEs in sync. Relative image destinations in a
+  `README-zh.md`); keep both READMEs in sync. Relative image destinations in a
   README resolve beside that document on the detail page, so screenshots live in
   `assets/` and stay in `package.json` `files`.
 - Keep the bilingual pairs consistent with the project skill
-  `.agents/skills/bilingual-sync/SKILL.md`: `README.md` ↔ `README.zh.md` (both
+  `.agents/skills/bilingual-sync/SKILL.md`: `README.md` ↔ `README-zh.md` (both
   committed) and `AGENTS.md` → `docs/Agents-zh.md` (local reading mirror,
   git-ignored — never commit it).
 - Preset roster cards show the declaration strings as-is — DSH does not localize

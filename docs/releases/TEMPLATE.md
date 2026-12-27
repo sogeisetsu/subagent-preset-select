@@ -22,7 +22,7 @@ and comment every entry with its purpose.
 ```text
 dsh-subagent-preset-select-<version>.tgz
 ├── package.json                # manifest：bundle 补丁列表、files、exports、peer/engines
-├── README.md / README.zh.md    # 双语说明；同时是插件详情页
+├── README.md / README-zh.md    # 双语说明；同时是插件详情页
 ├── assets/                     # README 图片（插件详情页在 README 旁解析并显示）
 │   └── subagent-row-preset-hover.png  # 子智能体行悬浮卡显示预设的界面截图
 ├── LICENSE                     # MIT
@@ -95,7 +95,7 @@ dsh-subagent-preset-select-<version>.tgz
 ```text
 dsh-subagent-preset-select-<version>.tgz
 ├── package.json                # manifest: bundle patch list, files, exports, peer/engines
-├── README.md / README.zh.md    # bilingual user docs; also the plugin detail page
+├── README.md / README-zh.md    # bilingual user docs; also the plugin detail page
 ├── assets/                     # README images (the plugin detail page resolves them beside the README)
 │   └── subagent-row-preset-hover.png  # screenshot of the subagent row hover card showing its preset
 ├── LICENSE                     # MIT
