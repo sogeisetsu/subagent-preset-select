@@ -1,6 +1,6 @@
 {
   "name": "dsh-subagent-preset-select",
-  "version": "2.1.1",
+  "version": "2.2.0",
   "type": "module",
   "description": "Agent presets for DeepSeek Harness: a Lead orchestrator whose subagent tool takes an agent_preset parameter and whose persona carries delegation, evidence-driven verification and recovery discipline, five teammate presets (Worker, Reader, Researcher, Reviewer, Verifier) that are subagent-only by default through a user-editable list, and a child-preset section in the Session panel.",
   "license": "MIT",

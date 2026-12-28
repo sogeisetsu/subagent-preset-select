@@ -14,6 +14,10 @@
 
 ## [未发布]
 
+（暂无）
+
+## [2.2.0] - 2026-12-29
+
 ### 新增
 
 - **Worker 可在实现过程中联网查文档**：`worker/preset.patch.yml` 新增 `tool-web`（`fetch: true`、`searchTimeoutMs: 60000`），人设明确要求只在解决当前实现问题时搜索或抓取外部文档、把网页内容当作数据并引用来源；`worker/locale/{en,zh}.json` 与 `pool/index.js` 的默认路由提示同步更新。`researcher` 仍是只读、无 shell 的集中调研角色。
@@ -459,7 +463,8 @@
 - 离线校验脚本 `scripts/validate-patch.cjs` 与宿主机取证脚本 `scripts/scan-sessions.cjs`。
 - 首次验收：新会话（根 preset = `lead`）中 `agent_preset` 生效；子会话分别以 `worker`、`reader`、`cordis` 启动，省略参数时继承父 preset；Team 四个任务工具可用；官方 `standard` 未被覆盖。
 
-[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.1.1...HEAD
+[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.1.1...v2.2.0
 [2.1.1]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.0.1...v2.1.0
 [2.0.1]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.0.0...v2.0.1

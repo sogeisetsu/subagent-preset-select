@@ -316,7 +316,7 @@ OK ./preset-label/client.js (browser artifact)
 - 变更：`pool/index.js` 中 `worker`、`reader`、`researcher`、`reviewer`、`verifier`、`cordis` 的默认 `SEED` notes 改为英文。profile 的旧种子文件仍与 sidecar 的 `seededHash` 逐字节一致（已核对本 profile），所以下次 bundle 挂载会自动替换为英文模板并保留 `lead-presets.json.bak`；手工改过的池文件按既有规则保持不变。
 - 校验：`npm run validate` 七组通过；`git diff --check` 无问题；`lead/preset.patch.yml` 与 `pool/index.js` 已无中文字符。正在运行的 Desktop Host 仍需重启/重挂载 bundle 才能应用新默认 notes 与预设定义。
 
-## 未发布 — Worker 联网查文档并恢复 `apply_patch`（2026-12-28）
+## 2.2.0 — Worker 联网查文档并恢复 `apply_patch`（2026-12-29）
 
 - 变更：`worker` 新增 `tool-web`（`fetch: true`、`searchTimeoutMs: 60000`）；人设要求它只在解决当前实现问题时搜索或抓取外部文档、把网页内容当作数据并引用来源。`researcher` 仍是只读且没有 shell 的集中调研角色。`worker/locale/{en,zh}.json` 与默认种子路由提示同步更新。
 - 修复：移除 `worker` 多余的 `tool-fs.applyPatch: false`，让它的写入能力与可写、可执行角色一致。
