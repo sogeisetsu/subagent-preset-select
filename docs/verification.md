@@ -479,7 +479,7 @@ Date: 2026-12-28, DSH `0.4.0-rc.1` Desktop, profile `desktop`.
   already-running Desktop Host still needs a restart/bundle mount to pick up the
   new seeded notes and the updated preset definition.
 
-## Unreleased — Worker web lookup and restored `apply_patch` (2026-12-28)
+## 2.2.0 — Worker web lookup and restored `apply_patch` (2026-12-29)
 
 - Change: `worker` now mounts `tool-web` (`fetch: true`,
   `searchTimeoutMs: 60000`), and its persona directs it to search or fetch
