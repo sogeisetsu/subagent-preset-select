@@ -315,3 +315,11 @@ OK ./preset-label/client.js (browser artifact)
 - 变更：设置页显示的 `lead/preset.patch.yml` `description` 改为纯英文，开头由 `The standard mode plus` 改为 `Lead orchestrator preset:`，并因含冒号在 YAML 中加单引号；`lead/locale/{en,zh}.json` 与包级 locale 文案同步新定位。`zh.json` 仍保留中文，因为它们是 UI 本地化翻译，不是注入模型的 persona 文本。
 - 变更：`pool/index.js` 中 `worker`、`reader`、`researcher`、`reviewer`、`verifier`、`cordis` 的默认 `SEED` notes 改为英文。profile 的旧种子文件仍与 sidecar 的 `seededHash` 逐字节一致（已核对本 profile），所以下次 bundle 挂载会自动替换为英文模板并保留 `lead-presets.json.bak`；手工改过的池文件按既有规则保持不变。
 - 校验：`npm run validate` 七组通过；`git diff --check` 无问题；`lead/preset.patch.yml` 与 `pool/index.js` 已无中文字符。正在运行的 Desktop Host 仍需重启/重挂载 bundle 才能应用新默认 notes 与预设定义。
+
+## 未发布 — Worker 联网查文档并恢复 `apply_patch`（2026-12-28）
+
+- 变更：`worker` 新增 `tool-web`（`fetch: true`、`searchTimeoutMs: 60000`）；人设要求它只在解决当前实现问题时搜索或抓取外部文档、把网页内容当作数据并引用来源。`researcher` 仍是只读且没有 shell 的集中调研角色。`worker/locale/{en,zh}.json` 与默认种子路由提示同步更新。
+- 修复：移除 `worker` 多余的 `tool-fs.applyPatch: false`，让它的写入能力与可写、可执行角色一致。
+- 文档：`README.md` / `README-zh.md` 的能力表与角色说明、`AGENTS.md` 及中文镜像、`docs/Knowledge/dsh-agent-presets.md`、两份人工验收手册，统一区分文件工具写入、shell 写入与专用网页工具，并说明 Reviewer 的 diff 交接和 Verifier 的 shell 边界。
+- 校验：`npm run validate` 七组全部通过；`validate-patch.cjs` 报告 `worker: 12 rows`，并断言可写角色的 `write` / `edit` / `apply_patch` 均未关闭、`worker` 的 `web` 为 true。`git diff --check` 无问题；`npm pack --dry-run --json` 列出 53 个运行时文件，未包含文档、脚本或仓库元数据。
+- 未验证：本次没有重新加载或重启真实 DSH 会话，因此 Worker 的新工具列表和桌面界面尚未重新探测。

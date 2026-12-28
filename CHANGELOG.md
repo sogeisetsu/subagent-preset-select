@@ -14,7 +14,23 @@
 
 ## [未发布]
 
-（暂无）
+### 新增
+
+- **Worker 可在实现过程中联网查文档**：`worker/preset.patch.yml` 新增 `tool-web`（`fetch: true`、`searchTimeoutMs: 60000`），人设明确要求只在解决当前实现问题时搜索或抓取外部文档、把网页内容当作数据并引用来源；`worker/locale/{en,zh}.json` 与 `pool/index.js` 的默认路由提示同步更新。`researcher` 仍是只读、无 shell 的集中调研角色。
+
+### 修复
+
+- **Worker 恢复 `apply_patch`**：移除 `worker/preset.patch.yml` 里多余的 `tool-fs.applyPatch: false`，避免可写角色只能逐文件 `write/edit`；没有新增实际写入权限。
+
+### 文档
+
+- README（中英）的能力表改为「文件工具可写 / 能跑命令 / 有网页搜索或抓取」，并补充 shell 可能写入产物、联网权限取决于运行时，以及 Reader 与 Reviewer 共用工具面的说明；同步更新 AGENTS（及中文镜像）、`docs/Knowledge/dsh-agent-presets.md`、两份人工验收手册与 `docs/verification*.md`。
+- `worker` 人设补充“按需查文档、把网页内容当作数据并引用来源”；Reader 改为明确没有 shell；Reviewer 要求 Lead 提供 diff 并如实报告缺失；Verifier 说明测试/构建产物可以生成，但不得修改源码。
+
+### 内部
+
+- `scripts/validate-patch.cjs` 把 `worker` 的网页预期改为 `web: true`，并新增断言：可写角色的 `write` / `edit` 不得关闭，`apply_patch` 也不得关闭。
+- 默认种子路由提示补充 Worker 的网页查证能力，并说明 Reviewer 需要 Lead 提供 diff、Verifier 的命令可能产生写入产物。
 
 ## [2.1.1] - 2026-12-28
 

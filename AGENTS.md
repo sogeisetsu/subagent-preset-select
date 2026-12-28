@@ -133,11 +133,16 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
     roster by `roster-filter` (see below; the user-editable list decides). All five mount `skill-filesystem` + `tool-skill`
     (project and user skill roots; the shipped `dsh-doc` directory is lead-only),
     mount `tool-subagent-control`, and mount no delegation tool. `worker` is
-    writable and mounts the shell; `reader` is read-only (no write/edit/applyPatch,
-    no shell, no web); `researcher` is read-only plus `tool-web`
-    (`searchTimeoutMs: 60000`, `fetch: true`, no shell); `reviewer` is read-only
-    with no shell or web; `verifier` is read-only (`tool-fs` write/edit/applyPatch
-    false) and mounts the shell to run tests and builds.
+    writable, mounts the shell, and mounts `tool-web` (`searchTimeoutMs: 60000`,
+    `fetch: true`) for on-demand documentation lookup; `reader` is read-only (no
+    write/edit/applyPatch, no shell, no web); `researcher` is read-only plus
+    `tool-web` (no shell); `reviewer` is read-only with no shell or web;
+    `verifier` is read-only (`tool-fs` write/edit/applyPatch false) and mounts the
+    shell to run tests and builds. A shell is not a read-only boundary: the
+    verifier's source-edit ban is a prompt contract, and its commands may write
+    build/test artifacts or reach the network under the runtime's policy. `reader`
+    and `reviewer` expose the same tool surface; they differ by task and output
+    contract.
   - `roster-filter` — a Host-only unit that hides subagent-only presets from the
     two human selection surfaces. The ids come from
     `<profile>/subagent-only-presets.json`, a user-editable JSON array seeded

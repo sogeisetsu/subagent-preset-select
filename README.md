@@ -11,8 +11,8 @@ Lead also carries an orchestration persona `suffix` (delegation, staged
 execution, evidence-driven verification, failure recovery, and concise
 communication) that applies to its new sessions.
 
-Five teammate presets ship with it: the writable **Worker**, the read-only
-**Reader**, the read-only web researcher **Researcher**, the read-only
+Five teammate presets ship with it: the writable, web-enabled **Worker**, the
+read-only **Reader**, the read-only web researcher **Researcher**, the read-only
 **Reviewer**, and the **Verifier** that runs tests and commands to check a claim.
 All five are internal roles: they never appear in the new-session preset picker
 or the **Settings → Agent preset** list; Lead assigns them through
@@ -56,14 +56,21 @@ preset package can require a new release of this bundle.
 
 ## Assignable preset pool
 
-| Preset | Edits files | Runs commands | Uses the web | Use it for |
+| Preset | File tools can write | Runs commands | Has web search/fetch | Use it for |
 |---|---|---|---|---|
-| `worker` | yes | yes | no | delegated implementation, tests, and reviews |
+| `worker` | yes | yes | yes | delegated implementation, local tests, and on-demand docs lookup |
 | `reader` | no | no | no | local read-only investigation and reporting |
 | `researcher` | no | no | yes | external docs and current information (web search and fetch) |
-| `reviewer` | no | no | no | read-only review of a change or design, findings ordered by severity |
+| `reviewer` | no | no | no | read-only review of a change or design, findings ordered by severity; needs the diff from Lead |
 | `verifier` | no | yes | no | independent checks: run tests, builds, or commands and report real output without editing source |
 | `cordis` (Creator mode) | yes | yes | yes | a child that develops plugins in Creator mode |
+
+“File tools can write” describes `tool-fs`; “Has web search/fetch” means the preset
+mounts `tool-web`. The `verifier` shell can still write files, install
+dependencies, and produce build artifacts; “without editing source” is an
+instruction, not a sandbox guarantee. Whether a shell can reach the network also
+depends on runtime permissions. `reader` and `reviewer` expose the same tool
+surface and differ in task and output contract.
 
 The default pool is `worker`, `reader`, `researcher`, `reviewer`, `verifier`,
 and `cordis`; a JSON file beside the profile replaces it with your own list —
