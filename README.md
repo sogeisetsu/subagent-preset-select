@@ -24,8 +24,11 @@ acceptance runs are recorded in the repository's
 **`lead` adds a few things to the `standard` preset**: its `subagent` tool can
 assign a different preset to each child (`allowedAgentPresets`), its persona adds
 one routing line per preset `note` from `<profile>/lead-presets.json` plus a
-fixed hint about `preset_pool` and `preset_visibility`, and it mounts those two
-tools so the agent can edit the pool and the subagent-only visibility list. It also differs in
+fixed hint about `preset_pool` and `preset_visibility`, a static orchestration
+discipline in `persona.suffix` (delegation, staged execution, parallel write
+lanes, evidence and verification, failure recovery, and communication), and it
+mounts those two tools so the agent can edit the pool and the subagent-only
+visibility list. It also differs in
 two deliberate ways: it leaves out `tool-cordis` (the Creator-mode inspect tools
 stay in the `cordis` preset), and it carries a compatibility row for the
 pre-0.2.3 Office package that disables itself on newer DSH. The rest of the
@@ -42,6 +45,7 @@ preset package can require a new release of this bundle.
 | child preset | inherits the parent's preset | chosen per child via `agent_preset` |
 | `agent_preset` values | — | `worker`, `reader`, `researcher`, `reviewer`, `verifier`, `cordis` (configurable) |
 | persona routing hints | — | one line per `note` in `<profile>/lead-presets.json` + a fixed tool-usage hint |
+| orchestration discipline | — | static `persona.suffix`: delegation, staged execution, parallel lanes, evidence, recovery, and communication |
 | preset-pool editing | — | `preset_pool` tool (`list` / `set`, writes require approval) |
 | preset-visibility editing | — | `preset_visibility` tool (`list` / `set`, writes require approval) |
 | everything else | the standard composition | the standard composition, minus `tool-cordis`, plus the Office compatibility row |

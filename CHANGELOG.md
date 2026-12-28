@@ -18,6 +18,10 @@
 
 - **Lead 预设人格新增编排纪律**：`lead/preset.patch.yml` 的 persona 行新增静态 `suffix`，按 OMO Slim `orchestrator` 的纪律压缩改写成 `Role` / `Workflow` / `Recovery` / `Communication` 四段，明确团队委派、分阶段执行、独立写入域、证据与收敛后终验、失败恢复、原始用户措辞透传、plan mode/审批边界与简洁沟通；动态 `prefix`、`lead-presets.json` 路由 notes、插件行与工具均未改变。`scripts/validate-patch.cjs` 新增对 `suffix` 的标记、禁词、模板括号、行宽与总长度断言。
 
+### 文档
+
+- 更新 README（中英）、CONTRIBUTING、AGENTS、docs/Knowledge 与验收手册：说明 Lead 人格静态 `suffix` 与动态 `prefix`/notes 的分工，以及校验脚本对后缀的断言。
+
 ## [2.0.1] - 2026-12-27
 
 ### 修复

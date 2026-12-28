@@ -12,7 +12,7 @@
 
 ## Lead 与 `standard` 的对比
 
-**`lead` 在 `standard` 预设上增加了几处**：`subagent` 工具可以为每个子智能体指定不同预设（`allowedAgentPresets`）；人设为 `<profile>/lead-presets.json` 里的每条 `note` 追加一行路由提示，并附带 `preset_pool` / `preset_visibility` 的固定工具提示；并挂载这两个工具，让 Agent 能编辑预设池和仅作 subagent 的可见性名单。它还有两处有意的差异：不挂 `tool-cordis`（创造模式的 inspect 工具只留在 `cordis` 预设里），并带一条旧版 Office 包的兼容行（在较新的 DSH 上自动禁用）。其余部分——指令、技能、市场以及其他工具——与 `standard` 一致。它可以看作是一个**在调用子智能体时能给每个子智能体指定不同预设的 `standard` 加强版**。
+**`lead` 在 `standard` 预设上增加了几处**：`subagent` 工具可以为每个子智能体指定不同预设（`allowedAgentPresets`）；人设为 `<profile>/lead-presets.json` 里的每条 `note` 追加一行路由提示，并附带 `preset_pool` / `preset_visibility` 的固定工具提示；并挂载这两个工具，让 Agent 能编辑预设池和仅作 subagent 的可见性名单。人设还包含静态编排纪律（`persona.suffix`）：团队委派、分阶段执行、独立写入域并行、证据与收敛后终验、失败恢复和沟通规范。它还有两处有意的差异：不挂 `tool-cordis`（创造模式的 inspect 工具只留在 `cordis` 预设里），并带一条旧版 Office 包的兼容行（在较新的 DSH 上自动禁用）。其余部分——指令、技能、市场以及其他工具——与 `standard` 一致。它可以看作是一个**在调用子智能体时能给每个子智能体指定不同预设的 `standard` 加强版**。
 
 由于预设是一份解析后的模块清单，而 DSH 没有预设继承，`lead` 会整份复制内置的 `standard` 行；DSH 升级如果重命名或新增预设包，本 bundle 可能需要发一个新版本。
 
@@ -21,6 +21,7 @@
 | 子智能体的预设           | 继承父级预设         | 通过 `agent_preset` 按子智能体指定       |
 | `agent_preset` 取值 | —              | `worker`、`reader`、`researcher`、`reviewer`、`verifier`、`cordis`（可扩展） |
 | 人设路由提示            | —              | 按 `<profile>/lead-presets.json` 的 `note` 每条一行 + 固定工具使用提示 |
+| 编排纪律              | —              | 静态 `persona.suffix`：委派策略、分 pass 执行、并行写入域、证据与验证、失败恢复、沟通规范 |
 | 池文件编辑             | —              | `preset_pool` 工具（`list` / `set`，写入需用户确认） |
 | 可见性名单编辑           | —              | `preset_visibility` 工具（`list` / `set`，写入需用户确认） |
 | 其余部分              | 标准组合           | 与 `standard` 一致，但不含 `tool-cordis`，并多一条 Office 兼容行 |

@@ -125,3 +125,24 @@ routing line per entry). Both accept either shape:
   `agentPresets.compositionInventory()` (declared, mountable, and mounting an
   enabled `@deepseek-ai/dsh-tool-subagent-control` row) and requires user
   approval via a `tools/pre-execute` ask before writing.
+
+## The Lead persona suffix
+
+Lead's `@deepseek-ai/dsh-persona` row has two halves with different owners:
+
+- `prefix` stays an inline `!!js` expression: the identity sentence, the fixed
+  `preset_pool` / `preset_visibility` hint, and the routing lines read from
+  `<profile>/lead-presets.json`. `scripts/validate-preset-pool.cjs` pins it via
+  `BASE_PERSONA` and the note fixtures.
+- `suffix` is a plain YAML block scalar holding the static orchestration
+  discipline (`<Role>`, `<Workflow>`, `<Recovery>`, `<Communication>`). It is
+  rendered as `deployment:persona-suffix` (system prompt order 10200), so it is
+  still system prompt rather than a user-role `AGENTS.md` message.
+
+Keep the suffix free of `{{...}}` (the persona row interpolates templates
+strictly) and of lines beginning with `- `: `validate-preset-pool.cjs`
+identifies routing-note lines by that prefix in its format cross-check, so a
+bullet in the prefix would break that fixture. `scripts/validate-patch.cjs`
+pins the suffix markers, banned OMO/OpenCode-only tokens, line width
+(<=200 characters), and a 3500-character budget; the prefix that
+`validate-preset-pool.cjs` checks is intentionally left unchanged.
