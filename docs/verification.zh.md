@@ -309,3 +309,9 @@ OK ./preset-label/client.js (browser artifact)
 - 行为验收 1（多文件任务 + 独立验证）：Lead 自己实现了带 7 项测试的 Node 数字统计 CLI，仅把最终验证交给一个 `verifier` 子代理；报告了精确命令与退出码（`node test.cjs` 退出码 0、`# 7 tests passed`；CLI 成功/失败用例退出码 0/1），并在发现两个真实失败（`package.json` ESM 类型与 Windows `spawnSync` EPERM）后先诊断修复再重跑。我们独立重跑 `node test.cjs`（退出码 0、7 项通过），核对 `README.md` 第一行与干净的 `git status`；产物位于被忽略的 `verification/raw/`。
 - 行为验收 2（小改动）：Lead 只把 `README.md` 第一行改为 `PERSONA-BEHAVIOR-CHECK-UPDATED`，执行了一行 Node 检查并报告退出码 0 与精确输出，没有多余地创建子代理；我们核对了磁盘内容与干净的工作区。
 - 本轮未验证：多 lane 并行实现、plan mode、压缩连续性、以及后续修复中复用同一子代理；这些是场景覆盖缺口，不是观察到的失败。
+
+## 2.1.1 — 人格文案与默认种子英文化（2026-12-28）
+
+- 变更：设置页显示的 `lead/preset.patch.yml` `description` 改为纯英文，开头由 `The standard mode plus` 改为 `Lead orchestrator preset:`，并因含冒号在 YAML 中加单引号；`lead/locale/{en,zh}.json` 与包级 locale 文案同步新定位。`zh.json` 仍保留中文，因为它们是 UI 本地化翻译，不是注入模型的 persona 文本。
+- 变更：`pool/index.js` 中 `worker`、`reader`、`researcher`、`reviewer`、`verifier`、`cordis` 的默认 `SEED` notes 改为英文。profile 的旧种子文件仍与 sidecar 的 `seededHash` 逐字节一致（已核对本 profile），所以下次 bundle 挂载会自动替换为英文模板并保留 `lead-presets.json.bak`；手工改过的池文件按既有规则保持不变。
+- 校验：`npm run validate` 七组通过；`git diff --check` 无问题；`lead/preset.patch.yml` 与 `pool/index.js` 已无中文字符。正在运行的 Desktop Host 仍需重启/重挂载 bundle 才能应用新默认 notes 与预设定义。
