@@ -7,6 +7,9 @@
 Adds the **Lead** preset — it breaks the rule that a subagent only inherits its
 parent's preset: when Lead runs as the root agent, its `subagent` tool takes an
 `agent_preset` parameter and can assign a different preset to each child.
+Lead also carries an orchestration persona `suffix` (delegation, staged
+execution, evidence-driven verification, failure recovery, and concise
+communication) that applies to its new sessions.
 
 Five teammate presets ship with it: the writable **Worker**, the read-only
 **Reader**, the read-only web researcher **Researcher**, the read-only

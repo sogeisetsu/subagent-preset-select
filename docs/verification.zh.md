@@ -299,3 +299,13 @@ OK ./preset-label/client.js (browser artifact)
 - 依据（1.14.1 的 `lead/preset.patch.yml`）：`lead` 组合有一个顶层 `progress-updates` 行，指向 `@deepseek-ai/dsh-progress-updates`，没有 `disabled` 探测保护。npm registry 的版本文档显示：`0.4.0-rc.1` 返回 200 且含包元数据；`0.3.0-rc.4` 与 `0.2.2-rc.5` 都返回 `version not found`。预设行引用缺失包会导致整个预设挂载失败，因此 `lead` 在这些旧版 DSH 上无法加载。
 - 变更：`package.json` 的 `engines.dsh` 与 `@deepseek-ai/dsh-agent-preset` peer 范围改为 `>=0.4.0-rc.1`（无上限）；README/AGENTS/CONTRIBUTING、发布模板、预设池验收 runbook、`lead` 注释以及 `docs/Knowledge/dsh-plugin-engines.md` / `dsh-agent-presets.md` 同步同一最低版本。提高下限属于破坏性的公开 API 变更（`AGENTS.md` Versioning），下一个版本必须是 MAJOR。
 - 校验：`npm run validate` 通过；`git diff --check` 无空白错误。
+
+## 2.1.0 — Lead 编排人格（2026-12-28）
+
+- 日期：2026-12-28，DSH `0.4.0-rc.1` Desktop，profile `desktop`。
+- 变更：`lead/preset.patch.yml` 新增静态 `persona.suffix`（2855 字符、54 行），包含按 OMO Slim `orchestrator` 纪律压缩改写的 `Role` / `Workflow` / `Recovery` / `Communication` 四段；同步更新设置页显示的预设 `description`、Lead 与包级 locale 文案、README 简介与 `package.json` 描述。动态 `prefix`、`lead-presets.json` 路由 notes 与 28 行插件列表未变。
+- 离线校验：`npm run validate` 七组全部通过；`validate-patch.cjs` 钉住 suffix 的必需标记、禁止的 OMO/OpenCode 专属词、模板括号、200 字符行宽与 3500 字符预算，并报告 `lead: persona.suffix is 2855 characters across 54 lines`；`validate-preset-pool.cjs` 因 `prefix` 与 notes 未改而原样通过；`git diff --check` 无空白错误。
+- 真实人格检查：用 `plugin_manager remove_bundle` 移除 registry 2.0.1，再用 `install_bundle` 把本检出链接进 profile 并重启 DSH 后，新 Lead 会话复述出了身份句、三条固定管理提示、全部六条路由 notes，以及新的 `Role` / `Workflow` / `Recovery` / `Communication` 四段原文；这是模型自述而非 Host 侧 prompt 抓取，但引用的四段与 patch 文本逐句一致。
+- 行为验收 1（多文件任务 + 独立验证）：Lead 自己实现了带 7 项测试的 Node 数字统计 CLI，仅把最终验证交给一个 `verifier` 子代理；报告了精确命令与退出码（`node test.cjs` 退出码 0、`# 7 tests passed`；CLI 成功/失败用例退出码 0/1），并在发现两个真实失败（`package.json` ESM 类型与 Windows `spawnSync` EPERM）后先诊断修复再重跑。我们独立重跑 `node test.cjs`（退出码 0、7 项通过），核对 `README.md` 第一行与干净的 `git status`；产物位于被忽略的 `verification/raw/`。
+- 行为验收 2（小改动）：Lead 只把 `README.md` 第一行改为 `PERSONA-BEHAVIOR-CHECK-UPDATED`，执行了一行 Node 检查并报告退出码 0 与精确输出，没有多余地创建子代理；我们核对了磁盘内容与干净的工作区。
+- 本轮未验证：多 lane 并行实现、plan mode、压缩连续性、以及后续修复中复用同一子代理；这些是场景覆盖缺口，不是观察到的失败。

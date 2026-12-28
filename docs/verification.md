@@ -419,3 +419,42 @@ its runbook.
   floor. Raising the floor is a breaking public-API change (`AGENTS.md`
   Versioning), so the next release must be MAJOR.
 - Checks: `npm run validate` passes; `git diff --check` clean.
+
+## 2.1.0 — Lead orchestration persona (2026-12-28)
+
+Date: 2026-12-28, DSH `0.4.0-rc.1` Desktop, profile `desktop`.
+
+- Change: `lead/preset.patch.yml` adds a static `persona.suffix` (2855
+  characters, 54 lines) with `Role`, `Workflow`, `Recovery` and `Communication`
+  sections adapted from OMO Slim's orchestrator prompt, and updates the
+  Settings-facing preset `description`, the Lead/bundle locale copy, the README
+  intro and `package.json` description. The dynamic `prefix`,
+  `lead-presets.json` routing notes and the 28-row plugin list are unchanged.
+- Offline checks: `npm run validate` passes all seven groups;
+  `validate-patch.cjs` pins the suffix markers, banned OMO/OpenCode-only
+  tokens, template braces, 200-character line width and 3500-character budget,
+  and reports `lead: persona.suffix is 2855 characters across 54 lines`;
+  `validate-preset-pool.cjs` still passes unchanged because the `prefix` and
+  notes are untouched; `git diff --check` is clean.
+- Live persona check: after `plugin_manager remove_bundle` removed registry
+  2.0.1 and `install_bundle` linked this checkout into the profile, DSH was
+  restarted and a new Lead session reproduced the identity sentence, the three
+  fixed management hints, all six routing notes, and the new `Role`,
+  `Workflow`, `Recovery`, `Communication` sections verbatim. This is a
+  model self-report, not a Host-side prompt capture, but the quoted sections
+  match the patch text exactly.
+- Behavior check 1 (multi-file task with independent verification): the Lead
+  built a small Node numeric-statistics CLI (7 tests) itself and delegated only
+  final verification to one `verifier` child. It reported exact commands and
+  exit codes (`node test.cjs` exit 0, `# 7 tests passed`; CLI success/failure
+  cases exit 0/1) and recovered from two real failures (`package.json` ESM type
+  mismatch and Windows `spawnSync` EPERM) before re-verifying. We independently
+  reran `node test.cjs` (exit 0, 7 passed), confirmed `README.md` line 1 and a
+  clean `git status`; artifacts live in git-ignored `verification/raw/`.
+- Behavior check 2 (small change): Lead changed only `README.md` line 1 to
+  `PERSONA-BEHAVIOR-CHECK-UPDATED`, ran a one-line Node check with exit 0 and
+  exact output, and did not spawn unnecessary children. We verified the on-disk
+  line and a clean worktree.
+- Not verified in these runs: multi-lane parallel implementation, plan mode,
+  compaction continuity, and reuse of the same child across a later fix; these
+  remain scenario-test gaps rather than observed failures.
