@@ -458,3 +458,23 @@ Date: 2026-12-28, DSH `0.4.0-rc.1` Desktop, profile `desktop`.
 - Not verified in these runs: multi-lane parallel implementation, plan mode,
   compaction continuity, and reuse of the same child across a later fix; these
   remain scenario-test gaps rather than observed failures.
+
+## 2.1.1 — English persona copy and seed notes (2026-12-28)
+
+- Change: the Settings-facing `lead/preset.patch.yml` `description` is now
+  English-only, starts with `Lead orchestrator preset:` instead of
+  `The standard mode plus`, and is quoted in YAML because it contains a colon;
+  `lead/locale/{en,zh}.json` and the bundle locale copy match the new framing.
+  The Lead and pool English UI copy stays localized (the `zh.json` files remain
+  Chinese because they are UI translations, not persona text injected into the
+  model).
+- Change: the default `SEED` notes in `pool/index.js` for `worker`, `reader`,
+  `researcher`, `reviewer`, `verifier`, and `cordis` are now English. A
+  profile's untouched old seed is still byte-identical to its sidecar
+  `seededHash` (checked for this profile), so the next bundle mount replaces it
+  with the English template and keeps `lead-presets.json.bak`; hand-edited pool
+  files remain untouched by the seeding rule.
+- Checks: `npm run validate` passes all seven groups; `git diff --check` is
+  clean; `lead/preset.patch.yml` and `pool/index.js` contain no CJK text. The
+  already-running Desktop Host still needs a restart/bundle mount to pick up the
+  new seeded notes and the updated preset definition.

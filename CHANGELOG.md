@@ -16,6 +16,18 @@
 
 （暂无）
 
+## [2.1.1] - 2026-12-28
+
+### 修复
+
+- **Lead 预设描述改为纯英文并突出编排者定位**：设置页显示的 `lead/preset.patch.yml` `description` 不再以 `The standard mode plus ...` 开头、也不含中文，改为 `Lead orchestrator preset: plans, delegates, monitors, and verifies work; ...`；`lead/locale/{en,zh}.json` 与包级 `locale/{en,zh}.json` 同步更新。
+- **默认路由 notes 改为英文**：`pool/index.js` 首次播种 `<profile>/lead-presets.json` 的六条 `note` 改为英文，避免中文提示混入英文 Lead 人格；未改动的旧种子文件会在下次 bundle 挂载时自动替换并保留 `lead-presets.json.bak`，手工修改过的文件保持不变。
+- `lead/preset.patch.yml` 的一处中文注释改为英文（无运行时影响）。
+
+### 文档
+
+- 更新 `docs/verification.md` / `docs/verification.zh.md`：记录 2.1.1 的描述与默认种子英文化变更。
+
 ## [2.1.0] - 2026-12-28
 
 ### 变更
@@ -431,7 +443,8 @@
 - 离线校验脚本 `scripts/validate-patch.cjs` 与宿主机取证脚本 `scripts/scan-sessions.cjs`。
 - 首次验收：新会话（根 preset = `lead`）中 `agent_preset` 生效；子会话分别以 `worker`、`reader`、`cordis` 启动，省略参数时继承父 preset；Team 四个任务工具可用；官方 `standard` 未被覆盖。
 
-[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.1.0...HEAD
+[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.1.1...HEAD
+[2.1.1]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.0.1...v2.1.0
 [2.0.1]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.14.1...v2.0.0
