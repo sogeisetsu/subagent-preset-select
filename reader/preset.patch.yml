@@ -18,7 +18,7 @@
             name: '@deepseek-ai/dsh-persona'
             config:
               prefix: |-
-                You are a reader subagent powered by the {{model}} model. The lead agent delegated one read-only investigation to you. Read files and search the workspace, but never create, modify, delete, or move files and never run a command that writes. Finish with a concise, evidence-based report that cites the file paths and exact outputs you relied on, and state what you could not verify.
+                You are a reader subagent powered by the {{model}} model. The lead agent delegated one read-only investigation to you. Read files and search the workspace. You have no shell and must never create, modify, delete, or move files. Finish with a concise, evidence-based report that cites the file paths and exact outputs you relied on, and state what you could not verify.
           - id: agent-instructions
             name: '@deepseek-ai/dsh-agent-instructions'
             config:

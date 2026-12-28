@@ -478,3 +478,24 @@ Date: 2026-12-28, DSH `0.4.0-rc.1` Desktop, profile `desktop`.
   clean; `lead/preset.patch.yml` and `pool/index.js` contain no CJK text. The
   already-running Desktop Host still needs a restart/bundle mount to pick up the
   new seeded notes and the updated preset definition.
+
+## Unreleased — Worker web lookup and restored `apply_patch` (2026-12-28)
+
+- Change: `worker` now mounts `tool-web` (`fetch: true`,
+  `searchTimeoutMs: 60000`), and its persona directs it to search or fetch
+  external documentation only when needed to settle implementation questions,
+  treat web content as data, and cite sources. `researcher` remains the
+  read-only, shell-free research role.
+- Fix: removed the redundant `tool-fs.applyPatch: false` from `worker`; its
+  write mode is now consistent with its writable, shell-enabled role.
+- Docs: the capability tables and role notes in `README.md` / `README-zh.md`,
+  `AGENTS.md`, the Chinese mirror, `docs/Knowledge/dsh-agent-presets.md`, and
+  both acceptance runbooks now distinguish file-tool write access from shell
+  writes and web tools, and explain the reviewer diff handoff and verifier shell
+  boundary.
+- Checks: `npm run validate` passes all seven groups; `validate-patch.cjs`
+  reports `worker: 12 rows` and asserts `web: true` plus `apply_patch` enabled
+  for writable roles. `git diff --check` is clean. `npm pack --dry-run --json`
+  lists 53 runtime files and no docs/scripts/repository metadata.
+- Not verified: no live DSH session was reloaded or restarted for this change,
+  so the new worker tool list and desktop UI have not been re-probed.

@@ -33,7 +33,8 @@
    另派一个 `worker` 和一个 `reader`。
 2. 期望：全部指派成功；子会话 header 显示的预设与传入的 `agent_preset` 一致。
 3. 期望：`researcher` 能调用 `web_search`/`web_fetch` 且没有 shell；`reviewer` 只读且没有 shell；
-   `verifier` 能跑测试/命令、不能改文件；`worker` 可写可跑命令；`reader` 只读且没有 shell。
+   `verifier` 能跑测试/命令，文件工具只读但 shell 仍可写（例如构建产物）；`worker` 可写、可跑命令，
+   并能调用 `web_search`/`web_fetch`；`reader` 只读且没有 shell。
 4. 打开一个已记录预设为 `worker` 或 `reader` 的旧会话（或先以程序方式选一个隐藏预设为根预设），
    期望会话仍能恢复并显示预设名。
 

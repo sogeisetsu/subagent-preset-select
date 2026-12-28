@@ -26,11 +26,11 @@ import { DEFAULT_POOL, POOL_FILE, STATE_FILE, serializePool, writeTextAtomic } f
 export { DEFAULT_POOL, POOL_FILE, STATE_FILE }
 /** What a fresh install gets: the shipped defaults plus a routing hint each. */
 export const SEED = [
-  { id: 'worker', note: 'Writable implementation work: edits files and runs commands' },
+  { id: 'worker', note: 'Writable implementation work: edits files, runs commands, and can search or fetch web docs' },
   { id: 'reader', note: 'Read-only investigation: no file edits, no shell' },
   { id: 'researcher', note: 'External docs and current information: searches and fetches the web, reads local files; cannot edit files or run commands' },
-  { id: 'reviewer', note: 'Read-only review of changes or designs: findings ordered by severity with file references; cannot edit files or run commands' },
-  { id: 'verifier', note: 'Independent verification: reads code and runs tests, builds, or commands to confirm claims; does not edit source' },
+  { id: 'reviewer', note: 'Read-only review: findings by severity with file references; the lead supplies the diff; cannot edit files or run commands' },
+  { id: 'verifier', note: 'Independent verification: runs tests, builds, or commands and reports real output; must not edit source, though commands may write artifacts' },
   { id: 'cordis', note: 'Creator mode: can modify DSH configuration and plugins' },
 ]
 

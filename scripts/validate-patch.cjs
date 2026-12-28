@@ -383,11 +383,12 @@ else {
 }
 
 /**
- * Teammate role expectations: read-only roles must keep tool-fs read-only, only
- * roles that must run commands mount a shell, and only the researcher mounts web.
+ * Teammate role expectations: read-only roles must keep tool-fs read-only,
+ * writable roles must keep apply_patch enabled, only roles that must run commands
+ * mount a shell, and only roles expected to look things up mount web.
  */
 const teammates = [
-  { id: 'worker', shell: true, web: false, writable: true },
+  { id: 'worker', shell: true, web: true, writable: true },
   { id: 'reader', shell: false, web: false, writable: false },
   { id: 'researcher', shell: false, web: true, writable: false },
   { id: 'reviewer', shell: false, web: false, writable: false },
@@ -417,6 +418,10 @@ for (const spec of teammates) {
     if (!(config.write === false && config.edit === false && config.applyPatch === false)) {
       fail(`${id}: tool-fs must be read-only (write, edit, and applyPatch all false)`)
     }
+  } else {
+    const config = fsRow.config ?? {}
+    if (config.write === false || config.edit === false) fail(`${id}: writable role must keep write and edit enabled`)
+    if (config.applyPatch === false) fail(`${id}: writable role must keep apply_patch enabled`)
   }
   const shellRows = ['tool-bash', 'tool-pwsh'].filter((rowId) => ids.includes(rowId))
   if ((shellRows.length > 0) !== spec.shell) {
