@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Lead preset",
-    "description": "声明 Lead 预设：标准模式的工具集，另在 subagent 工具上开放 allowedAgentPresets；可指派池读 profile 目录下的 lead-presets.json，默认 worker、reader、researcher、reviewer、verifier、cordis。"
+    "description": "声明 Lead 预设：标准模式的工具集，在 subagent 工具上开放 allowedAgentPresets，并带有一段编排人格 suffix，覆盖委派、证据驱动验证与失败恢复。可指派池读 profile 目录下的 lead-presets.json，默认 worker、reader、researcher、reviewer、verifier、cordis。"
   }
 }
