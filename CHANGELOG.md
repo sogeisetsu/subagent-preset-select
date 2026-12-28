@@ -14,6 +14,10 @@
 
 ## [未发布]
 
+（暂无）
+
+## [2.1.0] - 2026-12-28
+
 ### 变更
 
 - **Lead 预设人格新增编排纪律**：`lead/preset.patch.yml` 的 persona 行新增静态 `suffix`，按 OMO Slim `orchestrator` 的纪律压缩改写成 `Role` / `Workflow` / `Recovery` / `Communication` 四段，明确团队委派、分阶段执行、独立写入域、证据与收敛后终验、失败恢复、原始用户措辞透传、plan mode/审批边界与简洁沟通；动态 `prefix`、`lead-presets.json` 路由 notes、插件行与工具均未改变。`scripts/validate-patch.cjs` 新增对 `suffix` 的标记、禁词、模板括号、行宽与总长度断言。
@@ -427,7 +431,8 @@
 - 离线校验脚本 `scripts/validate-patch.cjs` 与宿主机取证脚本 `scripts/scan-sessions.cjs`。
 - 首次验收：新会话（根 preset = `lead`）中 `agent_preset` 生效；子会话分别以 `worker`、`reader`、`cordis` 启动，省略参数时继承父 preset；Team 四个任务工具可用；官方 `standard` 未被覆盖。
 
-[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.0.1...HEAD
+[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.0.1...v2.1.0
 [2.0.1]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.14.1...v2.0.0
 [1.14.1]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.14.0...v1.14.1
