@@ -80,7 +80,8 @@ checks. CI runs `npm run validate` on every push and pull request.
   layer.
 - Keep `lead` a faithful copy of the shipped `standard` plugin list plus the
   intentional changes: the spawn row's `allowedAgentPresets`, the persona
-  `prefix`, the `tool-office` compatibility row beside the shipped
+  `prefix` and static `suffix` discipline, the `tool-office` compatibility row
+  beside the shipped
   `tool-document` row, and the `tool-preset-pool` row. DSH 0.4.0's `standard`
   has no `delegation` group or workflow rows: keep `tool-subagent-control`,
   `tool-subagent`, and `tool-subagent-fork` at top level and include
@@ -89,7 +90,12 @@ checks. CI runs `npm run validate` on every push and pull request.
   to `^[a-z0-9-]+$`, de-duplicates them, and returns `worker`, `reader`,
   `researcher`, `reviewer`, `verifier`, `cordis` on every failure (a missing
   file, bad JSON, a non-array, an empty result, a throwing read); the persona
-  `prefix` adds one routing line per `{ id, note }`. Keep the config read
+  `prefix` adds one routing line per `{ id, note }`. The persona `suffix` is a
+  plain YAML block scalar holding the orchestration discipline; keep it free of
+  OMO/OpenCode-only tokens and of lines starting with `- `, because a line with
+  that prefix would collide with the routing-note format if the text were moved
+  into `prefix`. `scripts/validate-patch.cjs` pins the suffix markers, banned
+  tokens, line width (<=200 characters), and a 3500-character budget. Keep the config read
   synchronous — config resolution is — and keep each fallback itself a valid
   non-empty config value: the tool schema requires at least one id. The file is
   profile state and never ships.
@@ -97,7 +103,7 @@ checks. CI runs `npm run validate` on every push and pull request.
   inheritance, so it can drift when DSH changes `standard`. When bumping
   `engines.dsh` or trying a new DSH release, diff `lead/preset.patch.yml` against
   that release's `standard` preset rows and fold in every change other than the
-  three listed above. No CI check can see this — `validate` runs offline.
+  intentional changes listed above. No CI check can see this — `validate` runs offline.
 - Rows are **subpath plugins** because the Plugins page derives each row's title
   and description from its module specifier; keep the matching
   `<preset>/locale/{en,zh}.json` pair when you add or rename a row.

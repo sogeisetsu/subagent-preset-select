@@ -271,6 +271,36 @@ else {
   if (typeof prefix !== 'string' || !prefix.includes('lead-presets.json') || !prefix.includes('{{model}}')) {
     fail('lead: persona.prefix must be the !!js expression reading lead-presets.json and keeping the {{model}} placeholder')
   }
+  const suffix = persona?.config?.suffix
+  if (typeof suffix !== 'string' || suffix.trim() === '') {
+    fail('lead: persona.suffix must carry the static orchestration discipline')
+  } else {
+    for (const marker of [
+      '<Role>',
+      '<Workflow>',
+      '<Recovery>',
+      '<Communication>',
+      'send_message',
+      'Compaction does not end the task',
+      'delegated child',
+      'progress-update guidance',
+      'plan mode',
+      'sandbox rules',
+    ]) {
+      if (!suffix.includes(marker)) fail(`lead: persona.suffix is missing ${JSON.stringify(marker)}`)
+    }
+    for (const token of ['orchestrator', 'orchestrator.md', '<user_request>', '.opencode/', '/preset', 'Fixer', 'Explorer', 'Oracle', 'Observer', 'council']) {
+      if (suffix.includes(token)) fail(`lead: persona.suffix mentions OMO/OpenCode-only token ${JSON.stringify(token)}`)
+    }
+    if (/\{\{|\}\}/.test(suffix)) fail('lead: persona.suffix must not contain template braces')
+    const suffixLines = suffix.split(/\r?\n/)
+    for (const line of suffixLines) {
+      if (line.length > 200) fail(`lead: persona.suffix line longer than 200 characters: ${JSON.stringify(line.slice(0, 80))}`)
+      if (line.startsWith('- ')) fail(`lead: persona.suffix line starts with "- ": ${JSON.stringify(line.slice(0, 80))}`)
+    }
+    if (suffix.length > 3500) fail(`lead: persona.suffix is ${suffix.length} characters, above the 3500-character budget`)
+    notes.push(`lead: persona.suffix is ${suffix.length} characters across ${suffixLines.length} lines`)
+  }
   // The row list is the shipped `standard` composition (27 rows on DSH 0.4.0)
   // minus `tool-cordis` (deliberate: only the `cordis` preset sees
   // `cordis_inspect_*`), plus the legacy Office compatibility row and the pool

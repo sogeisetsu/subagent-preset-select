@@ -108,7 +108,8 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
     group together with `@deepseek-ai/dsh-workflow-ptc` and
     `@deepseek-ai/dsh-tool-workflow`, so those rows must not come back. Its
     intended changes are the spawn `tool-subagent` row's `allowedAgentPresets`
-    (the model-visible `agent_preset` enum), the `persona` row's `prefix`, the
+    (the model-visible `agent_preset` enum), the `persona` row's `prefix` and
+    static `suffix`, the
     `tool-office` / `tool-document` pair (each uses a literal `name` and a
     fail-closed package probe through the Host inventory plus a Node-resolution
     fallback; when the probe is inconclusive both rows stay disabled, because a
@@ -116,9 +117,13 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
     mount), and the `tool-preset-pool` row that registers the `preset_pool` and
     `preset_visibility` tools. `tool-fs` has no config override, so
     `apply_patch` matches `standard`.
-    The first two are `!!js` expressions reading `<profile>/lead-presets.json`: the enum
-    takes the ids, the prefix appends a fixed management hint plus one routing line per `{ id, note }` entry,
-    and both return their shipped fallback on every failure. The file may hold a
+    The spawn row and the persona `prefix` are `!!js` expressions reading
+    `<profile>/lead-presets.json`: the enum takes the ids, the prefix appends a
+    fixed management hint plus one routing line per `{ id, note }` entry, and both
+    return their shipped fallback on every failure. The persona `suffix` is a
+    static YAML block holding the orchestration discipline; `validate-patch.cjs`
+    pins its required markers, banned OMO/OpenCode-only tokens, line width
+    (<=200 characters), and a 3500-character budget. The file may hold a
     plain string array (ids only, no persona lines) or the object form. The
     `tool-preset-pool` row passes the same `profileDir: !!js baseUrl` and is the
     only way an agent can change the file: the session file tools cannot write
@@ -466,14 +471,16 @@ release must not make anyone edit config; a PATCH must not make anyone notice.
 - Keep the patch insert-only and keep `lead` a faithful copy of the shipped
   `standard` row list for the supported DSH (0.4.0-rc.1 ships 27 top-level rows);
   the intentional additions/changes are the spawn row's `allowedAgentPresets`,
-  the persona `prefix`, the `tool-office` compatibility row beside the shipped
+  the persona `prefix` and static `suffix` discipline, the `tool-office`
+  compatibility row beside the shipped
   `tool-document` row (literal `name`s, each gated by the fail-closed package
   probe; both stay disabled when it is inconclusive), and the `tool-preset-pool`
   row. Do not reintroduce the removed workflow rows or the old `delegation`
   group.
-  The first two are `!!js` expressions reading
+  The spawn row and the persona `prefix` are `!!js` expressions reading
   `<profile>/lead-presets.json` and fall back to `worker`, `reader`, `researcher`,
-  `reviewer`, `verifier`, `cordis` (ids) / the base persona (text).
+  `reviewer`, `verifier`, `cordis` (ids) / the base persona (text); the `suffix`
+  is a plain YAML block scalar.
 - `!!js` values are evaluated against the loading plugin's context
   (`with (ctx) { return eval(expr) }`), where `baseUrl` is the root Include's base
   — the profile directory for rows a bundle patch inserts, not the declaring patch

@@ -63,7 +63,7 @@ New-Item -ItemType Directory -Force '<repo>\verification\raw' | Out-Null
 }
 ```
 
-判定点：`subagentHasAgentPreset` 为 true（说明它继承到了 lead 的工具定义），`personaFirstLine` 是 lead/standard 的 `You are a coding agent ...`。
+判定点：`subagentHasAgentPreset` 为 true（说明它继承到了 lead 的工具定义），`personaFirstLine` 是 lead/standard 的 `You are a coding agent ...`。若 Lead 人格带有静态编排纪律，还可让该子智能体复述其系统提示中是否出现 `<Role>` / `<Workflow>` / `<Recovery>` / `<Communication>` 标记；这仅是行为线索，不能替代 Host 侧或离线断言验证。
 
 ## 4. 验收 3a：`agent_preset: reader` 的队友
 
