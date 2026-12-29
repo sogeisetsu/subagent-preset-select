@@ -14,6 +14,10 @@
 
 ## [未发布]
 
+（暂无）
+
+## [2.2.1] - 2026-12-29
+
 ### 文档
 
 - 补充 DSH `0.4.0-rc.2` 兼容性审计记录：README（中英）、`AGENTS.md`、`CONTRIBUTING.md` 与 `docs/Knowledge/` 的已验证版本声明更新为 `0.4.0-rc.1` 与 `0.4.0-rc.2`；`docs/verification.md` / `docs/verification.zh.md` 新增审计条目；新增 `docs/Knowledge/dsh-upgrade-compatibility-check.md` 记录升级比对方法；`engines.dsh` 与 peer 范围保持 `>=0.4.0-rc.1`。2026-12-29 用户确认在 `0.4.0-rc.2` Desktop 完整重启后 Session 面板分区、悬浮卡与选择器隐藏效果正常。
@@ -469,7 +473,8 @@
 - 离线校验脚本 `scripts/validate-patch.cjs` 与宿主机取证脚本 `scripts/scan-sessions.cjs`。
 - 首次验收：新会话（根 preset = `lead`）中 `agent_preset` 生效；子会话分别以 `worker`、`reader`、`cordis` 启动，省略参数时继承父 preset；Team 四个任务工具可用；官方 `standard` 未被覆盖。
 
-[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.2.0...HEAD
+[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.2.1...HEAD
+[2.2.1]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.1.1...v2.2.0
 [2.1.1]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.0.1...v2.1.0
