@@ -490,6 +490,17 @@ release must not make anyone edit config; a PATCH must not make anyone notice.
   `<profile>/lead-presets.json` and fall back to `worker`, `reader`, `researcher`,
   `reviewer`, `verifier`, `cordis` (ids) / the base persona (text); the `suffix`
   is a plain YAML block scalar.
+- After a DSH update, run the compatibility checklist in
+  `docs/Knowledge/dsh-upgrade-compatibility-check.md`: confirm the running and
+  last-verified versions, read the upstream release notes and the installed
+  `docs/upgrade-guide/README.md`, diff the shipped `standard` rows against
+  `lead/preset.patch.yml`, and diff the plugin-coupled packages' `src/` with
+  `npm pack` old tarballs (never the asar's `lib/`). Then run the validators and
+  runtime checks, record the outcome in `docs/verification.md` /
+  `docs/verification.zh.md`, and update every "verified on" statement (README,
+  AGENTS, CONTRIBUTING, Knowledge, acceptance). Ask the user to confirm the
+  Desktop UI after a full restart, and pick the release digit per Versioning
+  (shipped README copy is a PATCH).
 - `!!js` values are evaluated against the loading plugin's context
   (`with (ctx) { return eval(expr) }`), where `baseUrl` is the root Include's base
   — the profile directory for rows a bundle patch inserts, not the declaring patch

@@ -2,22 +2,43 @@
 
 Recorded 2026-12-29 while auditing `0.4.0-rc.1` → `0.4.0-rc.2`.
 
-## What to compare
+## Run order
 
-- Read the release notes and the installed `docs/upgrade-guide/README.md`.
-  In this installation `v<T>/` names the release that introduced the change
-  (`v0.4.0-rc.2/new-text-file-permissions` describes the rc.2 change), so
-  cross-check each guide against the release notes and source.
-- Diff the shipped `@deepseek-ai/dsh-web-app/presets/standard.patch.yml`
-  against `lead/preset.patch.yml`; keep only the intentional deviations.
-- Compare the plugin-coupled package `src/` between the old and new versions:
-  `npm pack @deepseek-ai/<pkg>@<old>` into a temp directory, extract it, and
-  diff it against the running installation's package directory. The Desktop
-  `app.asar` can be read with the DSH runtime; plain `grep`/`glob` cannot
-  traverse it.
-- Do not compare `lib/` hashes with npm tarballs: Desktop `app.asar` rebuilds
-  `lib/*.js` and strips `lib/types`/sourcemaps, so those differences are
-  packaging noise. Compare `src/`, or the upstream tag diff.
+1. Load `dsh-upgrade-plugin` and `dsh-doc`. Confirm the running version from the
+   installed `@deepseek-ai/dsh/package.json` through the DSH runtime (plain
+   `node`/`grep`/`glob` cannot traverse `app.asar`; see
+   `dsh-installed-checkout-asar.md`). The `engines.dsh` floor is not the last
+   verified version: read the latest DSH section in `docs/verification*.md` and
+   the README "verified on" sentence.
+2. Read the upstream release notes/compare for old → new and the installed
+   `docs/upgrade-guide/README.md`. Cross-check guide directory names against the
+   source/diff: in this installation `v<T>/` named the release that introduced
+   the change (`v0.4.0-rc.2/new-text-file-permissions`).
+3. Diff the installed `@deepseek-ai/dsh-web-app/presets/standard.patch.yml`
+   against `lead/preset.patch.yml`; keep only the intentional deviations
+   (`tool-cordis` omitted, `tool-preset-pool`, `tool-office` compatibility row,
+   persona/spawn edits).
+4. Compare the plugin-coupled packages' `src/` between the old and new versions:
+   `npm pack @deepseek-ai/<pkg>@<old>` into a temp directory, extract it, and
+   diff it against the installed package. Never compare the asar's `lib/`
+   hashes: the Desktop build rebuilds bundles and strips `lib/types`/sourcemaps.
+5. Run `npm run validate`, then the runtime checks: `plugin_manager
+   list_plugins` (all 9 bundle rows `enabled: true, fiberPhase: active`),
+   `preset_pool list`, `preset_visibility list`.
+6. Record the result in `docs/verification.md` and `docs/verification.zh.md`
+   (rename the section to the release version when cutting it), and update every
+   "verified on" statement: README badges/paragraphs, `AGENTS.md` (and the local
+   `docs/Agents-zh.md` mirror), `CONTRIBUTING.md`, `docs/Knowledge/`
+   (`dsh-agent-presets.md`, `dsh-plugin-engines.md`,
+   `dsh-session-panel-activities.md`, this file) and
+   `docs/acceptance/preset-pool-check.md` after a fresh manual run.
+7. Ask the user to fully restart Desktop and confirm the Session-panel preset
+   section, the `subagents` hover-card preset line, and the picker filtering;
+   record that confirmation in the verification entry.
+8. Pick the release digit per `AGENTS.md` Versioning: shipped runtime/README
+   changes need a PATCH (or higher per the table); repository-only docs stay
+   under `## [未发布]`. Do not raise `engines.dsh` without a compatibility reason
+   (raising it is MAJOR). Remove temporary caches/scripts when done.
 
 ## rc.2 result
 
