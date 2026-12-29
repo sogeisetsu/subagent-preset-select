@@ -420,7 +420,7 @@ its runbook.
   Versioning), so the next release must be MAJOR.
 - Checks: `npm run validate` passes; `git diff --check` clean.
 
-## Unreleased — DSH 0.4.0-rc.2 compatibility audit (2026-12-29)
+## 2.2.1 — DSH 0.4.0-rc.2 compatibility audit (2026-12-29)
 
 - Environment: DSH `0.4.0-rc.2` Desktop, profile `desktop`; Cordis 4.3.0 and
   loader/include 1.3.0. The previous recorded runtime was `0.4.0-rc.1`.
