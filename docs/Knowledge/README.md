@@ -20,6 +20,7 @@ Repository-only: `docs/` is not shipped in the npm package (`package.json` `file
 | [`npm-publishing.md`](npm-publishing.md) | Trusted Publishing via GitHub Actions, how npm mangles README text, and how to verify a release without a stale local cache |
 | [`dsh-plugin-engines.md`](dsh-plugin-engines.md) | `engines.dsh` is the install/activation gate (peer is only the fallback), and why an upper bound blocks every user on a newer DSH |
 | [`dsh-installed-checkout-asar.md`](dsh-installed-checkout-asar.md) | Why `grep`/`glob` fail on the installed DSH tree, what the asar archive does contain, and how to look inside it |
+| [`dsh-upgrade-compatibility-check.md`](dsh-upgrade-compatibility-check.md) | How to check a DSH release for plugin compatibility (release delta, `standard` rows, package `src` diffs) and the 0.4.0-rc.2 result |
 
 Adding a file: keep it under ~40 lines, put the date and the evidence command in
 it, and add a row to the table above.

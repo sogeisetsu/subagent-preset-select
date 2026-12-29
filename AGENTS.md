@@ -1,7 +1,7 @@
 # subagent-preset-select
 
 A configuration-only bundle for **DSH 0.4.0-rc.1 or newer** (verified on 0.4.0-rc.1
-Desktop; `engines.dsh` has no upper bound): it gives DeepSeek Harness a Lead
+and 0.4.0-rc.2 Desktop; `engines.dsh` has no upper bound): it gives DeepSeek Harness a Lead
 orchestrator whose `subagent` tool takes `agent_preset`, plus five internal
 teammate presets (`worker`, `reader`, `researcher`, `reviewer`, `verifier`) that
 Lead can assign but the new-session picker and Settings roster hide. `cordis` is
@@ -100,7 +100,8 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
   `pool/cordis.patch.yml` declares the pool row, and
   `roster-filter/cordis.patch.yml` declares the roster-filter row.
   - `lead` — a copy of the shipped `standard` plugin list as of DSH
-    0.4.0-rc.1 (26 of its 27 rows: `tool-cordis` is deliberately left out) plus
+    0.4.0-rc.1 (unchanged in 0.4.0-rc.2; 26 of its 27 rows: `tool-cordis` is
+    deliberately left out) plus
     one extra row for the pre-0.2.3 Office package name (the shipped
     `tool-document` row is still the other half of the pair) and our
     `tool-preset-pool` row (28 total). The shipped rows include
@@ -470,12 +471,14 @@ release must not make anyone edit config; a PATCH must not make anyone notice.
 - Evidence first: acceptance claims cite real tool output; the curated summary
   goes to `docs/verification.md`, the runbook to `docs/acceptance/`.
 - State the supported DSH range accurately. This bundle targets DSH `0.4.0-rc.1`
-  or newer (`engines.dsh: >=0.4.0-rc.1`, no upper bound); when editing READMEs,
-  release notes, metadata, comments, or tests, never copy an outdated or different
-  adapted DSH version. Check the stated version against `package.json` and the
-  acceptance records in `docs/verification.md`.
+  or newer (`engines.dsh: >=0.4.0-rc.1`, no upper bound) and is verified on
+  `0.4.0-rc.1` and `0.4.0-rc.2`; when editing READMEs, release notes, metadata,
+  comments, or tests, never copy an outdated or different adapted DSH version.
+  Check the stated version against `package.json` and the acceptance records in
+  `docs/verification.md`.
 - Keep the patch insert-only and keep `lead` a faithful copy of the shipped
-  `standard` row list for the supported DSH (0.4.0-rc.1 ships 27 top-level rows);
+  `standard` row list for the supported DSH (0.4.0-rc.1 and 0.4.0-rc.2 ship 27
+  top-level rows);
   the intentional additions/changes are the spawn row's `allowedAgentPresets`,
   the persona `prefix` and static `suffix` discipline, the `tool-office`
   compatibility row beside the shipped

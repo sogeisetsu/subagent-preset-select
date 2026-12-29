@@ -52,3 +52,11 @@ Recorded 2026-12-05, when 1.6.0 dropped the `<0.3.0` upper bound; updated
   (no upper bound) — still in step, as the 1.6.0 decision requires.
 - Raising the floor is a breaking public-API change per `AGENTS.md` Versioning;
   the next release must be MAJOR.
+
+## Update: 0.4.0-rc.2 compatibility (2026-12-29)
+
+- DSH 0.4.0-rc.2 satisfies the existing `>=0.4.0-rc.1` ranges. Its only
+  plugin-relevant release change is the POSIX new-text-file default `0644`
+  (`dsh-util-file-operations`); the bundle's own profile writes use Node `fs`
+  and do not pass through `ctx.fs.writeText`. Keep the floor at `0.4.0-rc.1` —
+  raising it to rc.2 would be a breaking public-API change with no benefit.
