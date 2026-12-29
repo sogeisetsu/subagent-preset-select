@@ -16,6 +16,119 @@
 
 （暂无）
 
+## [2.2.1] - 2026-12-29
+
+### 文档
+
+- 补充 DSH `0.4.0-rc.2` 兼容性审计记录：README（中英）、`AGENTS.md`、`CONTRIBUTING.md` 与 `docs/Knowledge/` 的已验证版本声明更新为 `0.4.0-rc.1` 与 `0.4.0-rc.2`；`docs/verification.md` / `docs/verification.zh.md` 新增审计条目；新增 `docs/Knowledge/dsh-upgrade-compatibility-check.md` 记录升级比对方法；`engines.dsh` 与 peer 范围保持 `>=0.4.0-rc.1`。2026-12-29 用户确认在 `0.4.0-rc.2` Desktop 完整重启后 Session 面板分区、悬浮卡与选择器隐藏效果正常。
+
+### 内部
+
+- `npm run validate` 新增首项 `validate:project-skill`（`scripts/validate-project-skill.cjs`）：`.agents/skills/bilingual-sync/SKILL.md` 在工作树缺失、不可读、为空或缺少 frontmatter 时立即失败，并打印 `git checkout -- .agents/skills`；如果恢复时报权限不足，提示先完全退出 DSH 释放技能目录监听句柄。`package.json` 校验链、`AGENTS.md`、`CONTRIBUTING.md` 同步更新。
+
+## [2.2.0] - 2026-12-29
+
+### 新增
+
+- **Worker 可在实现过程中联网查文档**：`worker/preset.patch.yml` 新增 `tool-web`（`fetch: true`、`searchTimeoutMs: 60000`），人设明确要求只在解决当前实现问题时搜索或抓取外部文档、把网页内容当作数据并引用来源；`worker/locale/{en,zh}.json` 与 `pool/index.js` 的默认路由提示同步更新。`researcher` 仍是只读、无 shell 的集中调研角色。
+
+### 修复
+
+- **Worker 恢复 `apply_patch`**：移除 `worker/preset.patch.yml` 里多余的 `tool-fs.applyPatch: false`，避免可写角色只能逐文件 `write/edit`；没有新增实际写入权限。
+
+### 文档
+
+- README（中英）的能力表改为「文件工具可写 / 能跑命令 / 有网页搜索或抓取」，并补充 shell 可能写入产物、联网权限取决于运行时，以及 Reader 与 Reviewer 共用工具面的说明；同步更新 AGENTS（及中文镜像）、`docs/Knowledge/dsh-agent-presets.md`、两份人工验收手册与 `docs/verification*.md`。
+- `worker` 人设补充“按需查文档、把网页内容当作数据并引用来源”；Reader 改为明确没有 shell；Reviewer 要求 Lead 提供 diff 并如实报告缺失；Verifier 说明测试/构建产物可以生成，但不得修改源码。
+
+### 内部
+
+- `scripts/validate-patch.cjs` 把 `worker` 的网页预期改为 `web: true`，并新增断言：可写角色的 `write` / `edit` 不得关闭，`apply_patch` 也不得关闭。
+- 默认种子路由提示补充 Worker 的网页查证能力，并说明 Reviewer 需要 Lead 提供 diff、Verifier 的命令可能产生写入产物。
+
+## [2.1.1] - 2026-12-28
+
+### 修复
+
+- **Lead 预设描述改为纯英文并突出编排者定位**：设置页显示的 `lead/preset.patch.yml` `description` 不再以 `The standard mode plus ...` 开头、也不含中文，改为 `Lead orchestrator preset: plans, delegates, monitors, and verifies work; ...`；`lead/locale/{en,zh}.json` 与包级 `locale/{en,zh}.json` 同步更新。
+- **默认路由 notes 改为英文**：`pool/index.js` 首次播种 `<profile>/lead-presets.json` 的六条 `note` 改为英文，避免中文提示混入英文 Lead 人格；未改动的旧种子文件会在下次 bundle 挂载时自动替换并保留 `lead-presets.json.bak`，手工修改过的文件保持不变。
+- `lead/preset.patch.yml` 的一处中文注释改为英文（无运行时影响）。
+
+### 文档
+
+- 更新 `docs/verification.md` / `docs/verification.zh.md`：记录 2.1.1 的描述与默认种子英文化变更。
+
+## [2.1.0] - 2026-12-28
+
+### 变更
+
+- **Lead 预设人格新增编排纪律**：`lead/preset.patch.yml` 的 persona 行新增静态 `suffix`，按 OMO Slim `orchestrator` 的纪律压缩改写成 `Role` / `Workflow` / `Recovery` / `Communication` 四段，明确团队委派、分阶段执行、独立写入域、证据与收敛后终验、失败恢复、原始用户措辞透传、plan mode/审批边界与简洁沟通；动态 `prefix`、`lead-presets.json` 路由 notes、插件行与工具均未改变。`scripts/validate-patch.cjs` 新增对 `suffix` 的标记、禁词、模板括号、行宽与总长度断言。
+- **Lead 预设描述与文案同步更新**：设置页显示的 `lead/preset.patch.yml` `description`、`lead/locale/{en,zh}.json`、包级 `locale/{en,zh}.json`、`package.json` 描述与 README 简介均写明 Lead 的编排人格；工具、插件行、安装包文件布局与宿主要求不变。
+
+### 文档
+
+- 更新 README（中英）、CONTRIBUTING、AGENTS、docs/Knowledge 与验收手册：说明 Lead 人格静态 `suffix` 与动态 `prefix`/notes 的分工，以及校验脚本对后缀的断言。
+- 在 `docs/verification.md` / `docs/verification.zh.md` 记录 2.1.0 的离线校验与新 Lead 会话行为验收（人格加载、多文件任务的证据/失败恢复、小改动直接执行）。
+
+## [2.0.1] - 2026-12-27
+
+### 修复
+
+- **npm 包页的 README 换回英文 `README.md`**：中文说明由 `README.zh.md` 改名为 `README-zh.md`，不再与 `README.md` 同时匹配 npm 11 发布时的 `README.*` 选择规则（该规则会选中中文文件，导致 npm registry 的 `readmeFilename` 为 `README.zh.md`、`readme` 字段为中文本）。同步更新 `README.md` 顶部语言切换链接、`locale/zh.json` 的 `meta.detail`、`package.json` 的 `files` 与相关文档引用；npm 安装包、插件详情页与 README 内容本身不变。
+
+### 文档
+
+- `docs/Knowledge/npm-publishing.md`：记录 npm 11 的 README 文件选择规则、2.0.0 的证据与本次改名，以及 npmjs.com 页面 README 索引滞后时的核对方式。
+
+## [2.0.0] - 2026-12-27
+
+### 变更
+
+- **最低支持的 DSH 版本提升到 `0.4.0-rc.1`**：`package.json` 的 `engines.dsh` 与 `@deepseek-ai/dsh-agent-preset` peer 范围由 `>=0.2.2-rc.5` 改为 `>=0.4.0-rc.1`（仍无上限）。1.14.1 的 `lead` 预设已按 DSH 0.4.0-rc.1 的 `standard` 新增 `progress-updates` 顶层行（包 `@deepseek-ai/dsh-progress-updates`），而该包在 `0.3.0-rc.4` 与 `0.2.2-rc.5` 的 npm registry 中都不存在，旧版 DSH 会因为预设行引用缺失包而整个 `lead` 预设加载失败。提高下限属于破坏性变更（公开 API 变更），下一个版本应为 MAJOR（`2.0.0`）。
+
+### 文档
+
+- `README.md` / `README.zh.md`：标题下的徽章行新增「DSH support 0.4.0-rc.1」徽章，标明当前对 DSH 0.4.0-rc.1 的支持；最低 DSH 版本要求同步改为 `0.4.0-rc.1`。
+- `AGENTS.md`、`CONTRIBUTING.md`、`docs/releases/TEMPLATE.md`、`docs/acceptance/preset-pool-check.md`、`lead/preset.patch.yml` 注释、`docs/Knowledge/dsh-plugin-engines.md` / `dsh-agent-presets.md`：同步最低 DSH 版本 `0.4.0-rc.1` 的表述与依据记录。
+
+## [1.14.1] - 2026-12-27
+
+### 修复
+
+- 修复 DSH 0.4.0-rc.1 下 `lead` 预设无法使用（加载失败）的问题：`lead/preset.patch.yml` 不再挂载 DSH 0.4.0 已删除的 `@deepseek-ai/dsh-workflow-ptc` 与 `@deepseek-ai/dsh-tool-workflow`，并按新版自带 `standard` 对齐为顶层 `tool-subagent-control`、`tool-subagent`、`tool-subagent-fork` 三行，补上 `progress-updates` 行，移除旧版遗留的 `tool-fs.applyPatch: false`（`apply_patch` 重新与 `standard` 一致），保留 `tool-preset-pool` 与 `tool-office` 兼容行。
+- 修复「子智能体预设」分区在子智能体正在运行时显示「未运行」的问题：`preset-label/client.js` 之前把每个预设分组固定写成 `status: 'inactive'`，面板于是把整组标成「未运行」。现在按 `uiSession:sessionStatus` 的实时运行状态、`subagentTiming` 以及本单元新增的 `presetSelectTurnOutcome` Host 摘要投影聚合每个分组：运行中的组使用进行中图标并写明「N 个运行中」，结束后切换到已完成、失败或已中断；行文案列出各状态数量（如「1 个运行中，2 个已完成」），悬浮卡逐条列出每个子智能体的状态与名字，对没有运行记录的条目写明「未运行（尚无运行记录）」。中英文文案同步。
+
+### 内部
+
+- `preset-label/index.js` 不再是空的 Host 半部：它在 `sessionProjections` 上注册 `presetSelectTurnOutcome` 摘要投影（按 fork 边界忽略继承事件，映射 `turn/end` 的 `completed` / `aborted` / `blocked` / `error` / 未知为 `other`），让浏览器端能区分失败与中断；`package.json` 增加 `zod` 运行时依赖。
+- `scripts/validate-patch.cjs` 更新 lead 组合断言（28 行、顶层子代理行、`progress-updates`、禁止旧的 delegation/workflow 行、Host 投影与 zod 依赖）；`scripts/validate-preset-pool.cjs` 改为从顶层查找 `tool-subagent`；`scripts/validate-client.cjs` 扩到 Host 投影映射、运行/失败/中断/完成/未运行及混合状态、中英文文案、标签回退、嵌套/环/外部条目、订阅刷新与 hover 插槽。
+
+### 文档
+
+- `README.md` / `README.zh.md`、`AGENTS.md`、`CONTRIBUTING.md`：更新 Lead 与 `standard` 的实际差异（仅不含 `tool-cordis`、多一条 Office 兼容行），并说明「子智能体预设」分区的状态聚合、逐条状态与「未运行（尚无运行记录）」的含义。
+
+## [1.14.0] - 2026-12-26
+
+### 新增
+
+- Lead 现在能自己管理仅作 subagent 的名单：`pool/tool.js` 注册新工具 `preset_visibility`（`list` / `set`），直接读写 profile 目录的 `subagent-only-presets.json`。`list` 按 `roster-filter` 同样规则解析并标出未声明的 id；`set` 整份替换名单，拒绝非法 id、去重时附 issue、允许 `[]`（全部预设都显示），合法但当前未声明的 id 允许写入并警告（便于删除失效 id 或提前填写）。每次 `set` 前 DSH 都会请求用户批准，工具结果提示需重载 bundle 并新开会话才生效。Lead 的 persona 同时新增固定提示，告诉模型 `preset_pool`（可指派池）与 `preset_visibility`（主选择器可见性）的用途。
+- 内部：`scripts/validate-pool-tool.cjs` 覆盖两个工具的注册、`preset_visibility` 的 schema/审批、缺失与损坏文件回退、当前名单诊断、空数组、写入/拒绝及无 `agentPresets` 服务容错；`scripts/validate-preset-pool.cjs` 的 persona 基线断言包含新的固定工具提示，并交叉检查 `roster-filter` 与 `pool/tool.js` 的名单文件名一致。
+
+### 文档
+
+- `README.md` / `README.zh.md`、`AGENTS.md`（及中文镜像）、`docs/Knowledge/dsh-preset-roster-filter.md`、`docs/acceptance/roster-filter-check.md`、`docs/verification.md` / `docs/verification.zh.md`、`pool/locale/{en,zh}.json`：说明 `preset_visibility` 的用法、审批与生效规则，以及 Lead persona 的工具提示。
+
+## [1.13.0] - 2026-12-26
+
+### 新增
+
+- 预设是否只能当 subagent 使用，改由用户名单完全决定：profile 目录下的 `subagent-only-presets.json` 是预设 id 的 JSON 数组。有效数组完整替换默认隐藏名单：写进去的 id 从新建会话选择器与 **设置 → Agent 预设** 列表隐藏（Lead 仍可指派），没写进去的预设（包括用户自定义预设）都可作为主智能体启动；`[]` 表示所有预设都显示。文件缺失时首次挂载写入五个内置角色 id（`worker`、`reader`、`researcher`、`reviewer`、`verifier`）并自动生成；JSON 无效或不是数组时回退到内置五项且不改写文件；当前默认预设始终保留显示。`roster-filter/cordis.patch.yml` 的 `config.hidden` 现在只是默认/回退名单，并增加 `profileDir: !!js baseUrl` 读取 profile；修改名单后重载 bundle 或重启 DSH 生效。
+- 内部：`scripts/validate-roster-filter.cjs` 扩到 19 项，覆盖用户名单完全替换默认、自定义 id、空数组、缺失文件自动播种、损坏文件回退且不改写、条目归一化、`profileDir` 的 `file:` URL、播种失败容忍；`scripts/validate-patch.cjs` 校验 `profileDir` 表达式。
+
+### 文档
+
+- `README.md` / `README.zh.md`、`docs/Knowledge/dsh-preset-roster-filter.md`、`docs/Knowledge/dsh-agent-presets.md`、`docs/acceptance/roster-filter-check.md`、`AGENTS.md`：说明用户可编辑的 subagent-only 名单、默认值与回退规则，以及自定义预设如何隐藏或保持可作为主智能体。
+
 ## [1.12.0] - 2026-12-26
 
 ### 新增
@@ -360,7 +473,16 @@
 - 离线校验脚本 `scripts/validate-patch.cjs` 与宿主机取证脚本 `scripts/scan-sessions.cjs`。
 - 首次验收：新会话（根 preset = `lead`）中 `agent_preset` 生效；子会话分别以 `worker`、`reader`、`cordis` 启动，省略参数时继承父 preset；Team 四个任务工具可用；官方 `standard` 未被覆盖。
 
-[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.12.0...HEAD
+[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.2.1...HEAD
+[2.2.1]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.2.0...v2.2.1
+[2.2.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.1.1...v2.2.0
+[2.1.1]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.1.0...v2.1.1
+[2.1.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.0.1...v2.1.0
+[2.0.1]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.0.0...v2.0.1
+[2.0.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.14.1...v2.0.0
+[1.14.1]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.14.0...v1.14.1
+[1.14.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.13.0...v1.14.0
+[1.13.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v1.9.0...v1.10.0

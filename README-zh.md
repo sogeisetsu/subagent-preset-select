@@ -2,17 +2,17 @@
 
 # subagent-preset-select
 
-[![npm version](https://img.shields.io/npm/v/dsh-subagent-preset-select.svg)](https://www.npmjs.com/package/dsh-subagent-preset-select) [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
+[![npm version](https://img.shields.io/npm/v/dsh-subagent-preset-select.svg)](https://www.npmjs.com/package/dsh-subagent-preset-select) [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness) [![DSH support 0.4.0-rc.1+](https://img.shields.io/badge/DSH_support-0.4.0--rc.1%2B-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
 
-新增 **Lead** 预设——它打破了「子智能体只会继承父级预设」的限制：当 Lead 作为根智能体运行时，它的 `subagent` 工具带 `agent_preset` 参数，可以为每个子智能体指定不同的预设。
+新增 **Lead** 预设——它打破了「子智能体只会继承父级预设」的限制：当 Lead 作为根智能体运行时，它的 `subagent` 工具带 `agent_preset` 参数，可以为每个子智能体指定不同的预设。Lead 还带有一套编排人格 `suffix`（委派、分阶段执行、证据驱动验证、失败恢复与简洁沟通），在它的新会话中生效。
 
-另外附带五个现成的队友预设：可写的 **Worker**、只读的 **Reader**、只读并可上网调研的 **Researcher**、只读审查的 **Reviewer**、能跑测试与命令验证结论的 **Verifier**。这五个都是内部角色，不会出现在新建会话的预设选择器和设置页的 Agent 预设列表里；它们只由 Lead 通过 `agent_preset` 指派。
+另外附带五个现成的队友预设：可写并可上网查文档的 **Worker**、只读的 **Reader**、只读并可上网调研的 **Researcher**、只读审查的 **Reviewer**、能跑测试与命令验证结论的 **Verifier**。这五个都是内部角色，不会出现在新建会话的预设选择器和设置页的 Agent 预设列表里；它们只由 Lead 通过 `agent_preset` 指派。
 
-适用于 **DSH 0.2.2-rc.5 及更高版本**（DeepSeek Harness），没有版本上限；验收记录见仓库的[验收报告](https://github.com/sogeisetsu/subagent-preset-select/blob/main/docs/verification.md)。
+适用于 **DSH 0.4.0-rc.1 及更高版本**（DeepSeek Harness），已在 `0.4.0-rc.1` 与 `0.4.0-rc.2` 验证，没有版本上限；验收记录见仓库的[验收报告](https://github.com/sogeisetsu/subagent-preset-select/blob/main/docs/verification.md)。
 
 ## Lead 与 `standard` 的对比
 
-**`lead` 在 `standard` 预设上增加了三处**：`subagent` 工具可以为每个子智能体指定不同预设（`allowedAgentPresets`）；人设为 `<profile>/lead-presets.json` 里的每条 `note` 追加一行路由提示；并挂载 `preset_pool` 工具，让 Agent 能编辑这个文件。它还有三处有意的差异：不挂 `tool-cordis`（创造模式的 inspect 工具只留在 `cordis` 预设里），关闭 `apply_patch` 文件工具（`tool-fs` 的 `applyPatch: false`），并带一条旧版 Office 包的兼容行（在较新的 DSH 上自动禁用）。其余部分——指令、技能、市场以及其他工具——与 `standard` 一致。它可以看作是一个**在调用子智能体时能给每个子智能体指定不同预设的 `standard` 加强版**。
+**`lead` 在 `standard` 预设上增加了几处**：`subagent` 工具可以为每个子智能体指定不同预设（`allowedAgentPresets`）；人设为 `<profile>/lead-presets.json` 里的每条 `note` 追加一行路由提示，并附带 `preset_pool` / `preset_visibility` 的固定工具提示；并挂载这两个工具，让 Agent 能编辑预设池和仅作 subagent 的可见性名单。人设还包含静态编排纪律（`persona.suffix`）：团队委派、分阶段执行、独立写入域并行、证据与收敛后终验、失败恢复和沟通规范。它还有两处有意的差异：不挂 `tool-cordis`（创造模式的 inspect 工具只留在 `cordis` 预设里），并带一条旧版 Office 包的兼容行（在较新的 DSH 上自动禁用）。其余部分——指令、技能、市场以及其他工具——与 `standard` 一致。它可以看作是一个**在调用子智能体时能给每个子智能体指定不同预设的 `standard` 加强版**。
 
 由于预设是一份解析后的模块清单，而 DSH 没有预设继承，`lead` 会整份复制内置的 `standard` 行；DSH 升级如果重命名或新增预设包，本 bundle 可能需要发一个新版本。
 
@@ -20,25 +20,46 @@
 | ----------------- | -------------- | ------------------------------- |
 | 子智能体的预设           | 继承父级预设         | 通过 `agent_preset` 按子智能体指定       |
 | `agent_preset` 取值 | —              | `worker`、`reader`、`researcher`、`reviewer`、`verifier`、`cordis`（可扩展） |
-| 人设路由提示            | —              | 按 `<profile>/lead-presets.json` 的 `note` 每条一行 |
+| 人设路由提示            | —              | 按 `<profile>/lead-presets.json` 的 `note` 每条一行 + 固定工具使用提示 |
+| 编排纪律              | —              | 静态 `persona.suffix`：委派策略、分 pass 执行、并行写入域、证据与验证、失败恢复、沟通规范 |
 | 池文件编辑             | —              | `preset_pool` 工具（`list` / `set`，写入需用户确认） |
-| 其余部分              | 标准组合           | 与 `standard` 一致，但不含 `tool-cordis` 与 `apply_patch`，并多一条 Office 兼容行 |
+| 可见性名单编辑           | —              | `preset_visibility` 工具（`list` / `set`，写入需用户确认） |
+| 其余部分              | 标准组合           | 与 `standard` 一致，但不含 `tool-cordis`，并多一条 Office 兼容行 |
 | 适用场景              | 默认会话           | 需要为子智能体挑选预设的会话                  |
 
 ## 可指派的预设池
 
-| 预设             | 能改文件 | 能跑命令 | 能上网 | 适用场景            |
+| 预设             | 文件工具可写 | 能跑命令 | 有网页搜索/抓取 | 适用场景            |
 | -------------- | ---- | ---- | ---- | --------------- |
-| `worker`       | 能    | 能    | 不能   | 被指派的实现、测试与审查    |
+| `worker`       | 能    | 能    | 能    | 被指派的实现、本地测试与按需查文档 |
 | `reader`       | 不能   | 不能   | 不能   | 纯本地只读调查与汇报      |
-| `researcher`   | 不能   | 不能   | 能    | 查外部文档与最新资料（网页搜索与抓取） |
-| `reviewer`     | 不能   | 不能   | 不能   | 只读审查改动与方案，按严重程度给意见 |
+| `researcher`   | 不能   | 不能   | 能    | 深入查外部文档与最新资料（网页搜索与抓取） |
+| `reviewer`     | 不能   | 不能   | 不能   | 只读审查改动与方案，按严重程度给意见；需要 Lead 提供 diff |
 | `verifier`     | 不能   | 能    | 不能   | 独立验证：跑测试、构建或命令核对结论，不改源码 |
 | `cordis`（创造模式） | 能    | 能    | 能    | 需要子智能体用创造模式开发插件 |
 
+表中的「文件工具可写」指 `tool-fs` 的写入能力，「有网页搜索/抓取」指挂载了 `tool-web`。`verifier` 的 shell 仍能写文件、安装依赖并产出构建产物，「不改源码」是行为约定而非沙箱限制；shell 能否联网也取决于运行时权限。`reader` 与 `reviewer` 的工具面相同，区别在任务和输出契约。
+
 默认预设池是 `worker`、`reader`、`researcher`、`reviewer`、`verifier`、`cordis`；profile 目录下的一个 JSON 文件可以把它换成你自己的列表，见**修改可被指派的预设池**。预设必须出现在这个池里才能被指派，而池中的预设必须挂载 `@deepseek-ai/dsh-tool-subagent-control` 才能参与团队。
 
-五个队友预设不会出现在新建会话的预设选择器和 **设置 → Agent 预设** 列表里——它们由 Lead 指派，不该被当成主智能体开局。这是选择界面层面的隐藏，不是 Host 级权限：会话恢复、子智能体指派、以及当前恰好是默认值的预设都不受影响；直到 DSH 上游提供「仅子智能体」声明前，程序化接口仍可把内部角色选作根会话预设。详见 [docs/upstream/preset-visibility.md](https://github.com/sogeisetsu/subagent-preset-select/blob/main/docs/upstream/preset-visibility.md)。
+哪些预设只能当 subagent 由你决定。profile 目录下的 `subagent-only-presets.json`
+（Desktop 是 `~/.dsh/profiles/desktop/subagent-only-presets.json`）是一个预设 id
+的 JSON 数组；首次挂载时会写入五个队友 id（`worker`、`reader`、`researcher`、`reviewer`、`verifier`）：
+
+- 把 id 写进数组：该预设从新建会话的预设选择器和 **设置 → Agent 预设** 列表隐藏（Lead 仍可指派它）；
+- 不写进数组的预设（包括你自己的自定义预设）：可以作为主智能体启动会话；
+- 写成 `[]`：所有预设都显示；
+- 文件不是合法 JSON 或不是数组时：回退到内置五项，且不会改写该文件；文件缺失时会重新生成这五项；
+- 当前恰好是默认值的预设：即使在名单里也保留显示。
+
+也可以直接让 Agent 改：Lead 的 `preset_visibility` 工具可以列出或替换这份名单，
+写入前会请你批准。例如「把 `my-reviewer` 设为只能当 subagent」「让 `worker`
+恢复可作为主智能体」「让新会话选择器显示全部预设」（写入 `[]`）。
+
+该文件在本 bundle 的行挂载时读取：编辑后在 **插件** 页把 bundle 关一次再打开，或重启 DSH。
+这是选择界面层面的过滤，不是 Host 级权限：会话恢复与子智能体指派不受影响；直到 DSH 上游提供
+「仅子智能体」声明前，程序化接口仍可把被隐藏的预设选作根会话预设。详见
+[docs/upstream/preset-visibility.md](https://github.com/sogeisetsu/subagent-preset-select/blob/main/docs/upstream/preset-visibility.md)。
 
 ## 安装
 
@@ -47,7 +68,7 @@
 1. 点击左侧边栏的 **插件**，再点 **添加插件**。
 2. 粘贴下面任意一项并确认：
    - npm：`dsh-subagent-preset-select@latest`——也可以钉版本，例如
-     `dsh-subagent-preset-select@1.12.0`。
+     `dsh-subagent-preset-select@1.14.1`。
    - GitHub：`https://github.com/sogeisetsu/subagent-preset-select`。
    - 本地仓库目录路径。
 3. 等 bundle 行出现并处于启用状态。
@@ -93,7 +114,7 @@ lead 会调用 `subagent` 并带上 `agent_preset`：
 
 省略 `agent_preset` 时，子智能体继承父级预设。
 
-想知道某个子智能体用的是哪个预设：打开它的会话，会话头会显示预设名。父会话留在主视图时，打开会话头的会话面板开关：把鼠标移到「子智能体」分区中任意一行，它的悬浮卡里会显示该子智能体启动时使用的预设；「子智能体预设」一栏还按预设分组（跨所有可达后代），每组一行——先写 `预设 id ×子智能体数`，把鼠标移到该行，悬浮卡里用顿号列出这一组子智能体的名字。子智能体行本身的行文字仍不显示预设——那些行是官方包写死的标记，没有行内文字的槽位。
+想知道某个子智能体用的是哪个预设、现在是什么状态：打开它的会话，会话头会显示预设名。父会话留在主视图时，打开会话头的会话面板开关：把鼠标移到「子智能体」分区中任意一行，它的悬浮卡里会显示该子智能体启动时使用的预设；「子智能体预设」一栏还按预设分组（跨所有可达后代），每组一行——写 `预设 id ×子智能体数 · 状态统计`，例如「1 个运行中，2 个已完成」或「2 个未运行（尚无运行记录）」。运行中的组带进行中图标，文字与图标一起说明整体状态；把鼠标移到该行，悬浮卡里逐条列出每个子智能体的状态与名字（运行中 / 已完成 / 失败 / 已中断 / 未运行（尚无运行记录）），状态、数量和具体子智能体一一对应。子智能体行本身的行文字仍不显示预设——那些行是官方包写死的标记，没有行内文字的槽位。
 
 ![悬停会话面板中「子智能体」分区的任意一行，悬浮卡显示该子智能体的预设](assets/subagent-row-preset-hover.png)
 
@@ -122,6 +143,9 @@ lead 会调用 `subagent` 并带上 `agent_preset`：
 ```
 
 在 **插件 → 添加插件** 里安装声明该预设的 bundle，等它的行变为启用状态。
+
+自定义预设默认作为主智能体预设显示；如果只允许它作为 subagent 使用，把它的 id 写进
+`subagent-only-presets.json`。还要让 Lead 能指派它时，再把它加入 `lead-presets.json`。
 
 #### 2. 修改 profile 目录里的 `lead-presets.json`
 
@@ -155,6 +179,19 @@ Lead 预设自带一个 `preset_pool` 工具，所以你可以直接对 Agent �
 - 「把 `cordis` 的 note 改成：改 DSH 配置时用」
 
 `set` 会把每个 id 对照已声明的预设校验一遍：未声明的 id、无法挂载的预设、以及没有挂载 `tool-subagent-control` 的预设都会被拒绝。由于写入会改变之后会话里 Lead 系统提示的内容，DSH 会在每个 `set` 执行前请你确认（没有可用的审批通道时会拒绝执行）。工具会把结果写进同一个 `lead-presets.json`，并把它标记为「用户所有」：之后插件升级不会再覆盖它。改完不会立刻生效——**重载 bundle（或重启 DSH）后新开会话**才会用上新池子；工具返回里也会提醒 Agent 这一点。
+
+#### 让 Agent 帮你改可见性名单
+
+Lead 还带一个 `preset_visibility` 工具，用来读写 `subagent-only-presets.json`：
+
+- 「列出当前只能当 subagent 的预设」
+- 「把 `my-reviewer` 设为只能当 subagent」（把它加进名单）
+- 「让 `worker` 恢复可以作为主智能体启动会话」（把它从名单删掉）
+- 「让新会话选择器显示全部预设」（`set` 写 `[]`）
+
+`set` 会整份替换名单；非法 id 会被拒绝，合法但当前未声明的 id 允许写入并附带警告
+（方便删除失效 id 或提前填写）。每次 `set` 前 DSH 都会请你批准；修改后需要
+**重载 bundle（或重启 DSH）并新开会话**才生效。
 
 #### 兜底：用 bundle 覆盖 `lead` 声明
 

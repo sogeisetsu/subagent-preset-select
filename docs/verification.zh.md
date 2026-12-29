@@ -271,3 +271,64 @@ OK ./preset-label/client.js (browser artifact)
   `preset-researcher` / `preset-reviewer` / `preset-verifier` /
   `preset-roster-filter` 行均 active。预设池随后被重置为六条 `SEED`，新的 Lead 枚举
   与选择器隐藏效果仍需重启 DSH 后再验收。
+
+## 未发布 — 用户名单决定 subagent-only 预设（离线，2026-12-26）
+
+- `roster-filter` 在挂载时读取 `<profile>/subagent-only-presets.json`：有效数组完全替换五项默认名单（`[]` 全部显示），缺失文件播种默认值，畸形/非数组内容回退且不改写，当前 `isDefault` 仍保留显示。
+- `node scripts/validate-roster-filter.cjs` 19 项通过（原 10 项 + 自定义名单替换、空数组、缺文件播种、三种畸形文件、条目归一化、`file:` URL 的 `profileDir`、播种写入失败）；`node scripts/validate-patch.cjs` 通过（新增 `profileDir: !!js baseUrl` 断言）。
+- 真实桌面端修改名单并重载的验收尚未执行；步骤见 `docs/acceptance/roster-filter-check.md`。
+
+## 未发布 — `preset_visibility` Agent 工具（离线，2026-12-26）
+
+- `pool/tool.js` 现在与 `preset_pool` 一起注册 `preset_visibility`（`list` / `set`）：`set` 原子写入 `<profile>/subagent-only-presets.json`，写入前通过 `tools/pre-execute` 请求用户批准；拒绝非法 id、去重时记 issue、允许 `[]`、合法但未声明的 id 允许写入并警告。
+- `node scripts/validate-pool-tool.cjs` 通过原有 10 项加 7 项可见性校验（注册/schema/审批、缺文件回退、当前名单诊断、空数组、损坏文件回退、写入回读、6/6 拒绝非法载荷）；交叉检查确认 `VISIBILITY_FILE` 与 `roster-filter/index.js` 一致，`DEFAULT_SUBAGENT_ONLY` 等于固定五项默认名单。
+- `node scripts/validate-preset-pool.cjs` 通过：persona 基线断言已包含固定的 `preset_pool` / `preset_visibility` 提示；`npm run validate` 七组全部通过。
+- 真实桌面端验收（Agent 调用新工具、批准弹窗、重载、选择器变化）尚未执行；步骤见 `docs/acceptance/roster-filter-check.md` §6。
+
+## 未发布 — DSH 0.4.0-rc.1 兼容与子智能体状态显示（2026-12-27）
+
+- 环境：DSH `0.4.0-rc.1` Desktop，运行中的 Host 版本由 `cordis_inspect` 的 Host `Runtime.getVersion` 确认为 `0.4.0-rc.1`。
+- 根因（已查证）：DSH 0.4.0-rc.1 删除了 `@deepseek-ai/dsh-workflow-ptc` 与 `@deepseek-ai/dsh-tool-workflow`；内置 `standard` 预设改为 27 个顶层行（新增 `progress-updates`，`tool-subagent-control` / `tool-subagent` / `tool-subagent-fork` 提到顶层，旧 `delegation` 组移除）。`lead/preset.patch.yml` 仍挂着这两个已删除模块，整个 preset 因而挂载失败。「子智能体预设」分区的「未运行」来自旧 `preset-label/client.js` 把每个分组项的 `status` 固定写成 `'inactive'`（面板把 `inactive` 渲染为「未运行」），不是运行状态没有传递或更新。
+- 修复：`lead/preset.patch.yml` 对齐 0.4.0 的 `standard`（28 行 = 27 行减去有意排除的 `tool-cordis`，加旧版 Office 兼容行与 `tool-preset-pool` 行；`tool-fs` 不再覆盖 `applyPatch`）；`preset-label/index.js` 在 `sessionProjections` 注册 `presetSelectTurnOutcome` 摘要投影（`completed` / `aborted` / `blocked` / `error` / `other`，忽略 fork 继承事件，`package.json` 增加 `zod` 依赖）；`preset-label/client.js` 按实时 `uiSession:sessionStatus`、该投影与 `subagentTiming` 聚合分组状态（运行中 / 失败 / 已中断 / 已完成 / 尚无运行记录），行文案写出状态数量，悬浮卡逐条列出每个子智能体的状态与名字，中英文文案同步。
+- 离线验证：`npm run validate` 全绿。`validate-patch.cjs` 通过（lead 28 行，含 `progress-updates`、顶层三个子代理行，无 delegation/workflow 行，Office 探测 5 种场景仍失败关闭）；`validate-client.cjs` 通过（Host 投影映射与 fork 边界；运行中、失败、已中断、已完成、未运行及 5 种混合状态；en/zh 文案；标签回退、嵌套、环、外部条目、订阅刷新与 hover 槽位）；其余 5 组校验通过。
+- profile 组合验证：用安装版 `@deepseek-ai/dsh-app-boot` 的 `loadProfileDirectory` + `composeEntries` 读取磁盘上的 Desktop profile，`preset-lead` 为 28 行、含 `progress-updates`、无 workflow/delegation 行，三个子代理行在顶层；profile 的依赖已指向 `link:E:/DSH some plugin/subagent-preset-select`，链接目录的 `preset-label` 两半都包含新逻辑，`zod` 可从链接目录解析。
+- 未验证（运行中的 Host 已因其他会话在 03:41–03:45 更新的多个插件处于 `restart-required: package-moved` 状态，任何解析变更都无法热应用）：真实重启后的 Lead 会话挂载、`agent_preset` 枚举与工具面；以及 Desktop 页面中「子智能体预设」分区在真实运行/完成/失败/中断组合下的视觉呈现（浏览器产物必须完全重启应用才会重新加载）。
+
+## 未发布 — 最低 DSH 版本下限提升到 0.4.0-rc.1（2026-12-27）
+
+- 依据（1.14.1 的 `lead/preset.patch.yml`）：`lead` 组合有一个顶层 `progress-updates` 行，指向 `@deepseek-ai/dsh-progress-updates`，没有 `disabled` 探测保护。npm registry 的版本文档显示：`0.4.0-rc.1` 返回 200 且含包元数据；`0.3.0-rc.4` 与 `0.2.2-rc.5` 都返回 `version not found`。预设行引用缺失包会导致整个预设挂载失败，因此 `lead` 在这些旧版 DSH 上无法加载。
+- 变更：`package.json` 的 `engines.dsh` 与 `@deepseek-ai/dsh-agent-preset` peer 范围改为 `>=0.4.0-rc.1`（无上限）；README/AGENTS/CONTRIBUTING、发布模板、预设池验收 runbook、`lead` 注释以及 `docs/Knowledge/dsh-plugin-engines.md` / `dsh-agent-presets.md` 同步同一最低版本。提高下限属于破坏性的公开 API 变更（`AGENTS.md` Versioning），下一个版本必须是 MAJOR。
+- 校验：`npm run validate` 通过；`git diff --check` 无空白错误。
+
+## 2.2.1 — DSH 0.4.0-rc.2 兼容性审计（2026-12-29）
+
+- 环境：DSH `0.4.0-rc.2` Desktop，profile `desktop`；Cordis 4.3.0，loader/include 1.3.0。上次记录的运行环境是 `0.4.0-rc.1`。
+- 版本差异：仅 POSIX 新建文本文件权限由 `0600` 改为 `0644`（`dsh-util-file-operations`）、`ui-chat` 的分叉按钮修复，以及相关布局/样式/测试/文档/版本号变化。内置 `standard` 行（仍 27 行）、网关 Remote 分发、`agentPresetRegistry` 方法、`sessionProjections`、`sessionPanelActivities` / 槽位、工具配置、`pluginPackages` 与 Cordis/Loader 均无变化。依据：安装包的 `docs/upgrade-guide/v0.4.0-rc.2/new-text-file-permissions`、上游 `dsh-v0.4.0-rc.1...dsh-v0.4.0-rc.2` compare，以及用 `npm pack` 对插件耦合包逐包与 rc.1 包做的 diff。
+- 运行态检查：`plugin_manager list_plugins` 中本插件的 9 个 Loader 行均为 `enabled: true, fiberPhase: active`；`preset_pool list` 返回已播种的 6 项预设池且无 issue；`preset_visibility list` 返回当前 5 项名单。`npm run validate` 通过；`git status --short` 为空。
+- 未改动：`engines.dsh` 与 peer 范围保持 `>=0.4.0-rc.1`；插件代码无需修改。
+- 桌面界面（用户确认，2026-12-29）：在 `0.4.0-rc.2` 上完整重启后，「子智能体预设」分区、悬浮卡预设行与选择器隐藏效果均无问题。
+- 未验证：POSIX 下 `0644` 行为（本机为 Windows）；以及未安装的 `0.4.1-alpha.1`。
+
+## 2.1.0 — Lead 编排人格（2026-12-28）
+
+- 日期：2026-12-28，DSH `0.4.0-rc.1` Desktop，profile `desktop`。
+- 变更：`lead/preset.patch.yml` 新增静态 `persona.suffix`（2855 字符、54 行），包含按 OMO Slim `orchestrator` 纪律压缩改写的 `Role` / `Workflow` / `Recovery` / `Communication` 四段；同步更新设置页显示的预设 `description`、Lead 与包级 locale 文案、README 简介与 `package.json` 描述。动态 `prefix`、`lead-presets.json` 路由 notes 与 28 行插件列表未变。
+- 离线校验：`npm run validate` 七组全部通过；`validate-patch.cjs` 钉住 suffix 的必需标记、禁止的 OMO/OpenCode 专属词、模板括号、200 字符行宽与 3500 字符预算，并报告 `lead: persona.suffix is 2855 characters across 54 lines`；`validate-preset-pool.cjs` 因 `prefix` 与 notes 未改而原样通过；`git diff --check` 无空白错误。
+- 真实人格检查：用 `plugin_manager remove_bundle` 移除 registry 2.0.1，再用 `install_bundle` 把本检出链接进 profile 并重启 DSH 后，新 Lead 会话复述出了身份句、三条固定管理提示、全部六条路由 notes，以及新的 `Role` / `Workflow` / `Recovery` / `Communication` 四段原文；这是模型自述而非 Host 侧 prompt 抓取，但引用的四段与 patch 文本逐句一致。
+- 行为验收 1（多文件任务 + 独立验证）：Lead 自己实现了带 7 项测试的 Node 数字统计 CLI，仅把最终验证交给一个 `verifier` 子代理；报告了精确命令与退出码（`node test.cjs` 退出码 0、`# 7 tests passed`；CLI 成功/失败用例退出码 0/1），并在发现两个真实失败（`package.json` ESM 类型与 Windows `spawnSync` EPERM）后先诊断修复再重跑。我们独立重跑 `node test.cjs`（退出码 0、7 项通过），核对 `README.md` 第一行与干净的 `git status`；产物位于被忽略的 `verification/raw/`。
+- 行为验收 2（小改动）：Lead 只把 `README.md` 第一行改为 `PERSONA-BEHAVIOR-CHECK-UPDATED`，执行了一行 Node 检查并报告退出码 0 与精确输出，没有多余地创建子代理；我们核对了磁盘内容与干净的工作区。
+- 本轮未验证：多 lane 并行实现、plan mode、压缩连续性、以及后续修复中复用同一子代理；这些是场景覆盖缺口，不是观察到的失败。
+
+## 2.1.1 — 人格文案与默认种子英文化（2026-12-28）
+
+- 变更：设置页显示的 `lead/preset.patch.yml` `description` 改为纯英文，开头由 `The standard mode plus` 改为 `Lead orchestrator preset:`，并因含冒号在 YAML 中加单引号；`lead/locale/{en,zh}.json` 与包级 locale 文案同步新定位。`zh.json` 仍保留中文，因为它们是 UI 本地化翻译，不是注入模型的 persona 文本。
+- 变更：`pool/index.js` 中 `worker`、`reader`、`researcher`、`reviewer`、`verifier`、`cordis` 的默认 `SEED` notes 改为英文。profile 的旧种子文件仍与 sidecar 的 `seededHash` 逐字节一致（已核对本 profile），所以下次 bundle 挂载会自动替换为英文模板并保留 `lead-presets.json.bak`；手工改过的池文件按既有规则保持不变。
+- 校验：`npm run validate` 七组通过；`git diff --check` 无问题；`lead/preset.patch.yml` 与 `pool/index.js` 已无中文字符。正在运行的 Desktop Host 仍需重启/重挂载 bundle 才能应用新默认 notes 与预设定义。
+
+## 2.2.0 — Worker 联网查文档并恢复 `apply_patch`（2026-12-29）
+
+- 变更：`worker` 新增 `tool-web`（`fetch: true`、`searchTimeoutMs: 60000`）；人设要求它只在解决当前实现问题时搜索或抓取外部文档、把网页内容当作数据并引用来源。`researcher` 仍是只读且没有 shell 的集中调研角色。`worker/locale/{en,zh}.json` 与默认种子路由提示同步更新。
+- 修复：移除 `worker` 多余的 `tool-fs.applyPatch: false`，让它的写入能力与可写、可执行角色一致。
+- 文档：`README.md` / `README-zh.md` 的能力表与角色说明、`AGENTS.md` 及中文镜像、`docs/Knowledge/dsh-agent-presets.md`、两份人工验收手册，统一区分文件工具写入、shell 写入与专用网页工具，并说明 Reviewer 的 diff 交接和 Verifier 的 shell 边界。
+- 校验：`npm run validate` 七组全部通过；`validate-patch.cjs` 报告 `worker: 12 rows`，并断言可写角色的 `write` / `edit` / `apply_patch` 均未关闭、`worker` 的 `web` 为 true。`git diff --check` 无问题；`npm pack --dry-run --json` 列出 53 个运行时文件，未包含文档、脚本或仓库元数据。
+- 未验证：本次没有重新加载或重启真实 DSH 会话，因此 Worker 的新工具列表和桌面界面尚未重新探测。

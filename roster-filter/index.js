@@ -14,16 +14,25 @@
  * be chosen programmatically as a root session until DSH adds a declaration
  * field. Remove this unit when `hidden`/`subagentOnly` lands upstream.
  *
- * `hidden` is configured by this unit's patch row and names only presets this
- * bundle declares (checked by `scripts/validate-roster-filter.cjs` against the
- * declared rows); a user's custom presets are never hidden automatically.
+ * `<profile>/subagent-only-presets.json` is the user's list: a JSON array of
+ * preset ids that may only be used as subagents. A valid array replaces the
+ * row's `config.hidden` default completely (an empty array hides nothing); the
+ * file is seeded once with that default when missing, and malformed/unreadable
+ * content falls back to it. A preset that is currently the default stays
+ * visible so a fresh session never lands on a hidden preset.
  */
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 /** Symbol the Cordis traceable service proxy uses to expose its real instance. */
 export const ORIGINAL = Symbol.for('cordis.original')
 
 /** The Remote implementation method that backs `agentPresets/list`. */
 export const TARGET_METHOD = 'remoteExportList'
+
+/** User-editable subagent-only list beside the profile's `cordis.patch.yml`. */
+export const VISIBILITY_FILE = 'subagent-only-presets.json'
 
 /** Ids DSH accepts for presets. */
 const ID_PATTERN = /^[a-z0-9-]+$/
@@ -43,6 +52,64 @@ export function normalizeHidden(value) {
     ids.push(entry)
   }
   return ids
+}
+
+/**
+ * Parse a visibility list. A valid JSON array is normalized into ids (possibly
+ * empty); malformed JSON or a non-array value is `undefined`.
+ * @param {string} text file content
+ * @returns {string[]|undefined} ids, or undefined on an invalid file
+ */
+function parseVisibilityList(text) {
+  let parsed
+  try {
+    parsed = JSON.parse(text)
+  } catch {
+    return undefined
+  }
+  return Array.isArray(parsed) ? normalizeHidden(parsed) : undefined
+}
+
+/**
+ * Resolve the profile directory given by this row's `profileDir` config.
+ * @param {unknown} value a plain path or a `file:` URL
+ * @returns {string|undefined} profile directory, when explicitly configured
+ */
+function profileDirectory(value) {
+  if (typeof value !== 'string' || value === '') return undefined
+  if (!value.startsWith('file:')) return value
+  try {
+    return fileURLToPath(value)
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Read `<profile>/subagent-only-presets.json`, seeding it once with the row's
+ * default when missing. A valid array replaces the defaults completely; a
+ * missing, unreadable, or malformed file falls back to them.
+ * @param {string} dir profile directory
+ * @param {string[]} defaults ids from the row's `config.hidden`
+ * @returns {string[]} ids to hide
+ */
+function readVisibilityList(dir, defaults) {
+  const file = path.join(dir, VISIBILITY_FILE)
+  let text
+  try {
+    text = fs.readFileSync(file, 'utf8')
+  } catch (error) {
+    if (error !== null && typeof error === 'object' && error.code === 'ENOENT' && defaults.length > 0) {
+      try {
+        fs.writeFileSync(file, `${JSON.stringify(defaults, null, 2)}\n`, { flag: 'wx' })
+      } catch {
+        // Seeding is best effort: a read-only profile must not fail the mount.
+      }
+    }
+    return defaults
+  }
+  const parsed = parseVisibilityList(text)
+  return parsed === undefined ? defaults : parsed
 }
 
 /**
@@ -93,10 +160,13 @@ export const inject = ['agentPresets']
 
 /**
  * @param {{ get(name: string): unknown, effect?(callback: () => (() => void) | void, label?: string): unknown }} ctx host context
- * @param {{ hidden?: unknown }} [config] the row's config
+ * @param {{ hidden?: unknown, profileDir?: unknown }} [config] the row's config
  */
 export function apply(ctx, config = {}) {
-  const hidden = normalizeHidden(config !== null && typeof config === 'object' ? config.hidden : undefined)
+  const rowConfig = config !== null && typeof config === 'object' ? config : {}
+  const defaults = normalizeHidden(rowConfig.hidden)
+  const dir = profileDirectory(rowConfig.profileDir)
+  const hidden = dir === undefined ? defaults : readVisibilityList(dir, defaults)
   if (hidden.length === 0) return
   if (ctx === null || typeof ctx !== 'object' || typeof ctx.effect !== 'function' || typeof ctx.get !== 'function') return
   const ids = new Set(hidden)

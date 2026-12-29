@@ -1,7 +1,7 @@
 ---
 name: bilingual-sync
-description: 同步本仓库的中英文对照文档：`README.md` ↔ `README.zh.md`，以及 `AGENTS.md` → `docs/Agents-zh.md`（本地镜像，被 gitignore）。当任一侧被修改、发版前需要核对中英一致、或用户说「同步中英文 / README 两边对一下 / AGENTS 中文版更新一下」时使用。
-whenToUse: 修改 README.md、README.zh.md 或 AGENTS.md 之后；发版前检查中英是否一致；需要重建 docs/Agents-zh.md 时。
+description: 同步本仓库的中英文对照文档：`README.md` ↔ `README-zh.md`，以及 `AGENTS.md` → `docs/Agents-zh.md`（本地镜像，被 gitignore）。当任一侧被修改、发版前需要核对中英一致、或用户说「同步中英文 / README 两边对一下 / AGENTS 中文版更新一下」时使用。
+whenToUse: 修改 README.md、README-zh.md 或 AGENTS.md 之后；发版前检查中英是否一致；需要重建 docs/Agents-zh.md 时。
 ---
 
 # bilingual-sync
@@ -12,7 +12,7 @@ whenToUse: 修改 README.md、README.zh.md 或 AGENTS.md 之后；发版前检�
 
 | 英文侧（权威） | 中文侧 | 是否入库 |
 |---|---|---|
-| `README.md` | `README.zh.md` | 两侧都提交 |
+| `README.md` | `README-zh.md` | 两侧都提交 |
 | `AGENTS.md` | `docs/Agents-zh.md` | 中文侧被 `.gitignore` 忽略，只留在本地 |
 
 `AGENTS.md` 是规则的唯一权威版本；`docs/Agents-zh.md` 只是本地阅读镜像，两者冲突时以 `AGENTS.md` 为准。
@@ -20,7 +20,7 @@ whenToUse: 修改 README.md、README.zh.md 或 AGENTS.md 之后；发版前检�
 ## 步骤
 
 1. **找 drift**：分别读取两侧，按标题序列逐节比对——标题文本与层级、列表项数、代码块、表格列数、badge 与链接、数字。把差异列成表：`节 | 哪侧滞后 | 缺什么`。
-2. **只改滞后的一侧**：以英文侧为准翻译或补齐；中文侧若是权威（例如中文用户先写到 README.zh.md），反向补齐英文侧。
+2. **只改滞后的一侧**：以英文侧为准翻译或补齐；中文侧若是权威（例如中文用户先写到 README-zh.md），反向补齐英文侧。
 3. **重建 `docs/Agents-zh.md`**：缺失或过期时按 `AGENTS.md` 全量重写；**不要 `git add`**，它被 `.gitignore` 忽略，只留在本地。
 4. **自检**：两侧标题序列一致；badge 数量一致；术语与标点符合 CONTRIBUTING 的 Chinese terminology 表；示例版本号与当前 `package.json` 一致；`git diff --check` 无空白错误；`git status` 不出现 `docs/Agents-zh.md`。
 5. **报告**：给出「已同步的节」与「有意保留英文的内容」两张小表，并注明本地镜像是否已刷新。
@@ -46,7 +46,7 @@ whenToUse: 修改 README.md、README.zh.md 或 AGENTS.md 之后；发版前检�
 ## 输出格式
 
 ```text
-同步对 1：README.md ↔ README.zh.md
+同步对 1：README.md ↔ README-zh.md
   已同步：<节名>（中文侧补齐 N 行）
   有意保留英文：<术语/命令列表>
 同步对 2：AGENTS.md → docs/Agents-zh.md

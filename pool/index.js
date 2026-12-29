@@ -26,12 +26,12 @@ import { DEFAULT_POOL, POOL_FILE, STATE_FILE, serializePool, writeTextAtomic } f
 export { DEFAULT_POOL, POOL_FILE, STATE_FILE }
 /** What a fresh install gets: the shipped defaults plus a routing hint each. */
 export const SEED = [
-  { id: 'worker', note: '可写实现类任务：能改文件、跑命令' },
-  { id: 'reader', note: '只读调研：不能改文件，没有 shell' },
-  { id: 'researcher', note: '查外部文档与最新资料：可搜索抓取网页、读本地文件，不能改文件或跑命令' },
-  { id: 'reviewer', note: '只读审查改动或方案：按严重程度给出带文件与理由的意见，不能改文件或跑命令' },
-  { id: 'verifier', note: '独立验证：读代码并跑测试、构建或命令核对结论，不改源码' },
-  { id: 'cordis', note: '创造模式：可以修改 DSH 配置与插件' },
+  { id: 'worker', note: 'Writable implementation work: edits files, runs commands, and can search or fetch web docs' },
+  { id: 'reader', note: 'Read-only investigation: no file edits, no shell' },
+  { id: 'researcher', note: 'External docs and current information: searches and fetches the web, reads local files; cannot edit files or run commands' },
+  { id: 'reviewer', note: 'Read-only review: findings by severity with file references; the lead supplies the diff; cannot edit files or run commands' },
+  { id: 'verifier', note: 'Independent verification: runs tests, builds, or commands and reports real output; must not edit source, though commands may write artifacts' },
+  { id: 'cordis', note: 'Creator mode: can modify DSH configuration and plugins' },
 ]
 
 const { version: BUNDLE_VERSION } = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'))

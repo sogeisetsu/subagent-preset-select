@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Offline smoke check for the bundle's browser artifact.
+ * Offline smoke check for the bundle's `preset-label` unit (Host projection +
+ * browser artifact).
  *
  * `package.json` `dsh.client` + `exports["./client"]` make this package a
  * dual-face bundle: the package-root Loader row mounts the host half, and the
@@ -12,20 +13,29 @@
  * with fake Session projections.
  *
  * It asserts:
+ *   - the Host half registers the `presetSelectTurnOutcome` summary projection
+ *     on `sessionProjections`, maps completed/aborted/blocked/error (and folds
+ *     unknown kinds into `other`), ignores fork-inherited events before the
+ *     boundary, and leaves unrelated events as the same state reference;
  *   - the factory registers under the package name and returns a plugin with
- *     `apply` plus the `sessions` / `locale` injections;
+ *     `apply` plus the `sessions` / `locale` / `slots` / `uiSession` /
+ *     `uiSession:sessionStatus` injections;
  *   - `apply` waits for `sessionPanelActivities` and registers exactly one
  *     activity: id `subagent-presets`, order after the shipped subagents
  *     activity, no header-island presence, a localized title, and an `observe`
  *     snapshot per Session;
- *   - the snapshot groups reachable descendants by preset (`<preset id>
- *     ×<count>` with the labels joined by `、` in the row's details card),
- *     mirrors the shipped label fallback (label, Session title, entry name,
- *     id), skips children that do not record a preset, excludes `external`
- *     entries, survives catalog cycles, and returns an empty list for an empty
- *     catalog (so the panel renders no section at all);
- *   - subscribing refreshes the parent's projections once, and a rejected
- *     refresh does not surface as an unhandled rejection.
+ *   - the snapshot groups reachable descendants by preset and reports each
+ *     group's real aggregate state (running / failed / interrupted / done /
+ *     inactive) from the live Session status map, the Host outcome projection,
+ *     and the shipped `subagentTiming` fallback; row text and hover status name
+ *     the counts, hover lines list each child with its own state and label, and
+ *     an inactive child explains that no run is recorded yet;
+ *   - mirrors the shipped label fallback (label, Session title, entry name, id),
+ *     skips children that do not record a preset, excludes `external` entries,
+ *     survives catalog cycles, and returns an empty list for an empty catalog;
+ *   - subscribing listens to Session list, Session status, and locale changes,
+ *     refreshes the parent's projections once, and a rejected refresh does not
+ *     surface as an unhandled rejection;
  *   - the artifact injects `slots` and registers exactly one slot entry on
  *     `conversation.session.panel.activity.item.details` keyed by the shipped
  *     `subagents` activity, with the hover copy registered in the locale
@@ -39,6 +49,7 @@
 
 const fs = require('node:fs')
 const path = require('node:path')
+const { pathToFileURL } = require('node:url')
 
 const root = path.resolve(__dirname, '..')
 /** Service the activity registers on; the Session panel provides it. */
@@ -51,6 +62,10 @@ const SUBAGENTS_ACTIVITY_ID = 'subagents'
 const ROW_DETAILS_SLOT = 'conversation.session.panel.activity.item.details'
 /** The shipped subagents activity's own order; ours sorts right after it. */
 const SUBAGENTS_ORDER = 200
+/** Summary projection key registered by the Host half and read by the browser. */
+const TURN_OUTCOME_KEY = 'presetSelectTurnOutcome'
+const NOT_RUNNING = 'Not running (no run recorded yet)'
+const NOT_RUNNING_ZH = '未运行（尚无运行记录）'
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
 const problems = []
 const notes = []
@@ -58,12 +73,16 @@ const fail = (message) => problems.push(message)
 
 /** The Session store snapshot every `getSnapshot` read returns. */
 let sessionState = { projectionsBySession: {}, byId: {} }
+/** Live Session status map returned by `uiSession.sessionStatus.getSnapshot()`. */
+let statusState = new Map()
 /** Session ids passed to the fake `refreshProjections`. */
 let refreshCalls = []
 /** What the fake `refreshProjections` returns or throws. */
 let refreshImpl = () => Promise.resolve()
 /** Locale registrations made by the artifact. */
 const localeRegistrations = []
+/** Current active locale for the fake locale service. */
+let localeState = { language: 'en', revision: 0 }
 /** Slot names the artifact asked to inject. */
 const slotRequests = []
 /** Slot registrations made by the artifact. */
@@ -78,6 +97,26 @@ const ReactStub = {
 const requireStub = (specifier) => {
   if (specifier === 'react') return ReactStub
   throw new Error(`the browser artifact requested an unsupported module: ${specifier}`)
+}
+
+/** Fake translator using the registered dictionaries and the active locale. */
+function translateFor(ns) {
+  return (key, params) => {
+    const registration = localeRegistrations.find((entry) => entry.ns === ns)
+    const dicts = registration?.dicts ?? {}
+    const dict = dicts[localeState.language] ?? dicts.en ?? {}
+    let text = dict[key]
+    if (typeof text !== 'string') text = key
+    if (params !== undefined) {
+      text = text.replace(/\{(\w+)\}/g, (match, name) => (name in params ? String(params[name]) : match))
+    }
+    return text
+  }
+}
+
+/** Switch the fake locale and bump the revision so observers recompute. */
+function setLocale(language) {
+  localeState = { language, revision: localeState.revision + 1 }
 }
 
 /** Fake browser context: enough of `ctx` for the artifact's `apply`. */
@@ -106,13 +145,27 @@ const clientContext = {
       return refreshImpl(sessionId)
     },
   },
+  uiSession: {
+    sessionStatus: {
+      getSnapshot: () => statusState,
+      subscribe: (listener) => {
+        if (typeof listener !== 'function') fail('the artifact subscribes to status with something that is not a function')
+        return () => {}
+      },
+    },
+  },
   locale: {
-    resolveText: (text) => text.en,
-    register(ns, localeOrDicts, dict) {
-      const dicts = typeof localeOrDicts === 'string'
-        ? { [localeOrDicts]: dict }
-        : localeOrDicts
+    resolveText: (text) => text[localeState.language] ?? text.en,
+    register(ns, dicts) {
       localeRegistrations.push({ ns, dicts })
+      return () => {}
+    },
+    bind(ns) {
+      return translateFor(ns)
+    },
+    getSnapshot: () => ({ revision: localeState.revision, active: localeState.language }),
+    subscribe: (listener) => {
+      if (typeof listener !== 'function') fail('the artifact subscribes to locale with something that is not a function')
       return () => {}
     },
   },
@@ -166,7 +219,9 @@ function loadArtifact(source) {
 }
 
 /**
- * Session-store state with one parent catalog and per-child preset projections.
+ * Session-store state with one parent catalog and per-child projections.
+ * Summary `projectionValues` merge with the preset projection so tests can add
+ * `subagentTiming` and the outcome projection beside `agentPreset`.
  * @param {object[]} entries parent `subagentCatalog` entries
  * @param {Record<string, string>} presets child Session id -> recorded preset
  * @param {{ catalogs?: Record<string, object[]>, summaries?: Record<string, object> }} [extra]
@@ -183,13 +238,105 @@ function catalogState(entries, presets, extra = {}) {
     byId[id] = { projectionValues: { agentPreset: preset } }
   }
   for (const [id, summary] of Object.entries(extra.summaries ?? {})) {
-    byId[id] = { ...(byId[id] ?? {}), ...summary }
+    const previous = byId[id]
+    const projectionValues = summary.projectionValues === undefined
+      ? previous?.projectionValues
+      : { ...(previous?.projectionValues ?? {}), ...summary.projectionValues }
+    byId[id] = {
+      ...(previous ?? {}),
+      ...summary,
+      ...(projectionValues === undefined ? {} : { projectionValues }),
+    }
   }
   return { projectionsBySession, byId }
 }
 
+/** One child summary carrying the Host's turn-outcome projection. */
+function outcomeSummary(outcome, endedAt) {
+  return { projectionValues: { [TURN_OUTCOME_KEY]: { outcome, endedAt } } }
+}
+
+/** One child summary carrying the shipped timing projection. */
+function timingSummary(timing) {
+  return { projectionValues: { subagentTiming: timing } }
+}
+
+/** Names of the children listed in a group's hover-card lines. */
+function lineFor(state, label) {
+  return `${state} \u00b7 ${label}`
+}
+
 /**
- * Assert the activity contract and the grouping it reports.
+ * Assert the Host half's turn-outcome projection contract.
+ */
+async function checkTurnOutcomeProjection() {
+  const modulePath = path.join(root, presetLabelModule())
+  const mod = await import(pathToFileURL(modulePath).href)
+  if (mod.TURN_OUTCOME_KEY !== TURN_OUTCOME_KEY) {
+    fail(`Host turn-outcome projection key is ${JSON.stringify(mod.TURN_OUTCOME_KEY)}, expected ${JSON.stringify(TURN_OUTCOME_KEY)}`)
+  }
+  if (!Array.isArray(mod.inject) || !mod.inject.includes('sessionProjections')) {
+    fail(`Host preset-label plugin inject is ${JSON.stringify(mod.inject)}, expected to include "sessionProjections"`)
+  }
+  let definition
+  await mod.apply({
+    sessionProjections: {
+      async register(value) {
+        definition = value
+      },
+    },
+  })
+  if (definition === undefined) {
+    fail('Host preset-label apply() did not register a session projection')
+    return
+  }
+  if (definition.key !== TURN_OUTCOME_KEY) {
+    fail(`Host projection key is ${JSON.stringify(definition.key)}, expected ${JSON.stringify(TURN_OUTCOME_KEY)}`)
+  }
+  if (definition.stateVersion !== 1) fail(`Host projection stateVersion is ${JSON.stringify(definition.stateVersion)}, expected 1`)
+  if (definition.wire?.summary !== true) fail('Host projection must be a client-visible summary projection')
+  const ev = (seq, kind) => ({ seq, type: 'turn/end', time: 1000 + seq, data: { reason: { kind } } })
+  const started = definition.init({}, 5)
+  if (definition.apply(started, ev(2, 'error')) !== started) {
+    fail('Host projection folded a fork-inherited turn/end before the inherited boundary')
+  }
+  const cases = [
+    ['completed', 'completed', 'done'],
+    ['error', 'error', 'failed'],
+    ['aborted', 'aborted', 'interrupted'],
+    ['blocked', 'blocked', 'interrupted'],
+    ['interrupted', 'other', 'interrupted'],
+    ['future-kind', 'other', 'interrupted'],
+  ]
+  for (const [kind, expectedOutcome] of cases) {
+    const state = definition.apply(started, ev(5, kind))
+    const value = definition.wire.view(state)
+    if (value?.outcome !== expectedOutcome || value?.endedAt !== 1005) {
+      fail(`Host projection mapped turn/end "${kind}" to ${JSON.stringify(value)}, expected outcome ${JSON.stringify(expectedOutcome)}`)
+    }
+    try {
+      definition.stateSchema.parse(state)
+      definition.wire.viewSchema.parse(value)
+    } catch (error) {
+      fail(`Host projection schemas reject the output for turn/end "${kind}": ${error.message}`)
+    }
+  }
+  const settled = definition.apply(started, ev(6, 'completed'))
+  if (definition.apply(settled, { seq: 7, type: 'turn/start', time: 1007, data: {} }) !== settled) {
+    fail('Host projection must return the same state reference for unrelated events')
+  }
+  notes.push(`preset-label Host half: ${TURN_OUTCOME_KEY} projection maps turn-end kinds and ignores fork-inherited events`)
+}
+
+/** Package-relative path of the Host half (exported root entry). */
+function presetLabelModule() {
+  const entry = manifest.exports?.['.']
+  if (typeof entry !== 'string') throw new Error('exports["."] is missing')
+  return entry
+}
+
+/**
+ * Assert the activity contract, its grouping, and its real-state reporting.
  * @param {object} activity the registered activity
  */
 async function checkActivity(activity) {
@@ -208,7 +355,22 @@ async function checkActivity(activity) {
     sessionState = state
     return activity.observe('root').getSnapshot()
   }
+  const one = (list, id) => {
+    if (!Array.isArray(list)) return undefined
+    return list.find((item) => item.id === id)
+  }
+  const expectText = (item, expected, context) => {
+    if (item?.text !== expected) fail(`${context} reads ${JSON.stringify(item?.text)}, expected ${JSON.stringify(expected)}`)
+  }
+  const expectLines = (item, expected, context) => {
+    if (JSON.stringify(item?.details?.description) !== JSON.stringify(expected)) {
+      fail(`${context} lines read ${JSON.stringify(item?.details?.description)}, expected ${JSON.stringify(expected)}`)
+    }
+  }
 
+  // ── baseline: children with no run record explain what is not running ─────
+  setLocale('en')
+  statusState = new Map()
   sessionState = catalogState(
     [
       { id: 'c1', mode: 'continuable', label: 'probe-worker' },
@@ -223,24 +385,195 @@ async function checkActivity(activity) {
   if (!Array.isArray(grouped) || grouped.length !== 2) {
     fail(`the activity reported ${Array.isArray(grouped) ? grouped.length : typeof grouped} rows, expected 2 preset groups`)
   } else {
-    const worker = grouped.find((item) => item.id === 'worker')
-    const reader = grouped.find((item) => item.id === 'reader')
+    const worker = one(grouped, 'worker')
+    const reader = one(grouped, 'reader')
     if (worker === undefined) fail('the activity is missing the worker group')
     else {
-      if (worker.text !== 'worker \u00d72') fail(`the worker row reads ${JSON.stringify(worker.text)}, expected "worker ×2"`)
-      const line = JSON.stringify(worker.details?.description)
-      if (!line.includes('probe-worker\u3001probe-worker-2')) {
-        fail('the worker row does not join its labels with 、 in the details card')
+      expectText(worker, 'worker \u00d72 \u00b7 2 not running (no run recorded yet)', 'the worker row')
+      expectLines(worker, [
+        lineFor(NOT_RUNNING, 'probe-worker'),
+        lineFor(NOT_RUNNING, 'probe-worker-2'),
+      ], 'the worker row')
+      if (worker.details?.title !== 'worker \u00d72') {
+        fail(`the worker card title is ${JSON.stringify(worker.details?.title)}, expected "worker ×2"`)
       }
-      if (line.includes('probe-inherit')) fail('the worker row lists a child that records no preset')
+      if (worker.details?.statusText !== '2 not running (no run recorded yet)') {
+        fail(`the worker card status is ${JSON.stringify(worker.details?.statusText)}, expected the explained inactive summary`)
+      }
+      if (JSON.stringify(worker).includes('probe-inherit')) {
+        fail('the worker row lists a child that records no preset')
+      }
     }
     if (reader === undefined) fail('the activity is missing the reader group')
-    else if (reader.text !== 'reader \u00d71') fail(`the reader row reads ${JSON.stringify(reader.text)}, expected "reader ×1"`)
+    else {
+      expectText(reader, 'reader \u00d71 \u00b7 1 not running (no run recorded yet)', 'the reader row')
+      expectLines(reader, [lineFor(NOT_RUNNING, 'probe-reader')], 'the reader row')
+    }
     for (const item of grouped) {
       if (item.status !== 'inactive') fail(`row ${item.id} has status ${JSON.stringify(item.status)}, expected "inactive"`)
       if (item.time !== null) fail(`row ${item.id} has time ${JSON.stringify(item.time)}, expected null (no live timer)`)
     }
   }
+
+  // ── live running state overrides a group's otherwise inactive children ────
+  sessionState = catalogState(
+    [
+      { id: 'run-child', mode: 'continuable', label: 'run-child' },
+      { id: 'idle-child', mode: 'continuable', label: 'idle-child' },
+    ],
+    { 'run-child': 'worker', 'idle-child': 'worker' },
+    {
+      summaries: {
+        'run-child': timingSummary({ settledMs: 0, active: { since: 1000, through: 2000 } }),
+        'idle-child': {},
+      },
+    },
+  )
+  statusState = new Map([['run-child', { running: true }], ['idle-child', { running: false }]])
+  const live = items(sessionState)
+  const liveRow = one(live, 'worker')
+  if (liveRow === undefined) fail('the running child did not produce a worker group')
+  else {
+    if (liveRow.status !== 'running') fail(`a group with a running child has status ${JSON.stringify(liveRow.status)}, expected "running"`)
+    expectText(liveRow, 'worker \u00d72 \u00b7 1 running, 1 with no run recorded yet', 'the mixed live row')
+    if (/not running/i.test(liveRow.text) || /not running/i.test(liveRow.details?.statusText ?? '')) {
+      fail('a group with a running child must not be labelled "not running"')
+    }
+    if (liveRow.time !== 1000) fail(`the running group showed time ${JSON.stringify(liveRow.time)}, expected the earliest active child (1000)`)
+    expectLines(liveRow, [
+      lineFor('Running', 'run-child'),
+      lineFor(NOT_RUNNING, 'idle-child'),
+    ], 'the mixed live row')
+  }
+
+  // ── all real outcomes in one group: running, failed, interrupted, done, and
+  //    a child with no run record. The row icon follows the highest-priority
+  //    kind and every count and hover line maps to a specific child.
+  sessionState = catalogState(
+    [
+      { id: 'idle-child', mode: 'continuable', label: 'idle-child' },
+      { id: 'ok-child', mode: 'continuable', label: 'ok-child' },
+      { id: 'stop-child', mode: 'continuable', label: 'stop-child' },
+      { id: 'fail-child', mode: 'continuable', label: 'fail-child' },
+      { id: 'run-child', mode: 'continuable', label: 'run-child' },
+    ],
+    {
+      'idle-child': 'worker',
+      'ok-child': 'worker',
+      'stop-child': 'worker',
+      'fail-child': 'worker',
+      'run-child': 'worker',
+    },
+    {
+      summaries: {
+        'idle-child': {},
+        'ok-child': outcomeSummary('completed', 4000),
+        'stop-child': outcomeSummary('aborted', 3000),
+        'fail-child': outcomeSummary('error', 2000),
+        'run-child': {
+          projectionValues: {
+            ...outcomeSummary('completed', 500).projectionValues,
+            ...timingSummary({ settledMs: 0, active: { since: 1000, through: 2000 } }).projectionValues,
+          },
+        },
+      },
+    },
+  )
+  statusState = new Map([['run-child', { running: true }]])
+  const allKinds = items(sessionState)
+  const allRow = one(allKinds, 'worker')
+  if (allRow === undefined) fail('the multi-state children did not produce a worker group')
+  else {
+    if (allRow.status !== 'running') fail(`the multi-state group has status ${JSON.stringify(allRow.status)}, expected "running"`)
+    expectText(allRow, 'worker \u00d75 \u00b7 1 running, 1 failed, 1 interrupted, 1 done, 1 with no run recorded yet', 'the multi-state row')
+    expectLines(allRow, [
+      lineFor('Running', 'run-child'),
+      lineFor('Failed', 'fail-child'),
+      lineFor('Interrupted', 'stop-child'),
+      lineFor('Done', 'ok-child'),
+      lineFor(NOT_RUNNING, 'idle-child'),
+    ], 'the multi-state row')
+    if (allRow.time !== 1000) fail(`the multi-state running group showed time ${JSON.stringify(allRow.time)}, expected 1000`)
+  }
+
+  // ── settled outcomes without the Host projection: completed timing maps to
+  //    done, and the boolean fallback still separates failure from interruption.
+  sessionState = catalogState(
+    [{ id: 'done-child', mode: 'continuable', label: 'done-child' }],
+    { 'done-child': 'worker' },
+    { summaries: { 'done-child': timingSummary({ settledMs: 10, lastTurnCompleted: true, lastTurnEndedAt: 4000 }) } },
+  )
+  statusState = new Map([['done-child', { running: false }]])
+  const doneRow = one(items(sessionState), 'worker')
+  if (doneRow === undefined) fail('the completed child did not produce a worker group')
+  else {
+    if (doneRow.status !== 'done') fail(`a completed child has status ${JSON.stringify(doneRow.status)}, expected "done"`)
+    expectText(doneRow, 'worker \u00d71 \u00b7 1 done', 'the completed row')
+    expectLines(doneRow, [lineFor('Done', 'done-child')], 'the completed row')
+    if (doneRow.time !== 4000) fail(`the completed row showed time ${JSON.stringify(doneRow.time)}, expected 4000`)
+  }
+
+  sessionState = catalogState(
+    [{ id: 'stop-child', mode: 'continuable', label: 'stop-child' }],
+    { 'stop-child': 'worker' },
+    { summaries: { 'stop-child': timingSummary({ settledMs: 10, lastTurnCompleted: false, lastTurnEndedAt: 4500 }) } },
+  )
+  statusState = new Map([['stop-child', { running: false }]])
+  const stoppedRow = one(items(sessionState), 'worker')
+  if (stoppedRow === undefined) fail('the interrupted child did not produce a worker group')
+  else {
+    if (stoppedRow.status !== 'canceled') fail(`an interrupted child has status ${JSON.stringify(stoppedRow.status)}, expected "canceled"`)
+    expectText(stoppedRow, 'worker \u00d71 \u00b7 1 interrupted', 'the interrupted row')
+    expectLines(stoppedRow, [lineFor('Interrupted', 'stop-child')], 'the interrupted row')
+  }
+
+  sessionState = catalogState(
+    [{ id: 'fail-child', mode: 'continuable', label: 'fail-child' }],
+    { 'fail-child': 'worker' },
+    { summaries: { 'fail-child': timingSummary({ settledMs: 10, lastTurnCompleted: false, lastTurnEndedAt: 4600 }) } },
+  )
+  statusState = new Map([['fail-child', { running: false, completionFailed: true }]])
+  const failedRow = one(items(sessionState), 'worker')
+  if (failedRow === undefined) fail('the failed child did not produce a worker group')
+  else {
+    if (failedRow.status !== 'failed') fail(`a failed child has status ${JSON.stringify(failedRow.status)}, expected "failed"`)
+    expectText(failedRow, 'worker \u00d71 \u00b7 1 failed', 'the failed row')
+    expectLines(failedRow, [lineFor('Failed', 'fail-child')], 'the failed row')
+  }
+
+  // ── zh locale: the title, aggregate wording, and per-child explanation all
+  //    resolve in Chinese, and the inactive wording explains the state.
+  setLocale('zh')
+  if (activity.title() !== '\u5b50\u667a\u80fd\u4f53\u9884\u8bbe') {
+    fail(`the activity zh title is ${JSON.stringify(activity.title())}, expected "子智能体预设"`)
+  }
+  sessionState = catalogState(
+    [
+      { id: 'run-child', mode: 'continuable', label: '\u8fd0\u884c\u5b50\u4efb\u52a1' },
+      { id: 'idle-child', mode: 'continuable', label: '\u5f85\u673a\u5b50\u4efb\u52a1' },
+    ],
+    { 'run-child': 'worker', 'idle-child': 'worker' },
+    {
+      summaries: {
+        'run-child': timingSummary({ settledMs: 0, active: { since: 1000, through: 2000 } }),
+        'idle-child': {},
+      },
+    },
+  )
+  statusState = new Map([['run-child', { running: true }], ['idle-child', { running: false }]])
+  const zhRow = one(items(sessionState), 'worker')
+  if (zhRow === undefined) fail('the zh locale running child did not produce a worker group')
+  else {
+    expectText(zhRow, 'worker \u00d72 \u00b7 1 \u4e2a\u8fd0\u884c\u4e2d\uff0c1 \u4e2a\u5c1a\u65e0\u8fd0\u884c\u8bb0\u5f55', 'the zh mixed row')
+    expectLines(zhRow, [
+      lineFor('\u8fd0\u884c\u4e2d', '\u8fd0\u884c\u5b50\u4efb\u52a1'),
+      lineFor(NOT_RUNNING_ZH, '\u5f85\u673a\u5b50\u4efb\u52a1'),
+    ], 'the zh mixed row')
+    if (zhRow.details?.statusText !== '1 \u4e2a\u8fd0\u884c\u4e2d\uff0c1 \u4e2a\u5c1a\u65e0\u8fd0\u884c\u8bb0\u5f55') {
+      fail(`the zh mixed status is ${JSON.stringify(zhRow.details?.statusText)}, expected the Chinese aggregate`)
+    }
+  }
+  setLocale('en')
 
   // A new Session-store snapshot must be re-grouped rather than served from cache.
   if (items(catalogState([{ id: 'c1', mode: 'continuable', label: 'late' }], { c1: 'cordis' })).length !== 1) {
@@ -256,6 +589,7 @@ async function checkActivity(activity) {
   // Label fallback mirrors the shipped describeCatalogEntry: label, then
   // Session title, then entry name (continuable/external) or id; a missing
   // entry.name must never drop the child.
+  statusState = new Map()
   const fallback = items(catalogState(
     [
       { id: 'one-named', mode: 'one-shot', name: 'one-shot-name' },
@@ -277,16 +611,21 @@ async function checkActivity(activity) {
     },
     { summaries: { titled: { title: 'session-title' } } },
   ))
-  if (!Array.isArray(fallback) || fallback.length !== 1 || fallback[0].text !== 'worker \u00d77') {
-    fail(`fallback labels produced ${JSON.stringify(fallback.map((item) => item.text))}, expected one "worker ×7" row`)
+  if (!Array.isArray(fallback) || fallback.length !== 1 || fallback[0].text !== 'worker \u00d77 \u00b7 7 not running (no run recorded yet)') {
+    fail(`fallback labels produced ${JSON.stringify(fallback.map((item) => item.text))}, expected one "worker ×7 · 7 not running (no run recorded yet)" row`)
   } else {
-    const joined = fallback[0].details?.description?.[0]
     // One-shot/unknown modes use the id per the shipped entryName(); only
     // continuable/external modes prefer entry.name.
-    const expected = 'one-named\u3001one-idonly\u3001unknown-named\u3001unknown-idonly\u3001continuable-name\u3001continuable-idonly\u3001session-title'
-    if (joined !== expected) {
-      fail(`label fallback reads ${JSON.stringify(joined)}, expected ${JSON.stringify(expected)}`)
-    }
+    const expected = [
+      'one-named',
+      'one-idonly',
+      'unknown-named',
+      'unknown-idonly',
+      'continuable-name',
+      'continuable-idonly',
+      'session-title',
+    ].map((label) => lineFor(NOT_RUNNING, label))
+    expectLines(fallback[0], expected, 'the label-fallback row')
   }
 
   // Grandchildren join the same preset group, including under a child that
@@ -308,19 +647,20 @@ async function checkActivity(activity) {
   if (!Array.isArray(nested) || nested.length !== 2) {
     fail(`nested catalogs produced ${Array.isArray(nested) ? nested.length : typeof nested} rows, expected 2 preset groups`)
   } else {
-    const worker = nested.find((item) => item.id === 'worker')
-    const reader = nested.find((item) => item.id === 'reader')
+    const worker = one(nested, 'worker')
+    const reader = one(nested, 'reader')
     if (worker === undefined) fail('grandchildren are missing from the worker group')
     else {
-      if (worker.text !== 'worker \u00d72') fail(`nested worker row reads ${JSON.stringify(worker.text)}, expected "worker ×2"`)
-      const joined = worker.details?.description?.[0]
-      if (joined !== 'child-a-name\u3001grand-worker-label') {
-        fail(`nested worker labels read ${JSON.stringify(joined)}, expected "child-a-name、grand-worker-label"`)
-      }
+      expectText(worker, 'worker \u00d72 \u00b7 2 not running (no run recorded yet)', 'the nested worker row')
+      expectLines(worker, [
+        lineFor(NOT_RUNNING, 'child-a-name'),
+        lineFor(NOT_RUNNING, 'grand-worker-label'),
+      ], 'the nested worker row')
     }
     if (reader === undefined) fail('a grandchild under a child with no preset is not grouped')
-    else if (reader.text !== 'reader \u00d71' || reader.details?.description?.[0] !== 'grand-reader') {
-      fail(`nested reader row reads ${JSON.stringify(reader.text)} / ${JSON.stringify(reader.details?.description)}, expected "reader ×1" / ["grand-reader"]`)
+    else {
+      expectText(reader, 'reader \u00d71 \u00b7 1 not running (no run recorded yet)', 'the nested reader row')
+      expectLines(reader, [lineFor(NOT_RUNNING, 'grand-reader')], 'the nested reader row')
     }
   }
 
@@ -337,12 +677,12 @@ async function checkActivity(activity) {
       },
     },
   ))
-  if (!Array.isArray(external) || external.length !== 1 || external[0].text !== 'worker \u00d71') {
-    fail(`external catalog entries produced ${JSON.stringify(external.map((item) => item.text))}, expected one "worker ×1" row`)
+  if (!Array.isArray(external) || external.length !== 1 || external[0].text !== 'worker \u00d71 \u00b7 1 not running (no run recorded yet)') {
+    fail(`external catalog entries produced ${JSON.stringify(external.map((item) => item.text))}, expected one "worker ×1 · 1 not running (no run recorded yet)" row`)
   } else {
-    const joined = external[0].details?.description?.[0]
-    if (joined !== 'local-label') {
-      fail(`external labels leaked into the worker row: ${JSON.stringify(joined)}`)
+    expectLines(external[0], [lineFor(NOT_RUNNING, 'local-label')], 'the external-entry row')
+    if (JSON.stringify(external).includes('hidden-under-external')) {
+      fail('external catalog entries leaked into the worker row')
     }
   }
 
@@ -366,10 +706,13 @@ async function checkActivity(activity) {
       },
     },
   ))
-  if (!Array.isArray(cyclic) || cyclic.length !== 1 || cyclic[0].text !== 'worker \u00d72') {
-    fail(`cyclic catalog produced ${JSON.stringify(cyclic.map((item) => item.text))}, expected one "worker ×2" row`)
-  } else if (cyclic[0].details?.description?.[0] !== 'cycle-a-label\u3001cycle-b-label') {
-    fail(`cyclic catalog labels read ${JSON.stringify(cyclic[0].details?.description?.[0])}, expected "cycle-a-label、cycle-b-label"`)
+  if (!Array.isArray(cyclic) || cyclic.length !== 1 || cyclic[0].text !== 'worker \u00d72 \u00b7 2 not running (no run recorded yet)') {
+    fail(`cyclic catalog produced ${JSON.stringify(cyclic.map((item) => item.text))}, expected one "worker ×2 · 2 not running (no run recorded yet)" row`)
+  } else {
+    expectLines(cyclic[0], [
+      lineFor(NOT_RUNNING, 'cycle-a-label'),
+      lineFor(NOT_RUNNING, 'cycle-b-label'),
+    ], 'the cyclic row')
   }
 
   try {
@@ -378,9 +721,10 @@ async function checkActivity(activity) {
     fail(`the activity subscribe() throws: ${error.message}`)
   }
 
-  // Subscribing refreshes the parent's projections exactly once and leaves
-  // getSnapshot free of side effects.
+  // Subscribing listens to the status and locale sources too, refreshes the
+  // parent's projections exactly once, and leaves getSnapshot side-effect free.
   refreshCalls = []
+  statusState = new Map()
   refreshImpl = () => Promise.resolve()
   const refreshing = activity.observe('refresh-root')
   refreshing.getSnapshot()
@@ -393,7 +737,10 @@ async function checkActivity(activity) {
     fail(`subscribe triggered refreshProjections with ${JSON.stringify(refreshCalls)}, expected ["refresh-root"] once`)
   }
   if (typeof offOne !== 'function' || typeof offTwo !== 'function') {
-    fail('subscribe must return the Session store unsubscribe function')
+    fail('subscribe must return a disposer function')
+  } else {
+    offOne()
+    offTwo()
   }
 
   // A rejected refresh is swallowed, not surfaced as an unhandled rejection.
@@ -422,8 +769,8 @@ async function checkActivity(activity) {
   } finally {
     clientContext.sessions.refreshProjections = savedRefresh
   }
-  notes.push(`artifact ${manifest.name}: activity ${ACTIVITY_ID} on ${PANEL_SERVICE}`)
-  notes.push(`artifact ${manifest.name}: preset rows carry their child labels in the details card`)
+  notes.push(`artifact ${manifest.name}: activity ${ACTIVITY_ID} on ${PANEL_SERVICE} reports real child states`)
+  notes.push(`artifact ${manifest.name}: running / failed / interrupted / done / inactive rows and mixed-state counts checked in en and zh`)
   notes.push(`artifact ${manifest.name}: descendants, external entries, cycles, label fallback, and refresh handling checked`)
 }
 
@@ -466,14 +813,8 @@ function checkSlots() {
     fail('the hover locale must register both en and zh dictionaries')
     return
   }
-  const key = Object.keys(enDict).find((candidate) =>
-    typeof enDict[candidate] === 'string' && enDict[candidate].includes('{preset}'))
-  if (key === undefined) {
-    fail('the hover locale en dictionary has no {preset} template')
-    return
-  }
-  if (typeof zhDict[key] !== 'string') {
-    fail(`the hover locale zh dictionary is missing ${JSON.stringify(key)}`)
+  if (enDict['hover.preset'] !== 'Preset: {preset}' || zhDict['hover.preset'] !== '预设：{preset}') {
+    fail('the hover dictionary must carry the localized hover.preset template')
   }
   const translate = (dict) => (k, params) => {
     let text = dict[k]
@@ -545,7 +886,7 @@ async function check(artifactPath) {
     return
   }
   const injected = Array.isArray(plugin.inject) ? plugin.inject : []
-  for (const required of ['sessions', 'locale', 'slots']) {
+  for (const required of ['sessions', 'locale', 'slots', 'uiSession', 'uiSession:sessionStatus']) {
     if (!injected.includes(required)) fail(`artifact plugin does not inject ${required} (got ${JSON.stringify(injected)})`)
   }
   try {
@@ -571,13 +912,18 @@ async function main() {
     if (!fs.existsSync(artifactPath)) fail(`${clientExport} does not exist`)
     else await check(artifactPath)
   }
+  try {
+    await checkTurnOutcomeProjection()
+  } catch (error) {
+    fail(`the preset-label Host half check crashed: ${error && error.stack ? error.stack : error}`)
+  }
 
   if (problems.length > 0) {
     console.error('FAIL')
     for (const problem of problems) console.error(` - ${problem}`)
     process.exit(1)
   }
-  console.log(`OK ${clientExport} (browser artifact)`)
+  console.log(`OK ${clientExport} (browser artifact) + preset-label Host projection`)
   for (const note of notes) console.log(` - ${note}`)
 }
 

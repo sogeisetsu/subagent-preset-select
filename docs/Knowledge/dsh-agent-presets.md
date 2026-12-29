@@ -1,6 +1,7 @@
 # Agent presets: declaration, order, binding, delegation
 
-Recorded 2026-12-01 on DSH 0.2.2-rc.5 Desktop; extended 2026-12-26 on 0.3.0-rc.4.
+Recorded 2026-12-01 on DSH 0.2.2-rc.5 Desktop; extended 2026-12-26 on 0.3.0-rc.4,
+2026-12-27 on 0.4.0-rc.1 and 2026-12-29 on 0.4.0-rc.2.
 
 ## Declaration
 
@@ -31,13 +32,22 @@ own list.
 
 ## The teammate team (since 1.12.0)
 
-`worker` (writable + shell), `reader` (read-only, no shell/web), `researcher`
-(read-only + `tool-web`, no shell), `reviewer` (read-only, no shell/web), and
-`verifier` (read-only files + shell) are internal roles. All mount
+`worker` (writable + shell + `tool-web`, no delegation), `reader` (read-only,
+no shell/web), `researcher` (read-only + `tool-web`, no shell), `reviewer`
+(read-only, no shell/web), and `verifier` (read-only files + shell) are internal
+roles. All mount
 `tool-subagent-control`; none mounts a delegation tool. `roster-filter` hides
-the five ids from the `agentPresets/list` Remote so the new-session picker and
-the Settings roster only offer main-agent presets; `list()`/`resolve()`/
-`select()` stay unfiltered, so delegation, resume, and the current default work.
+the five ids by default through the user-editable
+`<profile>/subagent-only-presets.json` (a valid array replaces the default list;
+see `dsh-preset-roster-filter.md`) from the `agentPresets/list` Remote, so the
+new-session picker and the Settings roster only offer main-agent presets;
+`list()`/`resolve()`/`select()` stay unfiltered, so delegation, resume, and the
+current default work. A shell is not a read-only boundary: the verifier's
+source-edit ban is a prompt contract, and shell commands may write artifacts or
+reach the network under the runtime policy. `worker`'s `tool-web` is for
+on-demand implementation lookup; `researcher` remains the dedicated read-only
+research role. `reader` and `reviewer` share a tool surface and differ by task
+and output contract.
 
 ## The teammate contract
 
@@ -61,6 +71,31 @@ That pair of facts is how one composition can cover a renamed package: keep one
 row per package with a literal `name`, and disable the one this DSH does not
 install (`lead/preset.patch.yml` does this for `tool-office` / `tool-document`).
 Re-check with `scripts/validate-patch.cjs`, which pins both rows to literal names.
+
+## DSH 0.4.0-rc.1 standard composition
+
+Recorded 2026-12-27 from the installed `@deepseek-ai/dsh-web-app/presets/standard.patch.yml`
+and module probes (`MISS @deepseek-ai/dsh-workflow-ptc`, `MISS @deepseek-ai/dsh-tool-workflow`,
+`OK @deepseek-ai/dsh-progress-updates`):
+
+- The shipped `standard` has **27** top-level plugin rows (was 24 on 0.3.0-rc.4):
+  `progress-updates` is new; `tool-document` is a plain row; `tool-fs` carries no
+  config, so `apply_patch` is on.
+- The old `delegation` (`cordis:group` with `isolate.workflowEngine`) and its
+  `workflow-ptc` / `tool-workflow` rows are gone. `tool-subagent-control`,
+  `tool-subagent`, and `tool-subagent-fork` are direct preset rows.
+- A preset row list that still names a removed package fails the whole preset
+  mount/activation (the Plugins card shows load failed), not just one tool.
+  `lead/preset.patch.yml` was copied from 0.3.0, so 0.4.0 exposed this.
+- Re-check: read `.../dsh-web-app/presets/standard.patch.yml`; probe
+  `require.resolve('<pkg>/package.json', { paths: [DSH_INSTALL_DIR] })` for each
+  row name; `npm run validate:patch` pins the lead row count and required rows.
+- Because `@deepseek-ai/dsh-progress-updates` does not exist in `0.3.0-rc.4`
+  or `0.2.2-rc.5`, the bundle's `engines.dsh` floor is now `0.4.0-rc.1` (see
+  `dsh-plugin-engines.md`).
+- DSH `0.4.0-rc.2` ships the same 27-row `standard`; its only release changes
+  are the POSIX new-file `0644` default and the fork-button fix (see
+  `dsh-upgrade-compatibility-check.md`). The bundle did not need a code change.
 
 ## Evidence
 
@@ -99,3 +134,24 @@ routing line per entry). Both accept either shape:
   `agentPresets.compositionInventory()` (declared, mountable, and mounting an
   enabled `@deepseek-ai/dsh-tool-subagent-control` row) and requires user
   approval via a `tools/pre-execute` ask before writing.
+
+## The Lead persona suffix
+
+Lead's `@deepseek-ai/dsh-persona` row has two halves with different owners:
+
+- `prefix` stays an inline `!!js` expression: the identity sentence, the fixed
+  `preset_pool` / `preset_visibility` hint, and the routing lines read from
+  `<profile>/lead-presets.json`. `scripts/validate-preset-pool.cjs` pins it via
+  `BASE_PERSONA` and the note fixtures.
+- `suffix` is a plain YAML block scalar holding the static orchestration
+  discipline (`<Role>`, `<Workflow>`, `<Recovery>`, `<Communication>`). It is
+  rendered as `deployment:persona-suffix` (system prompt order 10200), so it is
+  still system prompt rather than a user-role `AGENTS.md` message.
+
+Keep the suffix free of `{{...}}` (the persona row interpolates templates
+strictly) and of lines beginning with `- `: `validate-preset-pool.cjs`
+identifies routing-note lines by that prefix in its format cross-check, so a
+bullet in the prefix would break that fixture. `scripts/validate-patch.cjs`
+pins the suffix markers, banned OMO/OpenCode-only tokens, line width
+(<=200 characters), and a 3500-character budget; the prefix that
+`validate-preset-pool.cjs` checks is intentionally left unchanged.

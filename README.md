@@ -1,33 +1,40 @@
-[<kbd>中文</kbd>](README.zh.md)
+[<kbd>中文</kbd>](README-zh.md)
 
 # subagent-preset-select
 
-[![npm version](https://img.shields.io/npm/v/dsh-subagent-preset-select.svg)](https://www.npmjs.com/package/dsh-subagent-preset-select) [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
+[![npm version](https://img.shields.io/npm/v/dsh-subagent-preset-select.svg)](https://www.npmjs.com/package/dsh-subagent-preset-select) [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness) [![DSH support 0.4.0-rc.1+](https://img.shields.io/badge/DSH_support-0.4.0--rc.1%2B-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
 
 Adds the **Lead** preset — it breaks the rule that a subagent only inherits its
 parent's preset: when Lead runs as the root agent, its `subagent` tool takes an
 `agent_preset` parameter and can assign a different preset to each child.
+Lead also carries an orchestration persona `suffix` (delegation, staged
+execution, evidence-driven verification, failure recovery, and concise
+communication) that applies to its new sessions.
 
-Five teammate presets ship with it: the writable **Worker**, the read-only
-**Reader**, the read-only web researcher **Researcher**, the read-only
+Five teammate presets ship with it: the writable, web-enabled **Worker**, the
+read-only **Reader**, the read-only web researcher **Researcher**, the read-only
 **Reviewer**, and the **Verifier** that runs tests and commands to check a claim.
 All five are internal roles: they never appear in the new-session preset picker
 or the **Settings → Agent preset** list; Lead assigns them through
 `agent_preset`.
 
-Requires **DSH 0.2.2-rc.5 or newer** (DeepSeek Harness). There is no upper bound;
-acceptance runs are recorded in the repository's
+Requires **DSH 0.4.0-rc.1 or newer** (DeepSeek Harness). Verified on
+`0.4.0-rc.1` and `0.4.0-rc.2`; there is no upper bound. Acceptance runs are
+recorded in the repository's
 [verification report](https://github.com/sogeisetsu/subagent-preset-select/blob/main/docs/verification.md).
 
 ## Lead vs `standard`
 
-**`lead` adds three things to the `standard` preset**: its `subagent` tool can
+**`lead` adds a few things to the `standard` preset**: its `subagent` tool can
 assign a different preset to each child (`allowedAgentPresets`), its persona adds
-one routing line per preset `note` from `<profile>/lead-presets.json`, and it
-mounts the `preset_pool` tool so the agent can edit that file. It also differs in
-three deliberate ways: it leaves out `tool-cordis` (the Creator-mode inspect tools
-stay in the `cordis` preset), it disables the `apply_patch` file tool
-(`tool-fs` with `applyPatch: false`), and it carries a compatibility row for the
+one routing line per preset `note` from `<profile>/lead-presets.json` plus a
+fixed hint about `preset_pool` and `preset_visibility`, a static orchestration
+discipline in `persona.suffix` (delegation, staged execution, parallel write
+lanes, evidence and verification, failure recovery, and communication), and it
+mounts those two tools so the agent can edit the pool and the subagent-only
+visibility list. It also differs in
+two deliberate ways: it leaves out `tool-cordis` (the Creator-mode inspect tools
+stay in the `cordis` preset), and it carries a compatibility row for the
 pre-0.2.3 Office package that disables itself on newer DSH. The rest of the
 composition — instructions, skills, markets, and the other tools — matches
 `standard`. Think of it as an **enhanced `standard` that can pick a preset for every
@@ -41,21 +48,30 @@ preset package can require a new release of this bundle.
 |---|---|---|
 | child preset | inherits the parent's preset | chosen per child via `agent_preset` |
 | `agent_preset` values | — | `worker`, `reader`, `researcher`, `reviewer`, `verifier`, `cordis` (configurable) |
-| persona routing hints | — | one line per `note` in `<profile>/lead-presets.json` |
+| persona routing hints | — | one line per `note` in `<profile>/lead-presets.json` + a fixed tool-usage hint |
+| orchestration discipline | — | static `persona.suffix`: delegation, staged execution, parallel lanes, evidence, recovery, and communication |
 | preset-pool editing | — | `preset_pool` tool (`list` / `set`, writes require approval) |
-| everything else | the standard composition | the standard composition, minus `tool-cordis` and `apply_patch`, plus the Office compatibility row |
+| preset-visibility editing | — | `preset_visibility` tool (`list` / `set`, writes require approval) |
+| everything else | the standard composition | the standard composition, minus `tool-cordis`, plus the Office compatibility row |
 | use it for | default sessions | sessions that delegate with a chosen preset |
 
 ## Assignable preset pool
 
-| Preset | Edits files | Runs commands | Uses the web | Use it for |
+| Preset | File tools can write | Runs commands | Has web search/fetch | Use it for |
 |---|---|---|---|---|
-| `worker` | yes | yes | no | delegated implementation, tests, and reviews |
+| `worker` | yes | yes | yes | delegated implementation, local tests, and on-demand docs lookup |
 | `reader` | no | no | no | local read-only investigation and reporting |
 | `researcher` | no | no | yes | external docs and current information (web search and fetch) |
-| `reviewer` | no | no | no | read-only review of a change or design, findings ordered by severity |
+| `reviewer` | no | no | no | read-only review of a change or design, findings ordered by severity; needs the diff from Lead |
 | `verifier` | no | yes | no | independent checks: run tests, builds, or commands and report real output without editing source |
 | `cordis` (Creator mode) | yes | yes | yes | a child that develops plugins in Creator mode |
+
+“File tools can write” describes `tool-fs`; “Has web search/fetch” means the preset
+mounts `tool-web`. The `verifier` shell can still write files, install
+dependencies, and produce build artifacts; “without editing source” is an
+instruction, not a sandbox guarantee. Whether a shell can reach the network also
+depends on runtime permissions. `reader` and `reviewer` expose the same tool
+surface and differ in task and output contract.
 
 The default pool is `worker`, `reader`, `researcher`, `reviewer`, `verifier`,
 and `cordis`; a JSON file beside the profile replaces it with your own list —
@@ -63,12 +79,31 @@ see **Change the assignable preset pool**. A preset must appear in that pool to
 be assignable, and a preset used there must mount
 `@deepseek-ai/dsh-tool-subagent-control` to take part in a team.
 
-The five teammate presets do not appear in the new-session preset picker or the
-**Settings → Agent preset** list — Lead assigns them, and they should not be
-started as a root agent. This is a selection-surface filter, not a host-level
-permission: session resume, subagent delegation, and a preset that is currently
-the default stay unaffected; until DSH ships a delegation-only preset flag, a
-programmatic caller can still select an internal role as a root preset. See
+Which presets are subagent-only is your choice. The profile directory's
+`subagent-only-presets.json` (Desktop:
+`~/.dsh/profiles/desktop/subagent-only-presets.json`) is a JSON array of preset
+ids. It is created with the five teammate ids on first mount
+(`worker`, `reader`, `researcher`, `reviewer`, `verifier`):
+
+- list an id to hide that preset from the new-session preset picker and the
+  **Settings → Agent preset** list (it can still be assigned by Lead);
+- leave an id out — including your own custom presets — to let it start a main
+  agent session;
+- write `[]` to show every preset;
+- a malformed or non-array file falls back to the five built-in ids without
+  being modified; a missing file is recreated with them;
+- a preset that is currently set as the default stays visible even if listed.
+
+You can also ask the agent to change this list: Lead's `preset_visibility` tool
+lists or replaces it, and each write requires your approval. For example,
+“make `my-reviewer` subagent-only” or “show every preset in the new-session
+picker” (writes `[]`).
+
+The file is read when the bundle mounts: toggle it off/on in **Plugins** or
+restart DSH after editing. This is a selection-surface filter, not a host-level
+permission: session resume and subagent delegation stay unaffected; until DSH
+ships a delegation-only preset flag, a programmatic caller can still select a
+hidden preset as a root preset. See
 [docs/upstream/preset-visibility.md](https://github.com/sogeisetsu/subagent-preset-select/blob/main/docs/upstream/preset-visibility.md).
 
 ## Installation
@@ -78,7 +113,7 @@ programmatic caller can still select an internal role as a root preset. See
 1. Open **Plugins** in the sidebar and click **Add plugin**.
 2. Paste one of these and confirm:
    - npm: `dsh-subagent-preset-select@latest` — or pin a version, e.g.
-     `dsh-subagent-preset-select@1.12.0`.
+     `dsh-subagent-preset-select@1.14.1`.
    - GitHub: `https://github.com/sogeisetsu/subagent-preset-select`.
    - A local checkout directory path.
 3. Wait until the bundle row appears and is enabled.
@@ -130,14 +165,19 @@ The lead calls `subagent` with `agent_preset`:
 
 Omit `agent_preset` and the child inherits the parent's preset.
 
-To see which preset a child runs: open its conversation — the session header
-names the preset. While the parent stays on screen, open the Session panel (the
-toggle in its header): hover any row in the **Subagents** section and its hover
-card names the preset that child was started with. A **Subagent presets** section
-also lists one row per preset (`<preset id> ×<count>`), grouped across all
-reachable descendants, and the row's hover card names the subagents running it,
-separated by `、`. A subagent row's own text still cannot show the preset — it is
-shipped markup with no inline-text slot.
+To see which preset a child runs and how it is doing: open its conversation —
+the session header names the preset. While the parent stays on screen, open the
+Session panel (the toggle in its header): hover any row in the **Subagents**
+section and its hover card names the preset that child was started with. A
+**Subagent presets** section also lists one row per preset
+(`<preset id> ×<count> · <state summary>`), grouped across all reachable
+descendants — for example `1 running, 2 done` or
+`2 not running (no run recorded yet)`. A running group carries the in-progress
+icon, and the icon plus the text state the overall status; hovering the row
+lists every child with its own state and name (running / done / failed /
+interrupted / not running (no run recorded yet)), so states, counts, and
+specific subagents line up. A subagent row's own text still cannot show the
+preset — it is shipped markup with no inline-text slot.
 
 ![Hovering a Subagent row in the Session panel shows its preset in the hover card](assets/subagent-row-preset-hover.png)
 
@@ -175,6 +215,10 @@ rejects a preset that does not:
 
 Install the bundle that declares it from **Plugins → Add plugin**, then wait
 until its row is enabled.
+
+A custom preset is visible as a main-agent preset unless you add its id to
+`subagent-only-presets.json`. Add it to `lead-presets.json` as well when Lead
+should be able to assign it.
 
 #### 2. Edit the pool in `lead-presets.json`
 
@@ -243,6 +287,21 @@ no approval channel is available). The tool writes the same `lead-presets.json`
 and leaves it marked as user-owned, so later bundle upgrades will not overwrite
 it. Nothing takes effect immediately: **reload the bundle (or restart DSH) and
 start a new conversation**; the tool result tells the agent the same thing.
+
+#### Ask the agent to change preset visibility
+
+Lead also ships a `preset_visibility` tool for `subagent-only-presets.json`:
+
+- "List the subagent-only presets."
+- "Make `my-reviewer` subagent-only." (adds it to the list)
+- "Let `worker` start a main-agent session again." (removes it from the list)
+- "Show every preset in the new-session picker." (`set` with `[]`)
+
+`set` replaces the whole list. Invalid ids are rejected; ids that are valid but
+not currently declared are written with a warning so a stale or not-yet-declared
+id can still be removed or pre-listed. DSH asks you to approve each `set`, and
+the change takes effect only after **reloading the bundle (or restarting DSH)
+and starting a new conversation**.
 
 #### Fallback: override the `lead` declaration with a bundle
 

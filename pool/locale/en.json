@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Preset pool file",
-    "description": "Creates lead-presets.json in the profile directory on the first mount and replaces it while untouched; once you edit the file, it only appends newly shipped defaults you have not mentioned and never rewrites your existing entries."
+    "description": "Seeds lead-presets.json in the profile directory and registers the Lead's preset_pool and preset_visibility tools for the assignable pool and the subagent-only visibility list (writes require approval)."
   }
 }

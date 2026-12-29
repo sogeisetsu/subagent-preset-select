@@ -42,8 +42,16 @@ const { loadYaml, substitutePatchJs } = require('./lib/patch-io.cjs')
 
 const DEFAULTS = ['worker', 'reader', 'researcher', 'reviewer', 'verifier', 'cordis']
 const FILE_NAME = 'lead-presets.json'
-/** The persona the preset ships with; the expression must always extend it. */
-const BASE_PERSONA = 'You are a coding agent powered by the {{model}} model.'
+/** The base sentence the persona ships with; the expression must always extend it. */
+const BASE_SENTENCE = 'You are a coding agent powered by the {{model}} model.'
+/** Fixed management hint appended to every Lead persona (tools added in 1.14). */
+const MANAGEMENT_HINT = [
+  'Use preset_pool to change which presets you may assign as agent_preset.',
+  'Use preset_visibility to change which presets are subagent-only (hidden from the human new-session and Settings preset pickers).',
+  'Changes take effect only after the user reloads the bundle and starts a new conversation.',
+].join('\n')
+/** The persona the expression always starts with. */
+const BASE_PERSONA = `${BASE_SENTENCE}\n\n${MANAGEMENT_HINT}`
 
 const yaml = loadYaml()
 const root = path.resolve(__dirname, '..')
@@ -79,10 +87,7 @@ if (Array.isArray(patches)) {
     .flatMap((entry) => (entry && Array.isArray(entry.insert) ? entry.insert : []))
     .find((row) => row && row.id === 'preset-lead')
   const plugins = lead && lead.config && Array.isArray(lead.config.plugins) ? lead.config.plugins : []
-  const delegation = plugins.find((plugin) => plugin && plugin.id === 'delegation')
-  const spawn = delegation && Array.isArray(delegation.config)
-    ? delegation.config.find((plugin) => plugin && plugin.id === 'tool-subagent')
-    : undefined
+  const spawn = plugins.find((plugin) => plugin && plugin.id === 'tool-subagent')
   const allowed = spawn && spawn.config ? spawn.config.allowedAgentPresets : undefined
   if (typeof allowed !== 'string') {
     fail(`lead: tool-subagent.config.allowedAgentPresets is ${JSON.stringify(allowed)}, expected a !!js expression string`)

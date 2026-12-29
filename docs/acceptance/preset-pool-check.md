@@ -4,7 +4,7 @@
 
 ## 0. 前置
 
-- DSH `0.2.2-rc.5` 或更新（本脚本最近一次在 `0.3.0-rc.4` 复核），profile `desktop`。
+- DSH `0.4.0-rc.1` 或更新，profile `desktop`（本脚本上一次完整实测在 `0.3.0-rc.4`；2026-12-29 在 `0.4.0-rc.2` 上只读复核了 `preset_pool list` 与 `preset_visibility list`，写入类步骤尚未在新下限上复核）。
 - 本 bundle 已装进该 profile；验证本仓库构建时先 `remove_bundle` 再 `install_bundle`（仓库根目录），然后 `set_bundle` 关/开各一次。
 - 记下 `<profile>` 路径（`~/.dsh/profiles/desktop`）。
 
@@ -55,7 +55,7 @@ node scripts/scan-sessions.cjs <encoded-workspace-dir>
 
 1. **完全退出并重开 DeepSeek Harness**（浏览器产物只在页面加载时进入模块图；切换 bundle 不会重载它）。
 2. 在任意 Lead 会话里派至少两个不同预设的子智能体（含多层级子智能体更好）。
-3. 打开会话头的**会话面板**开关：应出现「子智能体预设」分区（紧跟在「子智能体」之后），每个预设一行 `预设 id ×子智能体数`；悬停该行，悬浮卡里用顿号列出这一组子智能体的名字，与子会话的 `agentPreset` 一致。所有可达后代都计入同一分组；没有 label/标题的 one-shot/unknown 条目回退到其 `name` 或 id，`external` 条目不计入。
+3. 打开会话头的**会话面板**开关：应出现「子智能体预设」分区（紧跟在「子智能体」之后），每个预设一行 `预设 id ×子智能体数 · 状态统计`（如「1 个运行中，2 个已完成」「2 个未运行（尚无运行记录）」）；运行中的组显示进行中图标，不能显示「未运行」。悬停该行，悬浮卡逐条列出每个子智能体的状态与名字（运行中 / 已完成 / 失败 / 已中断 / 未运行（尚无运行记录）），与子会话的 `agentPreset` 和实时状态一致。所有可达后代都计入同一分组；没有 label/标题的 one-shot/unknown 条目回退到其 `name` 或 id，`external` 条目不计入。
 4. 把鼠标移到「子智能体」分区里的任意一行：该行的悬浮卡里应多出一行 `预设：预设 id`（英文界面 `Preset: <预设 id>`），与该子智能体自己的 `agentPreset` 一致；没有记录预设的子会话或 `external` 行不显示这一行。独立「子智能体预设」分区仍然保留。
 5. 失败排查：应用菜单 → 开发者工具控制台，看 `__ModuleLoader__` 是否加载了 `dsh-subagent-preset-select`，并确认 `preset-label/client.js` 注册的是 `sessionPanelActivities`（活动 id `subagent-presets`）以及 `conversation.session.panel.activity.item.details`（键 `subagents`）——`conversation.session.header.actions.subagent.footer` 在 DSH 0.2.2-rc.3 已被删除，注册在上面不会报错，只是永远不渲染。
 

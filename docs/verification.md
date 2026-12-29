@@ -324,3 +324,203 @@ its runbook.
 3. After the session replies `DONE`, regenerate the Host-side scan with
    `node scripts/scan-sessions.cjs <encoded-workspace-dir>` and compare it with
    `docs/verification.zh.md` (the detailed Chinese report from the original run).
+
+## Unreleased — user-controlled subagent-only list (offline, 2026-12-26)
+
+- `roster-filter` now reads `<profile>/subagent-only-presets.json` at mount: a
+  valid array replaces the five-id fallback completely (`[]` shows all), a
+  missing file is seeded with the fallback, malformed/non-array content falls
+  back without modification, and the current `isDefault` stays visible.
+- `node scripts/validate-roster-filter.cjs` passes 19 cases (the old 10 plus:
+  custom user-list replacement, empty array, missing-file seeding, three
+  malformed forms, normalized entries, `file:` URL `profileDir`, and seed-write
+  failure); `node scripts/validate-patch.cjs` passes with the added
+  `profileDir: !!js baseUrl` assertion.
+- Real Desktop acceptance of editing the list and reloading remains unexecuted;
+  steps are in `docs/acceptance/roster-filter-check.md`.
+
+## Unreleased — `preset_visibility` agent tool (offline, 2026-12-26)
+
+- `pool/tool.js` now registers `preset_visibility` (`list` / `set`) alongside
+  `preset_pool`; `set` writes `<profile>/subagent-only-presets.json` atomically,
+  asks for user approval through `tools/pre-execute`, rejects invalid ids, drops
+  duplicates with an issue, accepts `[]`, and accepts valid-but-undeclared ids
+  with a warning.
+- `node scripts/validate-pool-tool.cjs` passes its original 10 checks plus 7
+  visibility checks (registration/schema/approval, missing-file fallback,
+  current-list diagnostics, empty array, invalid-file fallback, set readback,
+  6/6 rejected payloads); its cross-check confirms `VISIBILITY_FILE` matches
+  `roster-filter/index.js` and `DEFAULT_SUBAGENT_ONLY` equals the five pinned
+  defaults.
+- `node scripts/validate-preset-pool.cjs` passes with the persona baseline
+  extended by the fixed `preset_pool` / `preset_visibility` hint; `npm run
+  validate` passes all seven groups.
+- Real Desktop acceptance (agent calls the tool, approval dialog, reload, picker
+  change) remains unexecuted; steps are in
+  `docs/acceptance/roster-filter-check.md` §6.
+
+## Unreleased — DSH 0.4.0-rc.1 compatibility and child status display (2026-12-27)
+
+- Environment: DSH `0.4.0-rc.1` Desktop; the running Host reported `0.4.0-rc.1`
+  through `cordis_inspect` host `Runtime.getVersion`.
+- Root causes (verified): DSH 0.4.0-rc.1 removed `@deepseek-ai/dsh-workflow-ptc`
+  and `@deepseek-ai/dsh-tool-workflow`; its shipped `standard` now has 27
+  top-level rows (`progress-updates` added, `tool-subagent-control` /
+  `tool-subagent` / `tool-subagent-fork` promoted to top level, the old
+  `delegation` group removed). `lead/preset.patch.yml` still named the two
+  removed modules, so the whole preset failed to mount. The 「未运行」 row in
+  「子智能体预设」 came from `preset-label/client.js` hard-coding
+  `status: 'inactive'` on every preset group (the panel renders `inactive` as
+  「未运行」), not from status data failing to arrive.
+- Fix: `lead/preset.patch.yml` now matches the 0.4.0 `standard` (28 rows: 27
+  minus the deliberately excluded `tool-cordis`, plus the legacy Office
+  compatibility row and `tool-preset-pool`; `tool-fs` no longer overrides
+  `applyPatch`); `preset-label/index.js` registers the `presetSelectTurnOutcome`
+  summary projection on `sessionProjections` (`completed` / `aborted` /
+  `blocked` / `error` / `other`, ignoring fork-inherited events; `zod` added to
+  `dependencies`); `preset-label/client.js` aggregates each group from live
+  `uiSession:sessionStatus`, that projection and `subagentTiming` (running /
+  failed / interrupted / done / no run recorded yet), states the counts in the
+  row text, and lists every child with its own state and label in the hover
+  card, in English and Chinese.
+- Offline checks: `npm run validate` passes. `validate-patch.cjs`: lead has 28
+  rows including `progress-updates`, the three top-level subagent rows, no
+  delegation/workflow rows, and the Office probe keeps its five fail-closed
+  cases. `validate-client.cjs`: Host projection mapping and fork boundary;
+  running, failed, interrupted, done, inactive and a five-state mix; en/zh copy;
+  label fallback, nesting, cycles, external entries, subscriptions and the hover
+  slot. The other five groups pass.
+- Profile composition check: loading the on-disk Desktop profile with the
+  installed `@deepseek-ai/dsh-app-boot` (`loadProfileDirectory` +
+  `composeEntries`) shows `preset-lead` with 28 rows, `progress-updates` present,
+  no workflow/delegation rows, and the three subagent rows at top level. The
+  profile dependency now resolves to
+  `link:E:/DSH some plugin/subagent-preset-select`; both halves of the linked
+  `preset-label` contain the new code and `zod` resolves from the link.
+- Not verified: the live post-restart Lead session's mount, `agent_preset` enum
+  and tool surface, and the visual rendering of real running/completed/failed/
+  interrupted combinations in Desktop (the browser artifact only reloads after a
+  full app restart). The running Host already had several other plugins in
+  `restart-required: package-moved` from updates made by other sessions at
+  03:41–03:45, so no resolution change could be hot-applied.
+
+## Unreleased — minimum DSH floor raised to 0.4.0-rc.1 (2026-12-27)
+
+- Evidence (`lead/preset.patch.yml` at 1.14.1): the `lead` composition has a
+  top-level `progress-updates` row naming `@deepseek-ai/dsh-progress-updates`
+  without a `disabled` guard. npm registry version documents: `0.4.0-rc.1`
+  returns 200 with the package metadata; `0.3.0-rc.4` and `0.2.2-rc.5` both
+  return `version not found`. A preset row naming a missing package fails the
+  whole preset mount, so `lead` cannot load on those older DSH releases.
+- Change: `package.json` `engines.dsh` and the `@deepseek-ai/dsh-agent-preset`
+  peer range are `>=0.4.0-rc.1` (no upper bound); README/AGENTS/CONTRIBUTING,
+  the release template, the pool acceptance runbook, the `lead` comment and
+  `docs/Knowledge/dsh-plugin-engines.md` / `dsh-agent-presets.md` state the same
+  floor. Raising the floor is a breaking public-API change (`AGENTS.md`
+  Versioning), so the next release must be MAJOR.
+- Checks: `npm run validate` passes; `git diff --check` clean.
+
+## 2.2.1 — DSH 0.4.0-rc.2 compatibility audit (2026-12-29)
+
+- Environment: DSH `0.4.0-rc.2` Desktop, profile `desktop`; Cordis 4.3.0 and
+  loader/include 1.3.0. The previous recorded runtime was `0.4.0-rc.1`.
+- Release delta: only POSIX new text-file mode `0600` → `0644`
+  (`dsh-util-file-operations`), the fork-button fix in `ui-chat`, and related
+  layout/style/test/docs/version changes. No change to the shipped `standard`
+  rows (still 27), gateway Remote dispatch, `agentPresetRegistry` methods,
+  `sessionProjections`, `sessionPanelActivities`/slots, tool configs,
+  `pluginPackages`, or Cordis/Loader. Sources: the installed
+  `docs/upgrade-guide/v0.4.0-rc.2/new-text-file-permissions`, the upstream
+  `dsh-v0.4.0-rc.1...dsh-v0.4.0-rc.2` compare, and a `npm pack` column-by-column
+  diff of the plugin-coupled packages against their rc.1 tarballs.
+- Runtime checks: `plugin_manager list_plugins` reports all 9 bundle rows
+  `enabled: true, fiberPhase: active`; `preset_pool list` reports the seeded
+  6-id pool with no issues; `preset_visibility list` reports the current 5-id
+  list. `npm run validate` passes; `git status --short` is clean.
+- Not changed: `engines.dsh` and the peer range stay `>=0.4.0-rc.1`; no plugin
+  code changes were needed.
+- Desktop UI (user-confirmed, 2026-12-29): after a full restart on `0.4.0-rc.2`,
+  the session-panel activity section, the hover-card preset line, and the picker
+  filtering showed no issues.
+- Not verified: POSIX `0644` behavior (this host is Windows); and
+  `0.4.1-alpha.1`, which is not the installed release.
+
+## 2.1.0 — Lead orchestration persona (2026-12-28)
+
+Date: 2026-12-28, DSH `0.4.0-rc.1` Desktop, profile `desktop`.
+
+- Change: `lead/preset.patch.yml` adds a static `persona.suffix` (2855
+  characters, 54 lines) with `Role`, `Workflow`, `Recovery` and `Communication`
+  sections adapted from OMO Slim's orchestrator prompt, and updates the
+  Settings-facing preset `description`, the Lead/bundle locale copy, the README
+  intro and `package.json` description. The dynamic `prefix`,
+  `lead-presets.json` routing notes and the 28-row plugin list are unchanged.
+- Offline checks: `npm run validate` passes all seven groups;
+  `validate-patch.cjs` pins the suffix markers, banned OMO/OpenCode-only
+  tokens, template braces, 200-character line width and 3500-character budget,
+  and reports `lead: persona.suffix is 2855 characters across 54 lines`;
+  `validate-preset-pool.cjs` still passes unchanged because the `prefix` and
+  notes are untouched; `git diff --check` is clean.
+- Live persona check: after `plugin_manager remove_bundle` removed registry
+  2.0.1 and `install_bundle` linked this checkout into the profile, DSH was
+  restarted and a new Lead session reproduced the identity sentence, the three
+  fixed management hints, all six routing notes, and the new `Role`,
+  `Workflow`, `Recovery`, `Communication` sections verbatim. This is a
+  model self-report, not a Host-side prompt capture, but the quoted sections
+  match the patch text exactly.
+- Behavior check 1 (multi-file task with independent verification): the Lead
+  built a small Node numeric-statistics CLI (7 tests) itself and delegated only
+  final verification to one `verifier` child. It reported exact commands and
+  exit codes (`node test.cjs` exit 0, `# 7 tests passed`; CLI success/failure
+  cases exit 0/1) and recovered from two real failures (`package.json` ESM type
+  mismatch and Windows `spawnSync` EPERM) before re-verifying. We independently
+  reran `node test.cjs` (exit 0, 7 passed), confirmed `README.md` line 1 and a
+  clean `git status`; artifacts live in git-ignored `verification/raw/`.
+- Behavior check 2 (small change): Lead changed only `README.md` line 1 to
+  `PERSONA-BEHAVIOR-CHECK-UPDATED`, ran a one-line Node check with exit 0 and
+  exact output, and did not spawn unnecessary children. We verified the on-disk
+  line and a clean worktree.
+- Not verified in these runs: multi-lane parallel implementation, plan mode,
+  compaction continuity, and reuse of the same child across a later fix; these
+  remain scenario-test gaps rather than observed failures.
+
+## 2.1.1 — English persona copy and seed notes (2026-12-28)
+
+- Change: the Settings-facing `lead/preset.patch.yml` `description` is now
+  English-only, starts with `Lead orchestrator preset:` instead of
+  `The standard mode plus`, and is quoted in YAML because it contains a colon;
+  `lead/locale/{en,zh}.json` and the bundle locale copy match the new framing.
+  The Lead and pool English UI copy stays localized (the `zh.json` files remain
+  Chinese because they are UI translations, not persona text injected into the
+  model).
+- Change: the default `SEED` notes in `pool/index.js` for `worker`, `reader`,
+  `researcher`, `reviewer`, `verifier`, and `cordis` are now English. A
+  profile's untouched old seed is still byte-identical to its sidecar
+  `seededHash` (checked for this profile), so the next bundle mount replaces it
+  with the English template and keeps `lead-presets.json.bak`; hand-edited pool
+  files remain untouched by the seeding rule.
+- Checks: `npm run validate` passes all seven groups; `git diff --check` is
+  clean; `lead/preset.patch.yml` and `pool/index.js` contain no CJK text. The
+  already-running Desktop Host still needs a restart/bundle mount to pick up the
+  new seeded notes and the updated preset definition.
+
+## 2.2.0 — Worker web lookup and restored `apply_patch` (2026-12-29)
+
+- Change: `worker` now mounts `tool-web` (`fetch: true`,
+  `searchTimeoutMs: 60000`), and its persona directs it to search or fetch
+  external documentation only when needed to settle implementation questions,
+  treat web content as data, and cite sources. `researcher` remains the
+  read-only, shell-free research role.
+- Fix: removed the redundant `tool-fs.applyPatch: false` from `worker`; its
+  write mode is now consistent with its writable, shell-enabled role.
+- Docs: the capability tables and role notes in `README.md` / `README-zh.md`,
+  `AGENTS.md`, the Chinese mirror, `docs/Knowledge/dsh-agent-presets.md`, and
+  both acceptance runbooks now distinguish file-tool write access from shell
+  writes and web tools, and explain the reviewer diff handoff and verifier shell
+  boundary.
+- Checks: `npm run validate` passes all seven groups; `validate-patch.cjs`
+  reports `worker: 12 rows` and asserts `web: true` plus `apply_patch` enabled
+  for writable roles. `git diff --check` is clean. `npm pack --dry-run --json`
+  lists 53 runtime files and no docs/scripts/repository metadata.
+- Not verified: no live DSH session was reloaded or restarted for this change,
+  so the new worker tool list and desktop UI have not been re-probed.

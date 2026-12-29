@@ -163,6 +163,21 @@ if (manifest.exports?.['.'] !== './preset-label/index.js') {
 if (manifest.exports?.['./client'] !== './preset-label/client.js') {
   fail(`exports["./client"] is ${JSON.stringify(manifest.exports?.['./client'])}, expected ./preset-label/client.js`)
 }
+const hostHalf = path.join(root, 'preset-label', 'index.js')
+if (!fs.existsSync(hostHalf)) {
+  fail('./preset-label/index.js is missing')
+} else {
+  const hostSource = fs.readFileSync(hostHalf, 'utf8')
+  if (!hostSource.includes('sessionProjections')) {
+    fail('preset-label/index.js must register its turn-outcome projection on sessionProjections')
+  }
+  if (!hostSource.includes(`'presetSelectTurnOutcome'`)) {
+    fail('preset-label/index.js no longer registers the presetSelectTurnOutcome projection key')
+  }
+  if (typeof manifest.dependencies?.zod !== 'string' || manifest.dependencies.zod === '') {
+    fail('package.json must declare the zod runtime dependency used by preset-label/index.js')
+  }
+}
 if (manifest.dsh?.client?.platform !== 'web') {
   fail(`dsh.client.platform is ${JSON.stringify(manifest.dsh?.client?.platform)}, expected "web"`)
 }
@@ -181,6 +196,9 @@ if (fs.existsSync(browserArtifact)) {
   }
   if (!source.includes(`id: '${manifest.name}'`)) {
     fail(`preset-label/client.js registers under an id other than ${JSON.stringify(manifest.name)}`)
+  }
+  if (!source.includes(`presetSelectTurnOutcome`)) {
+    fail('preset-label/client.js does not read the presetSelectTurnOutcome summary projection')
   }
   if (/<[a-z][\w-]*[^<>]*>/i.test(stripCommentsAndStrings(source))) {
     fail('preset-label/client.js contains JSX; the shipped artifact must be plain JavaScript')
@@ -216,11 +234,20 @@ const leadPlugins = lead?.config?.plugins
 if (lead === undefined) fail('lead preset is missing')
 else if (!Array.isArray(leadPlugins)) fail('lead: config.plugins is not a list')
 else {
-  const delegation = leadPlugins.find((plugin) => plugin.id === 'delegation')
-  if (!delegation || !Array.isArray(delegation.config)) fail('lead: delegation group is missing')
-  const spawn = delegation && Array.isArray(delegation.config)
-    ? delegation.config.find((plugin) => plugin.id === 'tool-subagent')
-    : undefined
+  // DSH 0.4.0's shipped `standard` preset moved these rows out of a
+  // `delegation` group (whose only purpose was isolating the removed
+  // workflow engine); keep the lead composition aligned.
+  const spawn = leadPlugins.find((plugin) => plugin.id === 'tool-subagent')
+  for (const required of ['progress-updates', 'tool-subagent-control', 'tool-subagent', 'tool-subagent-fork']) {
+    if (!leadPlugins.some((plugin) => plugin.id === required)) {
+      fail(`lead: missing shipped standard row "${required}"`)
+    }
+  }
+  for (const removed of ['delegation', 'workflow-ptc', 'tool-workflow']) {
+    if (leadPlugins.some((plugin) => plugin.id === removed)) {
+      fail(`lead: obsolete row "${removed}" is not part of DSH 0.4.0's standard preset`)
+    }
+  }
   if (!spawn) fail('lead: tool-subagent row is missing')
   else {
     // The pool is no longer a literal: `lead-presets.json` replaces it at mount.
@@ -244,12 +271,43 @@ else {
   if (typeof prefix !== 'string' || !prefix.includes('lead-presets.json') || !prefix.includes('{{model}}')) {
     fail('lead: persona.prefix must be the !!js expression reading lead-presets.json and keeping the {{model}} placeholder')
   }
-  // The row list is the shipped `standard` composition (24 rows) minus `tool-cordis`
-  // (deliberate: only the `cordis` preset sees `cordis_inspect_*`), plus the Office
-  // compatibility pair and the pool editor row; a new or dropped row is a deliberate
-  // change that also updates this number and the docs.
-  if (leadPlugins.length !== 25) {
-    fail(`lead: expected 23 shipped rows plus the office/document pair and the pool editor, found ${leadPlugins.length}`)
+  const suffix = persona?.config?.suffix
+  if (typeof suffix !== 'string' || suffix.trim() === '') {
+    fail('lead: persona.suffix must carry the static orchestration discipline')
+  } else {
+    for (const marker of [
+      '<Role>',
+      '<Workflow>',
+      '<Recovery>',
+      '<Communication>',
+      'send_message',
+      'Compaction does not end the task',
+      'delegated child',
+      'progress-update guidance',
+      'plan mode',
+      'sandbox rules',
+    ]) {
+      if (!suffix.includes(marker)) fail(`lead: persona.suffix is missing ${JSON.stringify(marker)}`)
+    }
+    for (const token of ['orchestrator', 'orchestrator.md', '<user_request>', '.opencode/', '/preset', 'Fixer', 'Explorer', 'Oracle', 'Observer', 'council']) {
+      if (suffix.includes(token)) fail(`lead: persona.suffix mentions OMO/OpenCode-only token ${JSON.stringify(token)}`)
+    }
+    if (/\{\{|\}\}/.test(suffix)) fail('lead: persona.suffix must not contain template braces')
+    const suffixLines = suffix.split(/\r?\n/)
+    for (const line of suffixLines) {
+      if (line.length > 200) fail(`lead: persona.suffix line longer than 200 characters: ${JSON.stringify(line.slice(0, 80))}`)
+      if (line.startsWith('- ')) fail(`lead: persona.suffix line starts with "- ": ${JSON.stringify(line.slice(0, 80))}`)
+    }
+    if (suffix.length > 3500) fail(`lead: persona.suffix is ${suffix.length} characters, above the 3500-character budget`)
+    notes.push(`lead: persona.suffix is ${suffix.length} characters across ${suffixLines.length} lines`)
+  }
+  // The row list is the shipped `standard` composition (27 rows on DSH 0.4.0)
+  // minus `tool-cordis` (deliberate: only the `cordis` preset sees
+  // `cordis_inspect_*`), plus the legacy Office compatibility row and the pool
+  // editor row; a new or dropped row is a deliberate change that also updates
+  // this number and the docs.
+  if (leadPlugins.length !== 28) {
+    fail(`lead: expected 26 shipped rows plus the legacy office row and the pool editor, found ${leadPlugins.length}`)
   }
   // DSH 0.2.3-alpha.2 renamed the Office package. A preset row needs a literal
   // `name` (the registry rejects an expression), so the two names are two rows and
@@ -325,11 +383,12 @@ else {
 }
 
 /**
- * Teammate role expectations: read-only roles must keep tool-fs read-only, only
- * roles that must run commands mount a shell, and only the researcher mounts web.
+ * Teammate role expectations: read-only roles must keep tool-fs read-only,
+ * writable roles must keep apply_patch enabled, only roles that must run commands
+ * mount a shell, and only roles expected to look things up mount web.
  */
 const teammates = [
-  { id: 'worker', shell: true, web: false, writable: true },
+  { id: 'worker', shell: true, web: true, writable: true },
   { id: 'reader', shell: false, web: false, writable: false },
   { id: 'researcher', shell: false, web: true, writable: false },
   { id: 'reviewer', shell: false, web: false, writable: false },
@@ -359,6 +418,10 @@ for (const spec of teammates) {
     if (!(config.write === false && config.edit === false && config.applyPatch === false)) {
       fail(`${id}: tool-fs must be read-only (write, edit, and applyPatch all false)`)
     }
+  } else {
+    const config = fsRow.config ?? {}
+    if (config.write === false || config.edit === false) fail(`${id}: writable role must keep write and edit enabled`)
+    if (config.applyPatch === false) fail(`${id}: writable role must keep apply_patch enabled`)
   }
   const shellRows = ['tool-bash', 'tool-pwsh'].filter((rowId) => ids.includes(rowId))
   if ((shellRows.length > 0) !== spec.shell) {
@@ -395,12 +458,16 @@ for (const relative of ['./roster-filter/index.js', './roster-filter/cordis.patc
 const rosterFilterRow = rows.find((row) => row.id === 'preset-roster-filter')
 if (rosterFilterRow === undefined) fail('preset-roster-filter row is missing')
 else {
+  const profileDir = rosterFilterRow.config && rosterFilterRow.config.profileDir
+  if (typeof profileDir !== 'string' || !profileDir.includes('baseUrl')) {
+    fail(`preset-roster-filter: config.profileDir must be the !!js baseUrl expression, got ${JSON.stringify(profileDir)}`)
+  }
   const hidden = rosterFilterRow.config && rosterFilterRow.config.hidden
   const expectedHidden = ['worker', 'reader', 'researcher', 'reviewer', 'verifier']
   if (JSON.stringify(hidden) !== JSON.stringify(expectedHidden)) {
     fail(`preset-roster-filter: config.hidden is ${JSON.stringify(hidden)}, expected ${JSON.stringify(expectedHidden)}`)
   }
-  notes.push('roster-filter: hides worker, reader, researcher, reviewer, verifier from agentPresets/list')
+  notes.push('roster-filter: default hidden list worker, reader, researcher, reviewer, verifier; user list from subagent-only-presets.json overrides it')
 }
 
 // ── row ids are unique per preset ─────────────────────────────────────────────

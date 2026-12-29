@@ -61,3 +61,44 @@ namespace as `locale`. `preset-label/client.js` uses that slot to put the child'
   shipped example of a keyed `item.details` registration and component props.
 - `scripts/validate-client.cjs` mounts our artifact against a stub context and
   asserts the contract offline.
+
+## Activity status is rendered by the panel (0.4.0-rc.1, unchanged on 0.4.0-rc.2)
+
+Recorded 2026-12-27 from the installed `dsh-client-ui-session-panel/lib/client.js`
+and `dsh-client-ui-session-status` sources:
+
+- Re-checked 2026-12-29 on 0.4.0-rc.2: `activities.ts`, `slots.ts` and the shipped
+  `subagents` activity are unchanged; `ui-subagent` still occupies only
+  `item.actions`/`item.icon`, so the `details` slot keyed `subagents` remains free.
+- Item `status` is one of `running`, `attention`, `waiting`, `done`, `failed`,
+  `canceled`, `inactive`; icons differ and the default label is
+  `activity.status.<status>` (`inactive` = 「未运行」 / “Not running”). A custom
+  `details.statusText` overrides that label, `details.title` overrides the hover
+  title, and `details.description` is an array of lines. Hard-coding `inactive`
+  for a group whose children are running is what showed「未运行」under running
+  subagents.
+- Live state for a child: `ctx.uiSession.sessionStatus.getSnapshot()` (inject
+  `uiSession` and the colon service key `uiSession:sessionStatus`) is a Map keyed
+  by session id with `{ running, pendingInteraction, completionUnread,
+  completionFailed }`. Timing/completion comes from the child summary's
+  `projectionValues.subagentTiming` (`active.since`, `lastTurnCompleted` boolean,
+  `lastTurnEndedAt`). `lastTurnCompleted` only says whether the last turn ended
+  `completed`; it cannot distinguish an error from an abort/block, and
+  `completionFailed` is gated by unread.
+- To distinguish failure from interruption, register a client-visible
+  `sessionProjections` unit in the package-root Host half:
+  `register({ key, stateVersion, stateSchema: z.object(...), apply, wire: {
+  viewSchema, view, summary: true } })` (needs `zod`). `summaryKeys()`
+  automatically includes every registered key whose wire summary is not false,
+  so the value arrives in each list summary's `projectionValues[key]`. Ignore
+  events with `seq < inheritedEventCount` for forked Sessions. Our key is
+  `presetSelectTurnOutcome` (`{ outcome, endedAt }`; outcome `completed` /
+  `aborted` / `blocked` / `error` / `other`).
+- The shipped `subagentActivities` still maps any non-running non-completed
+  child to `inactive` (「未运行」) in its own section; that is upstream behavior,
+  not this bundle's custom section.
+- Evidence: installed `dsh-client-ui-session-panel/lib/client.js`
+  (`STATUS_LABEL_KEY`, `ActivityStatusIcon`, `buildHoverDetails`),
+  `dsh-client-ui-session-status/lib/index.js` (`uiSession:sessionStatus`),
+  `dsh-session-projection/src/index.ts` (`summaryKeys`, `register`),
+  `preset-label/index.js`, `scripts/validate-client.cjs`.

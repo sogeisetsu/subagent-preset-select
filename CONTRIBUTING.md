@@ -8,14 +8,14 @@ the Agent presets, their localized docs, and the verification scripts.
 - Read [`AGENTS.md`](AGENTS.md) first: it records the repository conventions that
   both humans and coding agents follow.
 - Behavior and install/rollback steps live in [`README.md`](README.md) /
-  [`README.zh.md`](README.zh.md); the acceptance run is in
+  [`README-zh.md`](README-zh.md); the acceptance run is in
   [`docs/verification.md`](docs/verification.md).
 
 ## Environment
 
-- **DSH 0.2.2-rc.5 Desktop** is the verified runtime. `engines.dsh` is
-  `>=0.2.2-rc.5` with no upper bound, so a newer DSH still installs — say which
-  DSH version you used when reporting behavior.
+- **DSH 0.4.0-rc.1 and 0.4.0-rc.2 Desktop** are the verified runtimes.
+  `engines.dsh` is `>=0.4.0-rc.1` with no upper bound, so a newer DSH still
+  installs — say which DSH version you used when reporting behavior.
 - **Node.js >= 22.15** for the validation script (`node --version`). No other
   toolchain is required.
 - Windows: if `pwsh` or `git` fails with `windows-acl workspace grant failed`,
@@ -28,11 +28,11 @@ the Agent presets, their localized docs, and the verification scripts.
 | --- | --- |
 | `lead/`, `worker/`, `reader/`, `researcher/`, `reviewer/`, `verifier/` | one capability unit per preset: its subpath plugin, its `locale/`, its `preset.patch.yml` declaration, and its `icon.svg` |
 | `roster-filter/` | the Host-only unit that hides the bundle's internal role presets from `agentPresets/list` (the new-session picker and the Settings roster): `index.js`, `cordis.patch.yml` with the `hidden` id list, `locale/`, `icon.svg` |
-| `preset-label/` | the client unit: host half `index.js`, browser artifact `client.js`, and the package-root `cordis.patch.yml` |
+| `preset-label/` | the state/label unit: Host half `index.js` (registers the `presetSelectTurnOutcome` summary projection), browser artifact `client.js`, and the package-root `cordis.patch.yml` |
 | `pool/` | the Host-only unit that seeds `<profile>/lead-presets.json` and keeps it in sync while the user has not edited it (`index.js`, `cordis.patch.yml`, `locale/`, `icon.svg`) |
 | `locale/{en,zh}.json` | bundle card text and the per-language `meta.detail` |
 | `assets/` | README images the plugin detail page shows: relative destinations resolve beside the selected README, so these files ship through `package.json` `files` |
-| `scripts/` | the validators (`validate-patch`, `validate-preset-pool`, `validate-client`, `validate-pool-seed`, `validate-pool-tool`, `validate-changelog`), the session-log scanner, the two ghost-path diagnostics, and `release-assets`; the full list is in `AGENTS.md` |
+| `scripts/` | the validators (`validate-project-skill`, `validate-patch`, `validate-preset-pool`, `validate-client`, `validate-pool-seed`, `validate-pool-tool`, `validate-roster-filter`, `validate-changelog`), the session-log scanner, the ghost-path diagnostics, and `release-assets`; the full list is in `AGENTS.md` |
 | `docs/` | verification report, acceptance runbook, release notes, and upstream drafts |
 | `docs/Knowledge/` | reusable DSH/host/publishing facts, indexed by its `README.md` |
 | `AGENTS.md` | conventions for coding agents |
@@ -40,17 +40,18 @@ the Agent presets, their localized docs, and the verification scripts.
 ## Setup and checks
 
 ```sh
-npm install                     # installs js-yaml for the validators (devDependency only)
-npm run validate                # patch structure + every !!js expression, the
+npm install                     # installs js-yaml (validators) and zod (Host preset-label half)
+npm run validate                # tracked project skill present + patch structure + every !!js expression, the
                                 # lead-presets.json allowlist and persona fixtures,
                                 # the browser-artifact smoke check, the pool seeding
                                 # rules, the pool tool, and the changelog structure
 npm run validate:preset-pool    # only the allowlist + persona fixtures
-npm run validate:client         # only the browser-artifact smoke check
+npm run validate:client         # only the preset-label unit (browser artifact + Host projection)
 npm run validate:pool-seed      # only the seeding/upgrade rules
 npm run validate:pool-tool      # only the preset_pool tool
 npm run validate:roster-filter  # only the internal-role roster filter
 npm run validate:changelog      # only CHANGELOG.md structure
+npm run validate:project-skill  # only the tracked .agents skill file presence check
 ```
 
 There is no test suite: the validators plus a manual acceptance run
@@ -76,16 +77,26 @@ checks. CI runs `npm run validate` on every push and pull request.
 ### Changing the patch or a preset
 
 - Keep the patch **insert-only** and never patch `preset-standard` or the Host
-  rows; a bare `tool-subagent` / `delegation` id in a profile patch hits the
-  wrong row.
-- Keep `lead` a faithful copy of the shipped `standard` plugin list plus exactly
-  three intentional changes: the spawn row's `allowedAgentPresets`, the persona
-  `prefix`, and the `tool-preset-pool` row. Both expressions are `!!js` values
+  rows; a bare `tool-subagent` id in a profile patch hits a row owned by another
+  layer.
+- Keep `lead` a faithful copy of the shipped `standard` plugin list plus the
+  intentional changes: the spawn row's `allowedAgentPresets`, the persona
+  `prefix` and static `suffix` discipline, the `tool-office` compatibility row
+  beside the shipped
+  `tool-document` row, and the `tool-preset-pool` row. DSH 0.4.0's `standard`
+  has no `delegation` group or workflow rows: keep `tool-subagent-control`,
+  `tool-subagent`, and `tool-subagent-fork` at top level and include
+  `progress-updates`. Both expressions are `!!js` values
   reading `<profile>/lead-presets.json`: `allowedAgentPresets` filters ids
   to `^[a-z0-9-]+$`, de-duplicates them, and returns `worker`, `reader`,
   `researcher`, `reviewer`, `verifier`, `cordis` on every failure (a missing
   file, bad JSON, a non-array, an empty result, a throwing read); the persona
-  `prefix` adds one routing line per `{ id, note }`. Keep the config read
+  `prefix` adds one routing line per `{ id, note }`. The persona `suffix` is a
+  plain YAML block scalar holding the orchestration discipline; keep it free of
+  OMO/OpenCode-only tokens and of lines starting with `- `, because a line with
+  that prefix would collide with the routing-note format if the text were moved
+  into `prefix`. `scripts/validate-patch.cjs` pins the suffix markers, banned
+  tokens, line width (<=200 characters), and a 3500-character budget. Keep the config read
   synchronous — config resolution is — and keep each fallback itself a valid
   non-empty config value: the tool schema requires at least one id. The file is
   profile state and never ships.
@@ -93,7 +104,7 @@ checks. CI runs `npm run validate` on every push and pull request.
   inheritance, so it can drift when DSH changes `standard`. When bumping
   `engines.dsh` or trying a new DSH release, diff `lead/preset.patch.yml` against
   that release's `standard` preset rows and fold in every change other than the
-  three listed above. No CI check can see this — `validate` runs offline.
+  intentional changes listed above. No CI check can see this — `validate` runs offline.
 - Rows are **subpath plugins** because the Plugins page derives each row's title
   and description from its module specifier; keep the matching
   `<preset>/locale/{en,zh}.json` pair when you add or rename a row.
@@ -161,7 +172,7 @@ To add a **preset**, touch its own unit plus the manifest and the check:
    preset pool").
 4. Decide whether it is an internal role: teammate presets belong in
    `roster-filter/cordis.patch.yml` `hidden` (the validator pins that list to the
-   declared presets minus `lead`), and `README.md` / `README.zh.md` table.
+   declared presets minus `lead`), and `README.md` / `README-zh.md` table.
 5. `npm run validate`.
 
 To add a **host/tool row**, create its unit folder with a `cordis.patch.yml`, list
@@ -179,11 +190,11 @@ relative to the patch file.
 - The plugin name is English in every locale; localize descriptions in
   `locale/*.json` and `<preset>/locale/*.json`.
 - `meta.detail` names the README of that language (`README.md`,
-  `README.zh.md`); keep both READMEs in sync. Relative image destinations in a
+  `README-zh.md`); keep both READMEs in sync. Relative image destinations in a
   README resolve beside that document on the detail page, so screenshots live in
   `assets/` and stay in `package.json` `files`.
 - Keep the bilingual pairs consistent with the project skill
-  `.agents/skills/bilingual-sync/SKILL.md`: `README.md` ↔ `README.zh.md` (both
+  `.agents/skills/bilingual-sync/SKILL.md`: `README.md` ↔ `README-zh.md` (both
   committed) and `AGENTS.md` → `docs/Agents-zh.md` (local reading mirror,
   git-ignored — never commit it).
 - Preset roster cards show the declaration strings as-is — DSH does not localize
@@ -217,10 +228,10 @@ Before handing a README change over, check:
   `standard`, assignable preset pool, installation, usage, contributing, license.
   No agent-team collaboration claims. Rollback lives in the release notes
   (`docs/releases/<version>.md`), not in the README.
-- Lead vs `standard` names all three additions (`allowedAgentPresets`, the
-  persona routing lines, and `preset_pool`), the deliberate differences (no
-  `tool-cordis`, `apply_patch` disabled, the Office compatibility row), and the
-  copy caveat; the table repeats that.
+- Lead vs `standard` names all additions (`allowedAgentPresets`, the persona
+  routing lines, `preset_pool`, and `preset_visibility`), the deliberate
+  differences (no `tool-cordis`, the Office compatibility row), and the copy
+  caveat; the table repeats that.
 - Installation lists the UI path first (插件 → 添加插件, npm name / GitHub
   address / local path) and the CLI second.
 - Examples use `@latest`; a pinned example version matches the current release.

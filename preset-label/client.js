@@ -13,10 +13,13 @@
  *   registration is silently dead on every later release: the slot no longer
  *   exists, nothing throws, and the preset line never renders.
  * - This module therefore registers its own activity on the shipped
- *   `sessionPanelActivities` service and shows one row per preset:
- *   `<preset id> ×<count>`, with the labels of the children running it in the
- *   row's hover card (the panel owns row markup, so a row carries one line and
- *   the rest moves into its details card).
+ *   `sessionPanelActivities` service and shows one row per preset. Each row
+ *   aggregates its children's real states (from the Session status service and
+ *   the child's `subagentTiming` / preset-label turn-outcome projections):
+ *   `running`, `failed`, `interrupted` (`canceled` in the panel), `done`, or
+ *   `inactive`. The row's icon follows the highest-priority state, its inline
+ *   text spells out the state counts so an icon is never the only signal, and
+ *   its hover card lists every child with its own state and label.
  * - The row text of the shipped `subagents` activity is composed by that
  *   package and has no slot, so this module also fills the shipped per-row
  *   hover-card body slot for the `subagents` activity (keyed by the activity
@@ -27,11 +30,15 @@
  *   nothing at all, so the panel looks exactly as shipped until a child records
  *   a preset.
  *
- * Data comes from two Session projections the Host already computes: every
- * Session's `subagentCatalog` (its children and their labels, traversed across
- * all reachable descendants) and each child's `agentPreset`. Subscribing to the
- * panel triggers one refresh of the parent's projections, so a first open may
- * briefly render nothing and fill in on the next state update.
+ * Data comes from three shipped Session sources: every Session's
+ * `subagentCatalog` (its children and their labels, traversed across reachable
+ * descendants), each child's `agentPreset` / `subagentTiming` summary
+ * projections, and the live Session status map (`uiSession:sessionStatus`). The
+ * Host half of this unit adds one summary projection,
+ * `presetSelectTurnOutcome`, so error endings are distinguishable from
+ * interrupted or normally completed turns. Subscribing to the panel triggers
+ * one refresh of the parent's projections, so a first open may briefly render
+ * nothing and fill in on the next state update.
  */
 window.__ModuleLoader__.load({
   id: 'dsh-subagent-preset-select',
@@ -42,25 +49,71 @@ window.__ModuleLoader__.load({
     const ACTIVITY_ID = 'subagent-presets'
     /** Section order: directly after the shipped subagents activity (200). */
     const SECTION_ORDER = 210
-    /** Section title, resolved through the client locale fallback chain. */
-    const SECTION_TITLE = { en: 'Subagent presets', zh: '子智能体预设' }
     /** Shipped subagents activity id; also the keyed slot entry for its rows. */
     const SUBAGENTS_ACTIVITY_ID = 'subagents'
     /** Shipped slot for one activity item's custom hover-card body. */
     const ROW_DETAILS_SLOT = 'conversation.session.panel.activity.item.details'
-    /** Locale namespace of the hover-card copy passed to the slot seat. */
+    /** Locale namespace of this activity's dictionaries and hover-card copy. */
     const HOVER_NS = 'subagent-preset-select'
     /** Hover-card line naming one subagent row's preset. */
     const HOVER_PRESET_KEY = 'hover.preset'
-    /** English and Chinese dictionaries for the hover-card line. */
-    const HOVER_DICTS = {
-      en: { [HOVER_PRESET_KEY]: 'Preset: {preset}' },
-      zh: { [HOVER_PRESET_KEY]: '预设：{preset}' },
+    /** Summary projection key registered by this unit's Host half. */
+    const TURN_OUTCOME_KEY = 'presetSelectTurnOutcome'
+    /** State kinds in priority order (first present kind drives the row icon). */
+    const KIND_ORDER = ['running', 'failed', 'interrupted', 'done', 'inactive']
+    /** Map our state kinds onto the Session panel's activity status vocabulary. */
+    const PANEL_STATUS = {
+      running: 'running',
+      failed: 'failed',
+      interrupted: 'canceled',
+      done: 'done',
+      inactive: 'inactive',
     }
-    /** Separator between two child labels inside one preset group. */
-    const JOIN = '\u3001'
-    /** Multiplication sign of the `×<count>` heading. */
-    const TIMES = '\u00d7'
+    /**
+     * English and Chinese dictionaries for the activity section and the
+     * hover-card line. Every count phrase names the state, so a row is readable
+     * without decoding its icon; `inactive` explains that no run is recorded yet.
+     */
+    const HOVER_DICTS = {
+      en: {
+        'section.title': 'Subagent presets',
+        [HOVER_PRESET_KEY]: 'Preset: {preset}',
+        'row.label': '{preset} ×{count} · {summary}',
+        'card.title': '{preset} ×{count}',
+        'summary.separator': ', ',
+        'summary.count.running': '{count} running',
+        'summary.count.failed': '{count} failed',
+        'summary.count.interrupted': '{count} interrupted',
+        'summary.count.done': '{count} done',
+        'summary.count.unrecorded': '{count} with no run recorded yet',
+        'summary.inactiveOnly': '{count} not running (no run recorded yet)',
+        'state.running': 'Running',
+        'state.failed': 'Failed',
+        'state.interrupted': 'Interrupted',
+        'state.done': 'Done',
+        'state.inactive': 'Not running (no run recorded yet)',
+        'detail.line': '{state} · {label}',
+      },
+      zh: {
+        'section.title': '子智能体预设',
+        [HOVER_PRESET_KEY]: '预设：{preset}',
+        'row.label': '{preset} ×{count} · {summary}',
+        'card.title': '{preset} ×{count}',
+        'summary.separator': '，',
+        'summary.count.running': '{count} 个运行中',
+        'summary.count.failed': '{count} 个失败',
+        'summary.count.interrupted': '{count} 个已中断',
+        'summary.count.done': '{count} 个已完成',
+        'summary.count.unrecorded': '{count} 个尚无运行记录',
+        'summary.inactiveOnly': '{count} 个未运行（尚无运行记录）',
+        'state.running': '运行中',
+        'state.failed': '失败',
+        'state.interrupted': '已中断',
+        'state.done': '已完成',
+        'state.inactive': '未运行（尚无运行记录）',
+        'detail.line': '{state} · {label}',
+      },
+    }
     /** Shared empty result: an activity with no rows renders no section. */
     const EMPTY = Object.freeze([])
 
@@ -81,52 +134,158 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * Read one Session's status record from the status snapshot map.
+     * @param {Map|object|undefined} statuses - `uiSession.sessionStatus.getSnapshot()`.
+     * @param {string} id - Session id.
+     * @returns {object|undefined} `{ running, completionFailed, ... }` when present.
+     */
+    function statusOf(statuses, id) {
+      if (statuses === null || statuses === undefined) return undefined
+      if (typeof statuses.get === 'function') return statuses.get(id)
+      return typeof statuses === 'object' ? statuses[id] : undefined
+    }
+
+    /**
+     * Classify one child Session from the facts the client can observe.
+     *
+     * Priority: live running status; then the Host `presetSelectTurnOutcome`
+     * projection (`completed` → done, `error` → failed, anything else → an
+     * interrupted/blocked turn); then the shipped `subagentTiming` fallback
+     * (`lastTurnCompleted` boolean, with `completionFailed` used only when the
+     * outcome projection is unavailable); otherwise the child has no recorded
+     * completed or open turn.
+     * @param {object} entry - `subagentCatalog` entry.
+     * @param {object|undefined} summary - Session summary for the entry.
+     * @param {Map|object|undefined} statuses - live Session status snapshot.
+     * @returns {{ kind: string, time?: number }} state kind and relevant epoch ms.
+     */
+    function childState(entry, summary, statuses) {
+      const record = statusOf(statuses, entry.id)
+      const running = (record?.running ?? summary?.running) === true
+      const timing = summary?.projectionValues?.subagentTiming
+      if (running) {
+        const since = timing?.active?.since
+        const time = Number.isFinite(since)
+          ? since
+          : (Number.isFinite(entry.createdAt) ? entry.createdAt : undefined)
+        return { kind: 'running', time }
+      }
+      const rawOutcome = summary?.projectionValues?.[TURN_OUTCOME_KEY]
+      const outcome = rawOutcome !== null && typeof rawOutcome === 'object' ? rawOutcome : undefined
+      let kind
+      if (outcome !== undefined) {
+        if (outcome.outcome === 'completed') kind = 'done'
+        else if (outcome.outcome === 'error') kind = 'failed'
+        else kind = 'interrupted'
+      } else if (timing?.lastTurnCompleted === true) {
+        kind = 'done'
+      } else if (timing?.lastTurnCompleted === false) {
+        kind = record?.completionFailed === true ? 'failed' : 'interrupted'
+      } else {
+        kind = 'inactive'
+      }
+      let time
+      if (kind !== 'inactive') {
+        if (outcome !== undefined && Number.isFinite(outcome.endedAt)) time = outcome.endedAt
+        else if (Number.isFinite(timing?.lastTurnEndedAt)) time = timing.lastTurnEndedAt
+        else if (Number.isFinite(summary?.updatedAt)) time = summary.updatedAt
+      }
+      return time === undefined ? { kind } : { kind, time }
+    }
+
+    /**
      * Group one Session's reachable descendants by the preset each child
-     * recorded. The traversal is pre-order and cycle-safe; an `external` entry
-     * is neither counted nor descended into.
+     * recorded, with each group's real aggregate state.
+     *
+     * The traversal is pre-order and cycle-safe; an `external` entry is neither
+     * counted nor descended into. Children that record no preset are skipped as
+     * rows but their descendants still belong to the catalog.
      * @param {object} list - `ctx.sessions.list` snapshot.
+     * @param {Map|object|undefined} statuses - live Session status snapshot.
      * @param {string} sessionId - parent Session id.
+     * @param {Function} t - locale translator for this unit's namespace.
      * @returns {readonly object[]} one activity item per preset, in first-seen order.
      */
-    function itemsFor(list, sessionId) {
-      /** Preset id -> child labels, in the order the children were found. */
+    function itemsFor(list, statuses, sessionId, t) {
+      /** Preset id -> children with their classified state, in discovery order. */
       const groups = new Map()
       const visited = new Set([sessionId])
       const visit = (parentId) => {
-        const entries = list.projectionsBySession[parentId]?.values?.subagentCatalog
+        const entries = list?.projectionsBySession?.[parentId]?.values?.subagentCatalog
         if (!Array.isArray(entries)) return
         for (const entry of entries) {
           if (entry === null || entry === undefined) continue
           if (entry.mode === 'external') continue
           if (visited.has(entry.id)) continue
           visited.add(entry.id)
-          const summary = list.byId[entry.id]
+          const summary = list?.byId?.[entry.id]
           const preset = summary?.projectionValues?.agentPreset
           if (typeof preset === 'string' && preset !== '') {
             const label = labelFor(entry, summary)
             if (typeof label === 'string' && label !== '') {
-              const labels = groups.get(preset)
-              if (labels === undefined) groups.set(preset, [label])
-              else labels.push(label)
+              const state = childState(entry, summary, statuses)
+              let children = groups.get(preset)
+              if (children === undefined) {
+                children = []
+                groups.set(preset, children)
+              }
+              children.push({ label, kind: state.kind, time: state.time, order: children.length })
             }
           }
-          // A child that records no preset is skipped as a row, but its own
-          // descendants still belong to this catalog.
           visit(entry.id)
         }
       }
       visit(sessionId)
       if (groups.size === 0) return EMPTY
       const items = []
-      for (const [preset, labels] of groups) {
+      for (const [preset, children] of groups) {
+        const counts = { running: 0, failed: 0, interrupted: 0, done: 0, inactive: 0 }
+        for (const child of children) counts[child.kind] += 1
+        const groupKind = KIND_ORDER.find((kind) => counts[kind] > 0) ?? 'inactive'
+        const parts = []
+        for (const kind of KIND_ORDER) {
+          const count = counts[kind]
+          if (count === 0) continue
+          if (kind === 'inactive') {
+            parts.push(t(
+              children.length === count ? 'summary.inactiveOnly' : 'summary.count.unrecorded',
+              { count },
+            ))
+          } else {
+            parts.push(t(`summary.count.${kind}`, { count }))
+          }
+        }
+        const summaryText = parts.join(t('summary.separator'))
+        // A running group shows time since its earliest live child started; a
+        // settled group shows when its latest child settled; an all-inactive
+        // group has no event time to show.
+        let time
+        if (groupKind === 'running') {
+          const times = children
+            .filter((child) => child.kind === 'running' && Number.isFinite(child.time))
+            .map((child) => child.time)
+          if (times.length > 0) time = Math.min.apply(null, times)
+        } else {
+          const times = children
+            .filter((child) => child.kind !== 'inactive' && Number.isFinite(child.time))
+            .map((child) => child.time)
+          if (times.length > 0) time = Math.max.apply(null, times)
+        }
+        const lines = children
+          .slice()
+          .sort((left, right) => KIND_ORDER.indexOf(left.kind) - KIND_ORDER.indexOf(right.kind)
+            || left.order - right.order)
+          .map((child) => t('detail.line', { state: t(`state.${child.kind}`), label: child.label }))
         items.push({
           id: preset,
-          // Presets are configuration, not work in progress, so they show no
-          // live timer; `null` keeps the panel from inventing one.
-          status: 'inactive',
-          text: preset + ' ' + TIMES + labels.length,
-          time: null,
-          details: { description: [labels.join(JOIN)] },
+          status: PANEL_STATUS[groupKind],
+          text: t('row.label', { preset, count: children.length, summary: summaryText }),
+          time: time ?? null,
+          details: {
+            title: t('card.title', { preset, count: children.length }),
+            statusText: summaryText,
+            description: lines,
+          },
         })
       }
       return items
@@ -134,13 +293,18 @@ window.__ModuleLoader__.load({
 
     /**
      * Build the activity's per-Session snapshot: the item list is recomputed
-     * only when the Session store publishes a new snapshot.
+     * only when the Session store, live Session statuses, or locale revision
+     * changes. Subscribing listens to all three sources.
      * @param {object} ctx - browser plugin context.
      * @param {string} sessionId - Session whose reachable descendants to report.
+     * @param {Function} t - locale translator for this unit's namespace.
      * @returns {{ getSnapshot: () => readonly object[], subscribe: (fn: () => void) => () => void }}
      */
-    function observeSession(ctx, sessionId) {
+    function observeSession(ctx, sessionId, t) {
+      const statusSource = () => ctx.uiSession.sessionStatus
       let cachedList
+      let cachedStatuses
+      let cachedRevision = -1
       let cachedItems = EMPTY
       let refreshed = false
       /** Refresh the parent's projections once, without an unhandled rejection. */
@@ -157,16 +321,27 @@ window.__ModuleLoader__.load({
       return {
         getSnapshot() {
           const list = ctx.sessions.list.getSnapshot()
-          if (list !== cachedList) {
+          const statuses = statusSource().getSnapshot()
+          const revision = typeof ctx.locale.getSnapshot === 'function'
+            ? (ctx.locale.getSnapshot().revision ?? 0)
+            : 0
+          if (list !== cachedList || statuses !== cachedStatuses || revision !== cachedRevision) {
             cachedList = list
-            cachedItems = itemsFor(list, sessionId)
+            cachedStatuses = statuses
+            cachedRevision = revision
+            cachedItems = itemsFor(list, statuses, sessionId, t)
           }
           return cachedItems
         },
         subscribe(listener) {
-          const off = ctx.sessions.list.subscribe(listener)
+          const offs = [ctx.sessions.list.subscribe(listener), statusSource().subscribe(listener)]
+          if (typeof ctx.locale.subscribe === 'function') offs.push(ctx.locale.subscribe(listener))
           refresh()
-          return off
+          return () => {
+            for (const off of offs) {
+              if (typeof off === 'function') off()
+            }
+          }
         },
       }
     }
@@ -197,9 +372,10 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      // Both are read lazily inside `observe`/`title`, but they must exist for
-      // the plugin to load at all: without `sessions` there is nothing to group.
-      inject: ['sessions', 'locale', 'slots'],
+      // All are read lazily inside `apply`/`observe`/`title`, but must exist
+      // for the plugin to load at all: without sessions or the status service
+      // there is no state to report.
+      inject: ['sessions', 'locale', 'slots', 'uiSession', 'uiSession:sessionStatus'],
       /**
        * Register the preset activity. `ctx.inject` waits for the Session panel
        * service, so load order against `dsh-client-ui-session-panel` does not
@@ -209,17 +385,19 @@ window.__ModuleLoader__.load({
       apply(ctx) {
         ctx.effect(
           () => ctx.locale.register(HOVER_NS, HOVER_DICTS),
-          'subagent-preset-select: hover locale',
+          'subagent-preset-select: locale',
         )
+        const t = ctx.locale.bind(HOVER_NS)
         ctx.inject(['sessionPanelActivities'], (scope) => {
           scope.effect(() => scope.sessionPanelActivities.register({
             id: ACTIVITY_ID,
             order: SECTION_ORDER,
-            // The header island reports ongoing work; a preset roster is static
-            // reference information and has no business there.
+            // The header island reports ongoing work; this roster is reference
+            // information and already has a live ongoing count in the shipped
+            // subagents activity.
             showOnIsland: false,
-            title: () => ctx.locale.resolveText(SECTION_TITLE),
-            observe: (sessionId) => observeSession(ctx, sessionId),
+            title: () => t('section.title'),
+            observe: (sessionId) => observeSession(ctx, sessionId, t),
           }), 'subagent-preset-select: preset activity')
         })
         ctx.slots.inject(

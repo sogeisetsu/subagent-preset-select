@@ -1,11 +1,14 @@
 /**
- * The agent-facing `preset_pool` tool, mounted by the Lead preset.
+ * The agent-facing `preset_pool` and `preset_visibility` tools, mounted by the
+ * Lead preset.
  *
- * The pool file lives in the profile directory, outside the workspace the
- * session file tools may write, so the agent cannot edit it with `write` or a
- * shell. This tool runs in the Host process (like the seeder) and owns exactly
- * one file: `<profile>/lead-presets.json`. It can add, rewrite, and remove pool
- * entries; it never touches any other path.
+ * Both profile files live outside the workspace the session file tools may
+ * write, so the agent cannot edit them with `write` or a shell. This module
+ * runs in the Host process (like the seeder) and owns exactly two files:
+ * `<profile>/lead-presets.json` (preset_pool: add, rewrite, and remove pool
+ * entries) and `<profile>/subagent-only-presets.json` (preset_visibility: the
+ * ids hidden from the human pickers, read by roster-filter). It never touches
+ * any other path.
  *
  * `list` reports the effective pool: when the file is missing, unreadable, or
  * has no usable entry, it shows the built-in fallback the Lead rows actually
@@ -41,6 +44,99 @@ export const inject = ['tools']
 
 /** Package that gives a child send_message / list_agents / wait_agent in a team. */
 const CONTROL_PACKAGE = '@deepseek-ai/dsh-tool-subagent-control'
+
+/** User-editable visibility list read by roster-filter; profile state only. */
+export const VISIBILITY_FILE = 'subagent-only-presets.json'
+/** Fallback ids when the visibility file is missing/invalid (matches roster-filter's row default). */
+export const DEFAULT_SUBAGENT_ONLY = ['worker', 'reader', 'researcher', 'reviewer', 'verifier']
+
+const VISIBILITY_ID_PATTERN = /^[a-z0-9-]+$/
+
+/**
+ * Normalize a visibility list (ids only, unlike pool entries).
+ * @param {unknown} input a JSON value or agent-supplied array
+ * @param {{ strict?: boolean }} [options] strict rejects the first invalid entry
+ * @returns {{ ids: string[], issues: string[] } | { error: string }}
+ */
+function normalizeVisibilityList(input, { strict = false } = {}) {
+  if (!Array.isArray(input)) {
+    return strict
+      ? { error: 'subagent_only must be a JSON array of preset ids' }
+      : { ids: [], issues: ['the subagent-only list must be a JSON array'] }
+  }
+  const ids = []
+  const issues = []
+  const seen = new Set()
+  for (const entry of input) {
+    if (typeof entry !== 'string' || !VISIBILITY_ID_PATTERN.test(entry)) {
+      if (strict) return { error: `invalid preset id: ${JSON.stringify(entry)} (lowercase letters, digits, and hyphens only)` }
+      issues.push(`ignored invalid subagent-only entry: ${JSON.stringify(entry)}`)
+      continue
+    }
+    if (seen.has(entry)) {
+      issues.push(`ignored duplicate subagent-only entry: ${JSON.stringify(entry)}`)
+      continue
+    }
+    seen.add(entry)
+    ids.push(entry)
+  }
+  return { ids, issues }
+}
+
+/**
+ * Read the visibility list like roster-filter does: a valid array is used
+ * as-is (invalid entries dropped, possibly empty); missing/malformed content
+ * falls back to the built-in five ids with an issue (the file is not modified).
+ */
+function readVisibility(dir) {
+  const file = path.join(dir, VISIBILITY_FILE)
+  const fallbackMessage = `using the built-in fallback list (${DEFAULT_SUBAGENT_ONLY.join(', ')})`
+  if (!fs.existsSync(file)) {
+    return {
+      ids: [...DEFAULT_SUBAGENT_ONLY],
+      source: 'missing',
+      issues: [`${VISIBILITY_FILE} was not found; ${fallbackMessage}`],
+    }
+  }
+  let parsed
+  try {
+    parsed = JSON.parse(fs.readFileSync(file, 'utf8'))
+  } catch (error) {
+    return {
+      ids: [...DEFAULT_SUBAGENT_ONLY],
+      source: 'invalid',
+      issues: [`${VISIBILITY_FILE} is not valid JSON (${error.message}); ${fallbackMessage}`],
+    }
+  }
+  if (!Array.isArray(parsed)) {
+    return {
+      ids: [...DEFAULT_SUBAGENT_ONLY],
+      source: 'invalid',
+      issues: [`${VISIBILITY_FILE} must be a JSON array; ${fallbackMessage}`],
+    }
+  }
+  const normalized = normalizeVisibilityList(parsed)
+  return { ids: normalized.ids, source: 'current', issues: normalized.issues }
+}
+
+/**
+ * Warn (never block) when a listed id is not currently declared. A visibility
+ * id may name a custom preset whose bundle is not installed/enabled yet, and it
+ * still has to be removable later.
+ */
+function inspectVisibility(inventory, ids) {
+  if (!inventory.available) {
+    return [`could not verify the subagent-only list against declared presets (${inventory.detail})`]
+  }
+  const known = new Set(inventory.entries.map((entry) => entry.id))
+  const issues = []
+  for (const id of ids) {
+    if (!known.has(id)) {
+      issues.push(`unknown preset id "${id}" in the subagent-only list: it is not declared in this DSH profile (it is ignored until such a preset is declared)`)
+    }
+  }
+  return issues
+}
 
 /**
  * Read the file leniently and resolve the effective pool exactly as the Lead
@@ -240,6 +336,47 @@ const DESCRIPTION = [
   'Writes take effect only after the bundle is reloaded (toggle it in Plugins or restart DSH) and a new conversation is started; tell the user that, and do not claim the change is live.',
 ].join(' ')
 
+const VISIBILITY_PARAMETERS = {
+  type: 'object',
+  properties: {
+    action: {
+      type: 'string',
+      enum: ['list', 'set'],
+      description: 'list reads the current effective subagent-only list; set replaces it with `subagent_only`.',
+    },
+    subagent_only: {
+      type: 'array',
+      description:
+        'For set: the complete new list of preset ids that may only be used as subagents. Listed ids are hidden from the new-session preset picker and the Settings → Agent preset roster but remain assignable by Lead through agent_preset; unlisted presets (including custom presets) can start main-agent sessions. Pass [] to show every preset. Ids are lowercase letters, digits, and hyphens; duplicates are dropped; unknown ids are allowed with a warning so stale or not-yet-declared ids can be removed or pre-listed.',
+      items: { type: 'string', description: 'Preset id, e.g. worker or my-reviewer.' },
+    },
+  },
+  required: ['action'],
+  additionalProperties: false,
+}
+
+const VISIBILITY_OUTPUT_SCHEMA = {
+  type: 'object',
+  properties: {
+    subagentOnly: { type: 'array', items: { type: 'string' } },
+    source: { type: 'string', enum: ['current', 'missing', 'invalid'] },
+    reloadRequired: { type: 'boolean' },
+    message: { type: 'string' },
+    issues: { type: 'array', items: { type: 'string' } },
+  },
+  required: ['subagentOnly', 'source', 'reloadRequired', 'message', 'issues'],
+  additionalProperties: false,
+}
+
+const VISIBILITY_DESCRIPTION = [
+  'Read or replace the subagent-only preset list that controls which presets can start a main-agent session.',
+  'The list lives in subagent-only-presets.json in the DSH profile directory. Listed preset ids are hidden from the new-session preset picker and the Settings → Agent preset roster, but Lead can still assign them through the agent_preset parameter of the subagent tool; unlisted presets (including custom presets) can start a main-agent session.',
+  '`list` reports the effective list: when the file is missing or unreadable it shows the built-in fallback (worker, reader, researcher, reviewer, verifier) and lists issues; issues also flag entries that are not declared presets or that were ignored.',
+  'Use `set` with the complete new id list; pass [] to show every preset. Ids must be lowercase letters, digits, and hyphens; duplicates are dropped. A preset that is currently the default stays visible even when listed.',
+  'Writes take effect only after the bundle is reloaded (toggle it in Plugins or restart DSH) and a new conversation is started; tell the user that, and do not claim the change is live.',
+  'This is a selection-surface filter, not a host-level permission.',
+].join(' ')
+
 function poolSummary(label, presets, source) {
   const lines = presets.map((preset) => (preset.note === undefined ? `- ${preset.id}` : `- ${preset.id}: ${preset.note}`))
   return `${label} (${source}, ${presets.length}):\n${lines.join('\n')}`
@@ -247,6 +384,19 @@ function poolSummary(label, presets, source) {
 
 function messageWithIssues(label, presets, source, issues) {
   const parts = [poolSummary(label, presets, source)]
+  if (issues.length > 0) parts.push(`Issues:\n${issues.map((issue) => `- ${issue}`).join('\n')}`)
+  return parts.join('\n\n')
+}
+
+function visibilitySummary(label, ids, source) {
+  const lines = ids.length === 0
+    ? ['- (none — every preset can start a main-agent session)']
+    : ids.map((id) => `- ${id}`)
+  return `${label} (${source}, ${ids.length}):\n${lines.join('\n')}`
+}
+
+function visibilityMessage(label, ids, source, issues) {
+  const parts = [visibilitySummary(label, ids, source)]
   if (issues.length > 0) parts.push(`Issues:\n${issues.map((issue) => `- ${issue}`).join('\n')}`)
   return parts.join('\n\n')
 }
@@ -311,13 +461,86 @@ export function apply(ctx, config = {}) {
       throw new Error('action must be "list" or "set"')
     },
   }
-  ctx.effect(() => ctx.tools.register(definition), 'subagent-preset-select: preset_pool tool')
-  // A pool write changes what the Lead prompt injects in later sessions, so ask
-  // the user before the Host dispatches a `set`. The Host pipeline turns an ask
-  // into a real approval request and denies when no approval channel exists.
+  const visibilityDefinition = {
+    name: 'preset_visibility',
+    description: VISIBILITY_DESCRIPTION,
+    parameters: VISIBILITY_PARAMETERS,
+    output: {
+      schema: VISIBILITY_OUTPUT_SCHEMA,
+      render(_args, value) {
+        return [{ type: 'text', text: value.message }]
+      },
+    },
+    async execute(args) {
+      const action = args !== null && typeof args === 'object' ? args.action : undefined
+      if (action === 'list') {
+        const visibility = readVisibility(dir)
+        const inventory = await readPresetInventory(ctx)
+        const issues = [...visibility.issues, ...inspectVisibility(inventory, visibility.ids)]
+        const label = visibility.source === 'missing' || visibility.source === 'invalid'
+          ? 'Effective subagent-only list (built-in fallback)'
+          : 'Current subagent-only list'
+        return {
+          subagentOnly: visibility.ids,
+          source: visibility.source,
+          reloadRequired: false,
+          issues,
+          message: visibilityMessage(label, visibility.ids, visibility.source, issues),
+        }
+      }
+      if (action === 'set') {
+        const normalized = normalizeVisibilityList(args.subagent_only, { strict: true })
+        if ('error' in normalized) throw new Error(normalized.error)
+        try {
+          writeTextAtomic(path.join(dir, VISIBILITY_FILE), `${JSON.stringify(normalized.ids, null, 2)}\n`)
+        } catch (error) {
+          throw new Error(`could not write ${VISIBILITY_FILE}: ${error.message}`)
+        }
+        const inventory = await readPresetInventory(ctx)
+        const issues = [...normalized.issues, ...inspectVisibility(inventory, normalized.ids)]
+        const message = `${visibilityMessage('Subagent-only list updated', normalized.ids, 'current', issues)}\n\nReload the bundle (toggle it in Plugins, or restart DSH) and start a new conversation for the change to take effect.`
+        return {
+          subagentOnly: normalized.ids,
+          source: 'current',
+          reloadRequired: true,
+          issues,
+          message,
+        }
+      }
+      throw new Error('action must be "list" or "set"')
+    },
+  }
+  ctx.effect(() => {
+    const disposePool = ctx.tools.register(definition)
+    const disposeVisibility = ctx.tools.register(visibilityDefinition)
+    return () => {
+      if (typeof disposeVisibility === 'function') disposeVisibility()
+      if (typeof disposePool === 'function') disposePool()
+    }
+  }, 'subagent-preset-select: preset_pool and preset_visibility tools')
+  // A set on either tool changes future Lead prompts/visibility, so ask the user
+  // before the Host dispatches it. The Host pipeline turns an ask into a real
+  // approval request and denies when no approval channel exists.
   ctx.on('tools/pre-execute', async (exec, next) => {
+    const args = exec?.arguments
+    if (exec?.name === 'preset_visibility') {
+      if (args === null || typeof args !== 'object' || args.action !== 'set') return next()
+      const requested = Array.isArray(args.subagent_only)
+        ? args.subagent_only.filter((id) => typeof id === 'string')
+        : []
+      const summary = requested.length === 0
+        ? '(none — every preset will be visible)'
+        : requested.slice(0, 8).join(', ') + (requested.length > 8 ? ', …' : '')
+      return {
+        kind: 'ask',
+        reason: `Replace the subagent-only preset list ${VISIBILITY_FILE} with: ${summary}. Listed presets will be hidden from the human new-session and Settings pickers for future sessions.`,
+        displayReason: {
+          en: `Allow the agent to replace the subagent-only preset list (${summary})? Listed presets are hidden from the new-session and Settings preset pickers.`,
+          zh: `允许 Agent 替换仅作 subagent 的预设名单（${summary}）吗？名单中的预设会从新建会话与设置页预设选择器隐藏。`,
+        },
+      }
+    }
     if (exec?.name !== 'preset_pool') return next()
-    const args = exec.arguments
     if (args === null || typeof args !== 'object' || args.action !== 'set') return next()
     const requested = Array.isArray(args.presets)
       ? args.presets

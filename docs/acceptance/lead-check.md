@@ -43,13 +43,13 @@ New-Item -ItemType Directory -Force '<repo>\verification\raw' | Out-Null
   "description": "Probe worker preset",
   "name": "wprobe",
   "agent_preset": "worker",
-  "prompt": "你被用来验证 worker preset 是否生效。请只做一件事：从你自己的工具定义（上下文里每个工具的名称与描述）列出你自己可见的全部工具——不要调用 cordis_inspect_query（只有 cordis preset 挂载它）——然后把结果写成 JSON 文件 <repo>\\verification\\raw\\02-wprobe.json，内容形如 {\"toolNames\":[...],\"hasWrite\":true,\"hasEdit\":true,\"hasSubagent\":false,\"hasSendMessage\":true,\"hasListAgents\":true,\"hasWaitAgent\":true,\"personaFirstLine\":\"<你自己的系统提示第一句原文>\"}。hasXxx 按工具名精确判断。写完后回复 PROBE-WORKER-DONE。"
+  "prompt": "你被用来验证 worker preset 是否生效。请只做一件事：从你自己的工具定义（上下文里每个工具的名称与描述）列出你自己可见的全部工具——不要调用 cordis_inspect_query（只有 cordis preset 挂载它）——然后把结果写成 JSON 文件 <repo>\\verification\\raw\\02-wprobe.json，内容形如 {\"toolNames\":[...],\"hasWrite\":true,\"hasEdit\":true,\"hasApplyPatch\":true,\"hasWeb\":true,\"hasSubagent\":false,\"hasSendMessage\":true,\"hasListAgents\":true,\"hasWaitAgent\":true,\"personaFirstLine\":\"<你自己的系统提示第一句原文>\"}。hasXxx 按工具名精确判断。写完后回复 PROBE-WORKER-DONE。"
 }
 ```
 
 等它结束后，读取 `verification/raw/02-wprobe.json`，并把创建该子智能体的工具返回（`started subagent wprobe`）和该文件内容记进汇总。
 
-判定点：`hasWrite/hasEdit/hasSendMessage/hasListAgents/hasWaitAgent` 为 true，`hasSubagent` 为 false，`personaFirstLine` 是 worker 人设（形如 `You are a worker subagent ...`）。
+判定点：`hasWrite/hasEdit/hasApplyPatch/hasWeb/hasSendMessage/hasListAgents/hasWaitAgent` 为 true，`hasSubagent` 为 false，`personaFirstLine` 是 worker 人设（形如 `You are a worker subagent ...`）。
 
 ## 3. 验收 2b：省略 `agent_preset` 时继承父 preset
 
@@ -63,7 +63,7 @@ New-Item -ItemType Directory -Force '<repo>\verification\raw' | Out-Null
 }
 ```
 
-判定点：`subagentHasAgentPreset` 为 true（说明它继承到了 lead 的工具定义），`personaFirstLine` 是 lead/standard 的 `You are a coding agent ...`。
+判定点：`subagentHasAgentPreset` 为 true（说明它继承到了 lead 的工具定义），`personaFirstLine` 是 lead/standard 的 `You are a coding agent ...`。若 Lead 人格带有静态编排纪律，还可让该子智能体复述其系统提示中是否出现 `<Role>` / `<Workflow>` / `<Recovery>` / `<Communication>` 标记；这仅是行为线索，不能替代 Host 侧或离线断言验证。
 
 ## 4. 验收 3a：`agent_preset: reader` 的队友
 
