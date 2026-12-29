@@ -679,6 +679,12 @@ message is lost.
   one with `git worktree remove <path>` rather than deleting the directory.
 - Windows: if `pwsh`/`git` fail with `windows-acl workspace grant failed`, run the
   repair script of the `diagnose-windows-sandbox-acl` skill first.
+- Delete temporary files when they are no longer needed. Scratch scripts, npm
+  caches, install-test directories, and staged release assets are not part of the
+  repository (most live under the git-ignored `verification/`); remove them once
+  they have served their purpose instead of leaving them for a later cleanup.
+  Keep only evidence a current verification report cites (for example
+  `verification/raw/`), and check `git status --ignored` before ending a session.
 
 ## More instructions
 
