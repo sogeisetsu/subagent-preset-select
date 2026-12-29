@@ -32,7 +32,7 @@ the Agent presets, their localized docs, and the verification scripts.
 | `pool/` | the Host-only unit that seeds `<profile>/lead-presets.json` and keeps it in sync while the user has not edited it (`index.js`, `cordis.patch.yml`, `locale/`, `icon.svg`) |
 | `locale/{en,zh}.json` | bundle card text and the per-language `meta.detail` |
 | `assets/` | README images the plugin detail page shows: relative destinations resolve beside the selected README, so these files ship through `package.json` `files` |
-| `scripts/` | the validators (`validate-patch`, `validate-preset-pool`, `validate-client`, `validate-pool-seed`, `validate-pool-tool`, `validate-changelog`), the session-log scanner, the two ghost-path diagnostics, and `release-assets`; the full list is in `AGENTS.md` |
+| `scripts/` | the validators (`validate-project-skill`, `validate-patch`, `validate-preset-pool`, `validate-client`, `validate-pool-seed`, `validate-pool-tool`, `validate-roster-filter`, `validate-changelog`), the session-log scanner, the ghost-path diagnostics, and `release-assets`; the full list is in `AGENTS.md` |
 | `docs/` | verification report, acceptance runbook, release notes, and upstream drafts |
 | `docs/Knowledge/` | reusable DSH/host/publishing facts, indexed by its `README.md` |
 | `AGENTS.md` | conventions for coding agents |
@@ -41,7 +41,7 @@ the Agent presets, their localized docs, and the verification scripts.
 
 ```sh
 npm install                     # installs js-yaml (validators) and zod (Host preset-label half)
-npm run validate                # patch structure + every !!js expression, the
+npm run validate                # tracked project skill present + patch structure + every !!js expression, the
                                 # lead-presets.json allowlist and persona fixtures,
                                 # the browser-artifact smoke check, the pool seeding
                                 # rules, the pool tool, and the changelog structure
@@ -51,6 +51,7 @@ npm run validate:pool-seed      # only the seeding/upgrade rules
 npm run validate:pool-tool      # only the preset_pool tool
 npm run validate:roster-filter  # only the internal-role roster filter
 npm run validate:changelog      # only CHANGELOG.md structure
+npm run validate:project-skill  # only the tracked .agents skill file presence check
 ```
 
 There is no test suite: the validators plus a manual acceptance run

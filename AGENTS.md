@@ -13,8 +13,8 @@ acceptance runs.
 
 ```sh
 npm install                 # installs js-yaml (validators) and zod (Host preset-label half)
-npm run validate            # validate-patch.cjs, validate-preset-pool.cjs,
-                            # validate-client.cjs, validate-pool-seed.cjs, validate-pool-tool.cjs, validate-roster-filter.cjs, validate-changelog.cjs: parses
+npm run validate            # validate-project-skill.cjs, validate-patch.cjs, validate-preset-pool.cjs,
+                            # validate-client.cjs, validate-pool-seed.cjs, validate-pool-tool.cjs, validate-roster-filter.cjs, validate-changelog.cjs: checks the tracked project skill is present, parses
                             # the patch, compiles every !!js expression, asserts
                             # the declarations, the preset-label Host projection and browser artifact, the pool
                             # expression and persona text, the seeding rules, the pool tool, the internal-role filter, and the changelog
@@ -27,6 +27,7 @@ npm run validate:pool-seed  # only the pool seeding/upgrade/merge rules (13 case
 npm run validate:pool-tool  # only the preset_pool/preset_visibility tools (registration, list/set, rejections)
 npm run validate:roster-filter # only the internal-role roster filter unit
 npm run validate:changelog  # only CHANGELOG.md structure (headings, order, compare links)
+npm run validate:project-skill # only the tracked .agents/skills/bilingual-sync/SKILL.md presence check
 npm run release:assets      # builds the release tarball + zip + SHA256SUMS under verification/release/v<version>/
 node scripts/scan-sessions.cjs <encoded-workspace-dir>
                             # decodes this workspace's DSH session logs into
@@ -270,8 +271,8 @@ pwsh -NoProfile -File scripts/find-handle-holder.ps1 -Path <path>
 - `locale/{en,zh}.json` holds the bundle card text and `meta.detail`, which points
   at `README.md` (en) or `README-zh.md` (zh) so the Plugins detail page follows the
   Harness UI language.
-- `scripts/` holds the checks and triage tools above (`validate-patch.cjs`,
-  `validate-preset-pool.cjs`, `validate-client.cjs`, `validate-pool-seed.cjs`,
+- `scripts/` holds the checks and triage tools above (`validate-project-skill.cjs`,
+  `validate-patch.cjs`, `validate-preset-pool.cjs`, `validate-client.cjs`, `validate-pool-seed.cjs`,
   `validate-pool-tool.cjs`, `validate-roster-filter.cjs`, `validate-changelog.cjs`,
   `scan-sessions.cjs`, `find-locked-paths.cjs`, `find-handle-holder.ps1`,
   `release-assets.cjs`), plus `lib/patch-io.cjs` — the shared reader that swaps
@@ -656,7 +657,9 @@ message is lost.
   then `git checkout -- <path>`. Never rewrite permissions: it cannot succeed —
   and a permission change on the wrong object destroys the evidence that would
   have named the cause. Expect this around a `link:` → registry switch, the same
-  window in which the Junction above appears.
+  window in which the Junction above appears. `npm run validate` runs
+  `validate-project-skill.cjs` first, so if `.agents/skills/bilingual-sync/SKILL.md`
+  is missing it fails with the restore command above.
 - Published READMEs must not use `<...>` placeholders: npm strips angle-bracket
   tags out of the registry `readme` field, even inside code spans (`<profile>`
   vanished from the 1.5.0 npm page). Write the concrete path or the plain word in

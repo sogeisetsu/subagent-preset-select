@@ -14,7 +14,9 @@
 
 ## [未发布]
 
-（暂无）
+### 内部
+
+- `npm run validate` 新增首项 `validate:project-skill`（`scripts/validate-project-skill.cjs`）：`.agents/skills/bilingual-sync/SKILL.md` 在工作树缺失、不可读、为空或缺少 frontmatter 时立即失败，并打印 `git checkout -- .agents/skills`；如果恢复时报权限不足，提示先完全退出 DSH 释放技能目录监听句柄。`package.json` 校验链、`AGENTS.md`、`CONTRIBUTING.md` 同步更新。
 
 ## [2.2.0] - 2026-12-29
 

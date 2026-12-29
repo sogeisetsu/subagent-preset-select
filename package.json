@@ -64,7 +64,8 @@
     "icon.svg"
   ],
   "scripts": {
-    "validate": "npm run validate:patch && npm run validate:preset-pool && npm run validate:client && npm run validate:pool-seed && npm run validate:pool-tool && npm run validate:roster-filter && npm run validate:changelog",
+    "validate": "npm run validate:project-skill && npm run validate:patch && npm run validate:preset-pool && npm run validate:client && npm run validate:pool-seed && npm run validate:pool-tool && npm run validate:roster-filter && npm run validate:changelog",
+    "validate:project-skill": "node scripts/validate-project-skill.cjs",
     "validate:patch": "node scripts/validate-patch.cjs",
     "validate:preset-pool": "node scripts/validate-preset-pool.cjs",
     "validate:client": "node scripts/validate-client.cjs",
