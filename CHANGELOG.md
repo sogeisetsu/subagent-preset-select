@@ -16,6 +16,7 @@
 
 ### 内部
 
+- `AGENTS.md` 增加 DSH 更新后的兼容性检查清单入口；`docs/Knowledge/dsh-upgrade-compatibility-check.md` 补充按顺序执行的步骤与“已验证版本”声明同步清单。
 - `AGENTS.md` 增加临时文件清理规则：不再需要的一次性脚本、缓存、安装试验目录与发布暂存产物要及时删除，只保留验收报告引用的证据（如 `verification/raw/`）。
 - 优化 README 示意图与发布包内图标体积（ImgBot PR #1）：`assets/subagent-row-preset-hover.png` 无损压缩、像素级一致（43.54 KB → 28.84 KB），9 个 `icon.svg` 仅调整属性顺序与空白、渲染等价；合计 47.29 KB → 32.50 KB。
 
