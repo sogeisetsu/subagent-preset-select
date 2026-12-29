@@ -16,7 +16,7 @@
 
 ### 文档
 
-- 补充 DSH `0.4.0-rc.2` 兼容性审计记录：README（中英）、`AGENTS.md`、`CONTRIBUTING.md` 与 `docs/Knowledge/` 的已验证版本声明更新为 `0.4.0-rc.1` 与 `0.4.0-rc.2`；`docs/verification.md` / `docs/verification.zh.md` 新增审计条目；新增 `docs/Knowledge/dsh-upgrade-compatibility-check.md` 记录升级比对方法；`engines.dsh` 与 peer 范围保持 `>=0.4.0-rc.1`。
+- 补充 DSH `0.4.0-rc.2` 兼容性审计记录：README（中英）、`AGENTS.md`、`CONTRIBUTING.md` 与 `docs/Knowledge/` 的已验证版本声明更新为 `0.4.0-rc.1` 与 `0.4.0-rc.2`；`docs/verification.md` / `docs/verification.zh.md` 新增审计条目；新增 `docs/Knowledge/dsh-upgrade-compatibility-check.md` 记录升级比对方法；`engines.dsh` 与 peer 范围保持 `>=0.4.0-rc.1`。2026-12-29 用户确认在 `0.4.0-rc.2` Desktop 完整重启后 Session 面板分区、悬浮卡与选择器隐藏效果正常。
 
 ### 内部
 

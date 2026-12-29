@@ -439,10 +439,11 @@ its runbook.
   list. `npm run validate` passes; `git status --short` is clean.
 - Not changed: `engines.dsh` and the peer range stay `>=0.4.0-rc.1`; no plugin
   code changes were needed.
-- Not verified: the Desktop visual check of the session-panel activity,
-  hover-card preset line, and picker filtering after a full restart; POSIX
-  `0644` behavior (this host is Windows); and `0.4.1-alpha.1`, which is not the
-  installed release.
+- Desktop UI (user-confirmed, 2026-12-29): after a full restart on `0.4.0-rc.2`,
+  the session-panel activity section, the hover-card preset line, and the picker
+  filtering showed no issues.
+- Not verified: POSIX `0644` behavior (this host is Windows); and
+  `0.4.1-alpha.1`, which is not the installed release.
 
 ## 2.1.0 — Lead orchestration persona (2026-12-28)
 
