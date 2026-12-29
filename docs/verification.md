@@ -420,6 +420,30 @@ its runbook.
   Versioning), so the next release must be MAJOR.
 - Checks: `npm run validate` passes; `git diff --check` clean.
 
+## Unreleased — DSH 0.4.0-rc.2 compatibility audit (2026-12-29)
+
+- Environment: DSH `0.4.0-rc.2` Desktop, profile `desktop`; Cordis 4.3.0 and
+  loader/include 1.3.0. The previous recorded runtime was `0.4.0-rc.1`.
+- Release delta: only POSIX new text-file mode `0600` → `0644`
+  (`dsh-util-file-operations`), the fork-button fix in `ui-chat`, and related
+  layout/style/test/docs/version changes. No change to the shipped `standard`
+  rows (still 27), gateway Remote dispatch, `agentPresetRegistry` methods,
+  `sessionProjections`, `sessionPanelActivities`/slots, tool configs,
+  `pluginPackages`, or Cordis/Loader. Sources: the installed
+  `docs/upgrade-guide/v0.4.0-rc.2/new-text-file-permissions`, the upstream
+  `dsh-v0.4.0-rc.1...dsh-v0.4.0-rc.2` compare, and a `npm pack` column-by-column
+  diff of the plugin-coupled packages against their rc.1 tarballs.
+- Runtime checks: `plugin_manager list_plugins` reports all 9 bundle rows
+  `enabled: true, fiberPhase: active`; `preset_pool list` reports the seeded
+  6-id pool with no issues; `preset_visibility list` reports the current 5-id
+  list. `npm run validate` passes; `git status --short` is clean.
+- Not changed: `engines.dsh` and the peer range stay `>=0.4.0-rc.1`; no plugin
+  code changes were needed.
+- Not verified: the Desktop visual check of the session-panel activity,
+  hover-card preset line, and picker filtering after a full restart; POSIX
+  `0644` behavior (this host is Windows); and `0.4.1-alpha.1`, which is not the
+  installed release.
+
 ## 2.1.0 — Lead orchestration persona (2026-12-28)
 
 Date: 2026-12-28, DSH `0.4.0-rc.1` Desktop, profile `desktop`.

@@ -14,6 +14,10 @@
 
 ## [未发布]
 
+### 文档
+
+- 补充 DSH `0.4.0-rc.2` 兼容性审计记录：README（中英）、`AGENTS.md`、`CONTRIBUTING.md` 与 `docs/Knowledge/` 的已验证版本声明更新为 `0.4.0-rc.1` 与 `0.4.0-rc.2`；`docs/verification.md` / `docs/verification.zh.md` 新增审计条目；新增 `docs/Knowledge/dsh-upgrade-compatibility-check.md` 记录升级比对方法；`engines.dsh` 与 peer 范围保持 `>=0.4.0-rc.1`。
+
 ### 内部
 
 - `npm run validate` 新增首项 `validate:project-skill`（`scripts/validate-project-skill.cjs`）：`.agents/skills/bilingual-sync/SKILL.md` 在工作树缺失、不可读、为空或缺少 frontmatter 时立即失败，并打印 `git checkout -- .agents/skills`；如果恢复时报权限不足，提示先完全退出 DSH 释放技能目录监听句柄。`package.json` 校验链、`AGENTS.md`、`CONTRIBUTING.md` 同步更新。

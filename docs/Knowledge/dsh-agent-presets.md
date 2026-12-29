@@ -1,7 +1,7 @@
 # Agent presets: declaration, order, binding, delegation
 
-Recorded 2026-12-01 on DSH 0.2.2-rc.5 Desktop; extended 2026-12-26 on 0.3.0-rc.4
-and 2026-12-27 on 0.4.0-rc.1.
+Recorded 2026-12-01 on DSH 0.2.2-rc.5 Desktop; extended 2026-12-26 on 0.3.0-rc.4,
+2026-12-27 on 0.4.0-rc.1 and 2026-12-29 on 0.4.0-rc.2.
 
 ## Declaration
 
@@ -93,6 +93,9 @@ and module probes (`MISS @deepseek-ai/dsh-workflow-ptc`, `MISS @deepseek-ai/dsh-
 - Because `@deepseek-ai/dsh-progress-updates` does not exist in `0.3.0-rc.4`
   or `0.2.2-rc.5`, the bundle's `engines.dsh` floor is now `0.4.0-rc.1` (see
   `dsh-plugin-engines.md`).
+- DSH `0.4.0-rc.2` ships the same 27-row `standard`; its only release changes
+  are the POSIX new-file `0644` default and the fork-button fix (see
+  `dsh-upgrade-compatibility-check.md`). The bundle did not need a code change.
 
 ## Evidence
 

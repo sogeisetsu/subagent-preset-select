@@ -2,7 +2,7 @@
 
 # subagent-preset-select
 
-[![npm version](https://img.shields.io/npm/v/dsh-subagent-preset-select.svg)](https://www.npmjs.com/package/dsh-subagent-preset-select) [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness) [![DSH support 0.4.0-rc.1](https://img.shields.io/badge/DSH_support-0.4.0--rc.1-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
+[![npm version](https://img.shields.io/npm/v/dsh-subagent-preset-select.svg)](https://www.npmjs.com/package/dsh-subagent-preset-select) [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness) [![DSH support 0.4.0-rc.1+](https://img.shields.io/badge/DSH_support-0.4.0--rc.1%2B-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
 
 Adds the **Lead** preset — it breaks the rule that a subagent only inherits its
 parent's preset: when Lead runs as the root agent, its `subagent` tool takes an
@@ -18,8 +18,9 @@ All five are internal roles: they never appear in the new-session preset picker
 or the **Settings → Agent preset** list; Lead assigns them through
 `agent_preset`.
 
-Requires **DSH 0.4.0-rc.1 or newer** (DeepSeek Harness). There is no upper bound;
-acceptance runs are recorded in the repository's
+Requires **DSH 0.4.0-rc.1 or newer** (DeepSeek Harness). Verified on
+`0.4.0-rc.1` and `0.4.0-rc.2`; there is no upper bound. Acceptance runs are
+recorded in the repository's
 [verification report](https://github.com/sogeisetsu/subagent-preset-select/blob/main/docs/verification.md).
 
 ## Lead vs `standard`

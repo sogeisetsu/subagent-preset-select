@@ -300,6 +300,14 @@ OK ./preset-label/client.js (browser artifact)
 - 变更：`package.json` 的 `engines.dsh` 与 `@deepseek-ai/dsh-agent-preset` peer 范围改为 `>=0.4.0-rc.1`（无上限）；README/AGENTS/CONTRIBUTING、发布模板、预设池验收 runbook、`lead` 注释以及 `docs/Knowledge/dsh-plugin-engines.md` / `dsh-agent-presets.md` 同步同一最低版本。提高下限属于破坏性的公开 API 变更（`AGENTS.md` Versioning），下一个版本必须是 MAJOR。
 - 校验：`npm run validate` 通过；`git diff --check` 无空白错误。
 
+## 未发布 — DSH 0.4.0-rc.2 兼容性审计（2026-12-29）
+
+- 环境：DSH `0.4.0-rc.2` Desktop，profile `desktop`；Cordis 4.3.0，loader/include 1.3.0。上次记录的运行环境是 `0.4.0-rc.1`。
+- 版本差异：仅 POSIX 新建文本文件权限由 `0600` 改为 `0644`（`dsh-util-file-operations`）、`ui-chat` 的分叉按钮修复，以及相关布局/样式/测试/文档/版本号变化。内置 `standard` 行（仍 27 行）、网关 Remote 分发、`agentPresetRegistry` 方法、`sessionProjections`、`sessionPanelActivities` / 槽位、工具配置、`pluginPackages` 与 Cordis/Loader 均无变化。依据：安装包的 `docs/upgrade-guide/v0.4.0-rc.2/new-text-file-permissions`、上游 `dsh-v0.4.0-rc.1...dsh-v0.4.0-rc.2` compare，以及用 `npm pack` 对插件耦合包逐包与 rc.1 包做的 diff。
+- 运行态检查：`plugin_manager list_plugins` 中本插件的 9 个 Loader 行均为 `enabled: true, fiberPhase: active`；`preset_pool list` 返回已播种的 6 项预设池且无 issue；`preset_visibility list` 返回当前 5 项名单。`npm run validate` 通过；`git status --short` 为空。
+- 未改动：`engines.dsh` 与 peer 范围保持 `>=0.4.0-rc.1`；插件代码无需修改。
+- 未验证：完整重启后 Desktop 中「子智能体预设」分区、悬浮卡预设行与选择器隐藏效果的视觉检查；POSIX 下 `0644` 行为（本机为 Windows）；以及未安装的 `0.4.1-alpha.1`。
+
 ## 2.1.0 — Lead 编排人格（2026-12-28）
 
 - 日期：2026-12-28，DSH `0.4.0-rc.1` Desktop，profile `desktop`。

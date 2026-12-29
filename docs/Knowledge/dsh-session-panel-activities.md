@@ -62,11 +62,14 @@ namespace as `locale`. `preset-label/client.js` uses that slot to put the child'
 - `scripts/validate-client.cjs` mounts our artifact against a stub context and
   asserts the contract offline.
 
-## Activity status is rendered by the panel (0.4.0-rc.1)
+## Activity status is rendered by the panel (0.4.0-rc.1, unchanged on 0.4.0-rc.2)
 
 Recorded 2026-12-27 from the installed `dsh-client-ui-session-panel/lib/client.js`
 and `dsh-client-ui-session-status` sources:
 
+- Re-checked 2026-12-29 on 0.4.0-rc.2: `activities.ts`, `slots.ts` and the shipped
+  `subagents` activity are unchanged; `ui-subagent` still occupies only
+  `item.actions`/`item.icon`, so the `details` slot keyed `subagents` remains free.
 - Item `status` is one of `running`, `attention`, `waiting`, `done`, `failed`,
   `canceled`, `inactive`; icons differ and the default label is
   `activity.status.<status>` (`inactive` = 「未运行」 / “Not running”). A custom
