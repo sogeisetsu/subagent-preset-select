@@ -23,6 +23,8 @@ Requires **DSH 0.4.0-rc.1 or newer** (DeepSeek Harness). Verified on
 recorded in the repository's
 [verification report](https://github.com/sogeisetsu/subagent-preset-select/blob/main/docs/verification.md).
 
+**Contents:** [Lead vs `standard`](#lead-vs-standard) · [Assignable preset pool](#assignable-preset-pool) · [Installation](#installation) · [Usage](#usage) · [Contributing](#contributing) · [License](#license)
+
 ## Lead vs `standard`
 
 **`lead` adds a few things to the `standard` preset**: its `subagent` tool can
@@ -113,7 +115,7 @@ hidden preset as a root preset. See
 1. Open **Plugins** in the sidebar and click **Add plugin**.
 2. Paste one of these and confirm:
    - npm: `dsh-subagent-preset-select@latest` — or pin a version, e.g.
-     `dsh-subagent-preset-select@1.14.1`.
+     `dsh-subagent-preset-select@2.2.1`.
    - GitHub: `https://github.com/sogeisetsu/subagent-preset-select`.
    - A local checkout directory path.
 3. Wait until the bundle row appears and is enabled.
@@ -157,7 +159,7 @@ Ask for the teammate you want:
 - “Assign a subagent that does not inherit context, in Creator mode, to develop a
   plugin for what we just discussed.”
 
-The lead calls `subagent` with `agent_preset`:
+The Lead agent calls `subagent` with `agent_preset`:
 
 ```json
 { "prompt": "…", "agent_preset": "worker" }

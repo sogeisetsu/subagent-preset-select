@@ -10,9 +10,11 @@
 
 适用于 **DSH 0.4.0-rc.1 及更高版本**（DeepSeek Harness），已在 `0.4.0-rc.1` 与 `0.4.0-rc.2` 验证，没有版本上限；验收记录见仓库的[验收报告](https://github.com/sogeisetsu/subagent-preset-select/blob/main/docs/verification.md)。
 
+**目录：** [Lead 与 `standard` 的对比](#lead-与-standard-的对比) · [可指派的预设池](#可指派的预设池) · [安装](#安装) · [使用](#使用) · [参与贡献](#参与贡献) · [许可证](#许可证)
+
 ## Lead 与 `standard` 的对比
 
-**`lead` 在 `standard` 预设上增加了几处**：`subagent` 工具可以为每个子智能体指定不同预设（`allowedAgentPresets`）；人设为 `<profile>/lead-presets.json` 里的每条 `note` 追加一行路由提示，并附带 `preset_pool` / `preset_visibility` 的固定工具提示；并挂载这两个工具，让 Agent 能编辑预设池和仅作 subagent 的可见性名单。人设还包含静态编排纪律（`persona.suffix`）：团队委派、分阶段执行、独立写入域并行、证据与收敛后终验、失败恢复和沟通规范。它还有两处有意的差异：不挂 `tool-cordis`（创造模式的 inspect 工具只留在 `cordis` 预设里），并带一条旧版 Office 包的兼容行（在较新的 DSH 上自动禁用）。其余部分——指令、技能、市场以及其他工具——与 `standard` 一致。它可以看作是一个**在调用子智能体时能给每个子智能体指定不同预设的 `standard` 加强版**。
+**`lead` 在 `standard` 预设上增加了几处**：`subagent` 工具可以为每个子智能体指定不同预设（`allowedAgentPresets`）；人设为 `<profile>/lead-presets.json` 里的每条 `note` 追加一行路由提示，并附带 `preset_pool` / `preset_visibility` 的固定工具提示；并挂载这两个工具，让 Agent 能编辑预设池和仅作子智能体的可见性名单。人设还包含静态编排纪律（`persona.suffix`）：团队委派、分阶段执行、独立写入域并行、证据与收敛后终验、失败恢复和沟通规范。它还有两处有意的差异：不挂 `tool-cordis`（创造模式的 inspect 工具只留在 `cordis` 预设里），并带一条旧版 Office 包的兼容行（在较新的 DSH 上自动禁用）。其余部分——指令、技能、市场以及其他工具——与 `standard` 一致。它可以看作是一个**在调用子智能体时能给每个子智能体指定不同预设的 `standard` 加强版**。
 
 由于预设是一份解析后的模块清单，而 DSH 没有预设继承，`lead` 会整份复制内置的 `standard` 行；DSH 升级如果重命名或新增预设包，本 bundle 可能需要发一个新版本。
 
@@ -42,7 +44,7 @@
 
 默认预设池是 `worker`、`reader`、`researcher`、`reviewer`、`verifier`、`cordis`；profile 目录下的一个 JSON 文件可以把它换成你自己的列表，见**修改可被指派的预设池**。预设必须出现在这个池里才能被指派，而池中的预设必须挂载 `@deepseek-ai/dsh-tool-subagent-control` 才能参与团队。
 
-哪些预设只能当 subagent 由你决定。profile 目录下的 `subagent-only-presets.json`
+哪些预设只能当子智能体由你决定。profile 目录下的 `subagent-only-presets.json`
 （Desktop 是 `~/.dsh/profiles/desktop/subagent-only-presets.json`）是一个预设 id
 的 JSON 数组；首次挂载时会写入五个队友 id（`worker`、`reader`、`researcher`、`reviewer`、`verifier`）：
 
@@ -53,7 +55,7 @@
 - 当前恰好是默认值的预设：即使在名单里也保留显示。
 
 也可以直接让 Agent 改：Lead 的 `preset_visibility` 工具可以列出或替换这份名单，
-写入前会请你批准。例如「把 `my-reviewer` 设为只能当 subagent」「让 `worker`
+写入前会请你批准。例如「把 `my-reviewer` 设为只能当子智能体」「让 `worker`
 恢复可作为主智能体」「让新会话选择器显示全部预设」（写入 `[]`）。
 
 该文件在本 bundle 的行挂载时读取：编辑后在 **插件** 页把 bundle 关一次再打开，或重启 DSH。
@@ -68,7 +70,7 @@
 1. 点击左侧边栏的 **插件**，再点 **添加插件**。
 2. 粘贴下面任意一项并确认：
    - npm：`dsh-subagent-preset-select@latest`——也可以钉版本，例如
-     `dsh-subagent-preset-select@1.14.1`。
+     `dsh-subagent-preset-select@2.2.1`。
    - GitHub：`https://github.com/sogeisetsu/subagent-preset-select`。
    - 本地仓库目录路径。
 3. 等 bundle 行出现并处于启用状态。
@@ -94,7 +96,7 @@ dsh plugin --profile desktop add dsh-subagent-preset-select@latest
 
 已经在运行的会话会保持原来的预设。
 
-### Lead 用不同的 preset 派活
+### Lead 用不同的预设派活
 
 直接说明你要什么样的队友：
 
@@ -104,9 +106,9 @@ dsh plugin --profile desktop add dsh-subagent-preset-select@latest
 - 「用 `researcher` 查一下这个库的最新用法，把来源链接带回来。」
 - 「让 `reviewer` 审查刚才的改动，按严重程度列出问题。」
 - 「让 `verifier` 独立跑一遍测试和构建，确认这个改动没有破坏任何东西。」
-- 「请指派一个不继承上下文的 subagent，用创造模式开发一个插件，实现我们刚才聊到的需求。」
+- 「请指派一个不继承上下文的子智能体，用创造模式开发一个插件，实现我们刚才聊到的需求。」
 
-lead 会调用 `subagent` 并带上 `agent_preset`：
+Lead 会调用 `subagent` 并带上 `agent_preset`：
 
 ```json
 { "prompt": "……", "agent_preset": "worker" }
@@ -144,7 +146,7 @@ lead 会调用 `subagent` 并带上 `agent_preset`：
 
 在 **插件 → 添加插件** 里安装声明该预设的 bundle，等它的行变为启用状态。
 
-自定义预设默认作为主智能体预设显示；如果只允许它作为 subagent 使用，把它的 id 写进
+自定义预设默认作为主智能体预设显示；如果只允许它作为子智能体使用，把它的 id 写进
 `subagent-only-presets.json`。还要让 Lead 能指派它时，再把它加入 `lead-presets.json`。
 
 #### 2. 修改 profile 目录里的 `lead-presets.json`
@@ -184,8 +186,8 @@ Lead 预设自带一个 `preset_pool` 工具，所以你可以直接对 Agent �
 
 Lead 还带一个 `preset_visibility` 工具，用来读写 `subagent-only-presets.json`：
 
-- 「列出当前只能当 subagent 的预设」
-- 「把 `my-reviewer` 设为只能当 subagent」（把它加进名单）
+- 「列出当前只能当子智能体的预设」
+- 「把 `my-reviewer` 设为只能当子智能体」（把它加进名单）
 - 「让 `worker` 恢复可以作为主智能体启动会话」（把它从名单删掉）
 - 「让新会话选择器显示全部预设」（`set` 写 `[]`）
 

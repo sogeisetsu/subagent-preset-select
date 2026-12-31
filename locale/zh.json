@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Subagent preset select",
-    "description": "DeepSeek Harness 的 Agent 预设：Lead 主脑（subagent 工具带 agent_preset 参数，人设带有委派、证据验证与失败恢复的编排纪律）、五个队友预设（Worker、Reader、Researcher、Reviewer、Verifier，默认由用户可编辑名单设为仅作 subagent），以及会话面板中的子智能体预设分区。",
-    "detail": "README-zh.md"
+    "description": "让每个子智能体使用自己的预设：Lead 预设可按任务把子智能体指派给 Worker、Reader、Researcher、Reviewer 或 Verifier，会话面板会显示每个子智能体所用的预设。在新会话预设选择器中选择 Lead 即可使用；五个队友预设默认不在选择器中显示，修改预设池或可见性后需要重载插件包并新开会话。",
+    "detail": "docs/DETAIL.zh.md"
   }
 }

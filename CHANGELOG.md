@@ -14,8 +14,15 @@
 
 ## [未发布]
 
+### 文档
+
+- 插件详情页（Overview）改用独立的 `docs/DETAIL.md` / `docs/DETAIL.zh.md`：`locale/{en,zh}.json` 的 `meta.detail` 指向这两份面向使用者的简介（功能、用法、限制、许可证），不再把整本 README 当作 Detail 展示；两份 Detail 随包发布，完整的安装与开发手册继续留在 README。
+- 重写插件与组件的短描述：`package.json` `description` 与 `locale/en.json` 保持逐字一致，`locale/zh.json` 及 Lead、Worker、Reader、Researcher、Reviewer、Verifier、pool、roster-filter 的 `locale/*.json` 描述改为面向使用者的两句话，去掉内部参数名与接口名。
+- README（中英）修正过期的钉版本示例（`1.14.1` → `2.2.1`）与中文术语（`preset` → 预设、`subagent` → 子智能体、小写 `lead` → Lead），并补上目录。
+
 ### 内部
 
+- 更新 `CONTRIBUTING.md` 与 `AGENTS.md` 的文档规则：`meta.detail` 指向 `docs/DETAIL*.md`，Detail 文档与 Overview 图纳入 `package.json` `files`，README 截图留在 `assets/`。
 - 精简 `AGENTS.md`（731 行 / 约 51 KB → 约 280 行 / 约 16 KB）：改为“硬规则 + 路由索引”，重复的 pool / roster-filter / preset-label 契约改为指向既有 `docs/Knowledge/` 与 `CONTRIBUTING.md`；移除过期版本陈述（registry `1.8.0`、“`1.x` 是唯一发布线、MAJOR 从未移动”），新增 `CONTRIBUTING.md` → “Intentional couplings” 耦合登记表；仅存于 `AGENTS.md` 的预置列表按钮限制迁入 `docs/Knowledge/dsh-agent-presets.md`，环境/Windows 操作说明归位到 `CONTRIBUTING.md` → Environment。
 - 新增 `docs/verified-dsh.json` 作为已验证 DSH 运行时的唯一事实源，以及 `scripts/validate-agents-doc.cjs` / `npm run validate:agents-doc`：校验该列表与 `engines.dsh`/peer 一致、强制 `AGENTS.md`、两份 README、`CONTRIBUTING.md` 与两份验收报告声明全部已验证版本，并检查 `AGENTS.md` 的必备章节、体积预算（300 行 / 30 KB）、相对链接可解析、不得写死已安装 registry 版本；`validate:changelog` 同时校验 CHANGELOG 最新发布版本等于 `package.json` `version`。
 - `AGENTS.md` 增加 DSH 更新后的兼容性检查清单入口；`docs/Knowledge/dsh-upgrade-compatibility-check.md` 补充按顺序执行的步骤与“已验证版本”声明同步清单。

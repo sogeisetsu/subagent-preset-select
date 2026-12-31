@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Worker preset",
-    "description": "声明 Worker 队友预设：可写的文件工具、搜索、shell、网页搜索与抓取，以及子智能体控制工具。"
+    "description": "被指派的实现型队友预设：可以改文件、跑命令、使用网页搜索与抓取，以及子智能体控制工具。"
   }
 }

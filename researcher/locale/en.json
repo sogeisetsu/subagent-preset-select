@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Researcher preset",
-    "description": "Declares the read-only Researcher teammate preset: web search and fetch, file reading and search, and the subagent control tools, with no write, edit, or shell tool."
+    "description": "A read-only teammate preset for web research: it can search and fetch the web and read local files, but has no write, edit, or shell tool."
   }
 }

@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Lead preset",
-    "description": "声明 Lead 预设：编排主预设，带 per-child 的 agent_preset 选择与标准工具集；人设 suffix 覆盖委派、工作流、证据、恢复与沟通纪律。可指派池读 profile 目录下的 lead-presets.json，默认 worker、reader、researcher、reviewer、verifier、cordis。"
+    "description": "以编排者身份运行会话：为每个子智能体单独指定预设（Worker、Reader、Researcher、Reviewer、Verifier 或你自己的预设），而不必继承父级预设。可指派的预设池来自 profile 目录下的 lead-presets.json，改池子不用重装插件。"
   }
 }

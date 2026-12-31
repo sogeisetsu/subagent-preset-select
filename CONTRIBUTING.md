@@ -42,7 +42,8 @@ the Agent presets, their localized docs, and the verification scripts.
 | `preset-label/` | the state/label unit: Host half `index.js` (registers the `presetSelectTurnOutcome` summary projection), browser artifact `client.js`, and the package-root `cordis.patch.yml` |
 | `pool/` | the Host-only unit that seeds `<profile>/lead-presets.json` and keeps it in sync while the user has not edited it (`index.js`, `cordis.patch.yml`, `locale/`, `icon.svg`) |
 | `locale/{en,zh}.json` | bundle card text and the per-language `meta.detail` |
-| `assets/` | README images the plugin detail page shows: relative destinations resolve beside the selected README, so these files ship through `package.json` `files` |
+| `docs/DETAIL.md` / `docs/DETAIL.zh.md` | the Overview tab text per language, declared in `locale/{en,zh}.json` `meta.detail`; user-facing only and shipped through `package.json` `files` |
+| `assets/` | README screenshots: relative destinations resolve beside the referencing document, so these files ship through `package.json` `files`; Overview figures live beside the Detail docs under `docs/` |
 | `scripts/` | the validators (`validate-project-skill`, `validate-patch`, `validate-preset-pool`, `validate-client`, `validate-pool-seed`, `validate-pool-tool`, `validate-roster-filter`, `validate-changelog`, `validate-agents-doc`), the session-log scanner, the ghost-path diagnostics, and `release-assets`; the full list is in `AGENTS.md` → Commands |
 | `docs/` | verification reports, the verified-DSH list (`docs/verified-dsh.json`), acceptance runbooks, release notes, and upstream drafts |
 | `docs/Knowledge/` | reusable DSH/host/publishing facts, indexed by its `README.md` |
@@ -249,10 +250,12 @@ failure mode and mitigation; do not add one silently. Current list:
 
 - The plugin name is English in every locale; localize descriptions in
   `locale/*.json` and `<preset>/locale/*.json`.
-- `meta.detail` names the README of that language (`README.md`,
-  `README-zh.md`); keep both READMEs in sync. Relative image destinations in a
-  README resolve beside that document on the detail page, so screenshots live in
-  `assets/` and stay in `package.json` `files`.
+- `meta.detail` names `docs/DETAIL.md` / `docs/DETAIL.zh.md` (the Overview tab:
+  user-facing, one or two screens); the READMEs are the full manual. Keep both
+  the README pair and the Detail pair in sync. Relative image destinations
+  resolve beside the document that references them, so README screenshots live
+  in `assets/` and Overview figures live in `docs/`, all shipped through
+  `package.json` `files`.
 - Keep the bilingual pairs consistent with the project skill
   `.agents/skills/bilingual-sync/SKILL.md`: `README.md` ↔ `README-zh.md` (both
   committed) and `AGENTS.md` → `docs/Agents-zh.md` (local reading mirror,
@@ -297,6 +300,9 @@ Before handing a README change over, check:
 - Examples use `@latest`; a pinned example version matches the current release.
 - Both languages have the same heading sequence and satisfy the terminology
   table above.
+- `docs/DETAIL.md` ↔ `docs/DETAIL.zh.md` keep matching headings, the lead,
+  Features/Usage/Limits/License, and no install commands, raw HTML, relative
+  links, or developer material.
 
 ### Installing your build
 

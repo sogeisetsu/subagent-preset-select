@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Preset pool file",
-    "description": "首次挂载时在 profile 目录生成 lead-presets.json，并注册 Lead 的 preset_pool 与 preset_visibility 工具来管理可指派预设池与仅作 subagent 的可见性名单（写入需用户批准）。"
+    "description": "维护 profile 目录下的可指派预设池（lead-presets.json）与仅作子智能体的可见性名单（subagent-only-presets.json），并让 Lead 在你的批准下列出或更新它们。"
   }
 }
