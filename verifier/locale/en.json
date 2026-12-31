@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Verifier preset",
-    "description": "Declares the Verifier teammate preset: read-only file tools, a shell for tests and builds, search, and the subagent control tools."
+    "description": "A teammate preset for independent checks: it reads files and runs commands such as tests and builds, and has no file-editing tool."
   }
 }

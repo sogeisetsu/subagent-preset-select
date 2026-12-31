@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Reader preset",
-    "description": "Declares the read-only Reader teammate preset: read and search tools, with no write, edit or shell tool."
+    "description": "A read-only teammate preset for local investigation and reporting: it can read and search files, but has no write, edit, or shell tool."
   }
 }

@@ -4,6 +4,8 @@
 
 [![npm version](https://img.shields.io/npm/v/dsh-subagent-preset-select.svg)](https://www.npmjs.com/package/dsh-subagent-preset-select) [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness) [![DSH support 0.4.0-rc.1+](https://img.shields.io/badge/DSH_support-0.4.0--rc.1%2B-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
 
+![Overview: Lead picks a preset for each subagent, and the Session panel shows each child's preset](docs/overview.png)
+
 Adds the **Lead** preset — it breaks the rule that a subagent only inherits its
 parent's preset: when Lead runs as the root agent, its `subagent` tool takes an
 `agent_preset` parameter and can assign a different preset to each child.
@@ -22,6 +24,8 @@ Requires **DSH 0.4.0-rc.1 or newer** (DeepSeek Harness). Verified on
 `0.4.0-rc.1` and `0.4.0-rc.2`; there is no upper bound. Acceptance runs are
 recorded in the repository's
 [verification report](https://github.com/sogeisetsu/subagent-preset-select/blob/main/docs/verification.md).
+
+**Contents:** [Lead vs `standard`](#lead-vs-standard) · [Assignable preset pool](#assignable-preset-pool) · [Installation](#installation) · [Usage](#usage) · [Contributing](#contributing) · [License](#license)
 
 ## Lead vs `standard`
 
@@ -113,7 +117,7 @@ hidden preset as a root preset. See
 1. Open **Plugins** in the sidebar and click **Add plugin**.
 2. Paste one of these and confirm:
    - npm: `dsh-subagent-preset-select@latest` — or pin a version, e.g.
-     `dsh-subagent-preset-select@1.14.1`.
+     `dsh-subagent-preset-select@2.2.1`.
    - GitHub: `https://github.com/sogeisetsu/subagent-preset-select`.
    - A local checkout directory path.
 3. Wait until the bundle row appears and is enabled.
@@ -157,7 +161,7 @@ Ask for the teammate you want:
 - “Assign a subagent that does not inherit context, in Creator mode, to develop a
   plugin for what we just discussed.”
 
-The lead calls `subagent` with `agent_preset`:
+The Lead agent calls `subagent` with `agent_preset`:
 
 ```json
 { "prompt": "…", "agent_preset": "worker" }

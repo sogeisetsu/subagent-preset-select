@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Internal preset filter",
-    "description": "Hides this bundle's internal role presets (Worker, Reader, Researcher, Reviewer, Verifier) from the new-session picker and the Settings roster by filtering agentPresets/list; delegation, session resume, and the current default stay untouched."
+    "description": "Keeps the five internal role presets (Worker, Reader, Researcher, Reviewer, Verifier) out of the new-session picker and the Settings → Agent preset list, while Lead can still assign them. This only filters the picker and is not a host-level permission."
   }
 }

@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Verifier preset",
-    "description": "声明 Verifier 队友预设：只读文件工具、用于跑测试与构建的 shell、搜索，以及子智能体控制工具。"
+    "description": "独立验证用的队友预设：读取文件、运行测试与构建等命令，没有文件编辑工具。"
   }
 }

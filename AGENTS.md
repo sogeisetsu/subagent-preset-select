@@ -178,16 +178,19 @@ release must not make anyone edit config; a PATCH must not make anyone notice.
   [`dsh-upgrade-compatibility-check.md`](docs/Knowledge/dsh-upgrade-compatibility-check.md)
   and update every "verified on" statement (the validator names whichever files
   still disagree with `docs/verified-dsh.json`).
-- Bilingual: [`README.md`](README.md) ↔ [`README-zh.md`](README-zh.md) are both
-  committed; `AGENTS.md` → `docs/Agents-zh.md` is a local-only mirror
-  (git-ignored). Use the `bilingual-sync` skill
+- Bilingual: [`README.md`](README.md) ↔ [`README-zh.md`](README-zh.md) and
+  [`docs/DETAIL.md`](docs/DETAIL.md) ↔
+  [`docs/DETAIL.zh.md`](docs/DETAIL.zh.md) are both committed; `AGENTS.md` →
+  `docs/Agents-zh.md` is a local-only mirror (git-ignored). Use the
+  `bilingual-sync` skill
   (`.agents/skills/bilingual-sync/SKILL.md`); the terminology table is in
   CONTRIBUTING.
 - README and release copy: no `<...>` placeholders (npm strips them even in code
   spans); the Chinese README stays `README-zh.md` (hyphen); component titles stay
-  English; `meta.detail` names the README of that language. Shipped README/locale
-  copy changes are a PATCH. Details: CONTRIBUTING → Localization, Release-note
-  scope; [`npm-publishing.md`](docs/Knowledge/npm-publishing.md).
+  English; `meta.detail` names `docs/DETAIL.md` / `docs/DETAIL.zh.md` (the
+  user-facing Overview tab), not the READMEs. Shipped README/locale/detail copy
+  changes are a PATCH. Details: CONTRIBUTING → Localization, Release-note scope;
+  [`npm-publishing.md`](docs/Knowledge/npm-publishing.md).
 - `package.json` `files` stays runtime-only. `verification/raw/` is
   machine-specific and git-ignored: never commit it.
 - Line endings: LF in every text file except `*.ps1` / `*.bat` / `*.cmd`

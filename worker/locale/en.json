@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Worker preset",
-    "description": "Declares the Worker teammate preset: writable file tools, search, a shell, web search and fetch, and the subagent control tools."
+    "description": "A writable teammate preset for delegated implementation: it can edit files, run commands, search the web, and use the subagent control tools."
   }
 }

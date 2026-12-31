@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Preset pool file",
-    "description": "Seeds lead-presets.json in the profile directory and registers the Lead's preset_pool and preset_visibility tools for the assignable pool and the subagent-only visibility list (writes require approval)."
+    "description": "Keeps the assignable preset pool in the profile's lead-presets.json and the subagent-only visibility list in subagent-only-presets.json, and lets the Lead agent list or update them with your approval."
   }
 }

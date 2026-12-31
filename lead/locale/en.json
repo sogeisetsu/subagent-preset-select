@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Lead preset",
-    "description": "Declares the Lead preset: an orchestrator persona, a per-child agent_preset choice, and the standard tool set. The persona suffix covers delegation, workflow, evidence, recovery, and communication; the assignable pool is read from lead-presets.json in the profile directory (default: worker, reader, researcher, reviewer, verifier, cordis)."
+    "description": "Run a session as the orchestrator and give each subagent its own preset (Worker, Reader, Researcher, Reviewer, Verifier, or your own) instead of inheriting yours. The assignable pool comes from lead-presets.json in the profile directory, so you can change it without reinstalling."
   }
 }
