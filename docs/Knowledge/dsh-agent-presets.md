@@ -57,6 +57,14 @@ team it needs `tool-subagent-control` (`send_message`, `list_agents`,
 `minimal` preset lacks that row, which is why `minimal` is a poor child preset and
 is not in the fallback pool.
 
+## Roster card buttons (upstream limitation)
+
+The preset roster's 「模式说明 / 如何使用」 buttons are hard-coded for the four
+shipped preset ids in `@deepseek-ai/dsh-client-ui-agent-preset`; a custom preset
+cannot get them without patching that shipped package. Recorded 2026-11-27, when
+the bundle was flattened into subpath plugin rows; re-check by reading that
+package's roster-card source.
+
 ## A row's `name` must be a literal string (0.3.0)
 
 The registry validates the declared composition before mounting it

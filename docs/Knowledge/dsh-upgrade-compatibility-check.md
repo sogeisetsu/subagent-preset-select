@@ -8,8 +8,8 @@ Recorded 2026-12-29 while auditing `0.4.0-rc.1` → `0.4.0-rc.2`.
    installed `@deepseek-ai/dsh/package.json` through the DSH runtime (plain
    `node`/`grep`/`glob` cannot traverse `app.asar`; see
    `dsh-installed-checkout-asar.md`). The `engines.dsh` floor is not the last
-   verified version: read the latest DSH section in `docs/verification*.md` and
-   the README "verified on" sentence.
+   verified version: read `docs/verified-dsh.json` and the latest DSH section in
+   `docs/verification*.md`.
 2. Read the upstream release notes/compare for old → new and the installed
    `docs/upgrade-guide/README.md`. Cross-check guide directory names against the
    source/diff: in this installation `v<T>/` named the release that introduced
@@ -26,12 +26,13 @@ Recorded 2026-12-29 while auditing `0.4.0-rc.1` → `0.4.0-rc.2`.
    list_plugins` (all 9 bundle rows `enabled: true, fiberPhase: active`),
    `preset_pool list`, `preset_visibility list`.
 6. Record the result in `docs/verification.md` and `docs/verification.zh.md`
-   (rename the section to the release version when cutting it), and update every
-   "verified on" statement: README badges/paragraphs, `AGENTS.md` (and the local
-   `docs/Agents-zh.md` mirror), `CONTRIBUTING.md`, `docs/Knowledge/`
-   (`dsh-agent-presets.md`, `dsh-plugin-engines.md`,
-   `dsh-session-panel-activities.md`, this file) and
+   (rename the section to the release version when cutting it), update
+   `docs/verified-dsh.json`, then update every "verified on" statement: README
+   badges/paragraphs, `AGENTS.md` (and the local `docs/Agents-zh.md` mirror),
+   `CONTRIBUTING.md`, `docs/Knowledge/` (`dsh-agent-presets.md`,
+   `dsh-plugin-engines.md`, `dsh-session-panel-activities.md`, this file) and
    `docs/acceptance/preset-pool-check.md` after a fresh manual run.
+   `npm run validate:agents-doc` names every file that still disagrees.
 7. Ask the user to fully restart Desktop and confirm the Session-panel preset
    section, the `subagents` hover-card preset line, and the picker filtering;
    record that confirmation in the verification entry.

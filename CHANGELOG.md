@@ -16,6 +16,8 @@
 
 ### 内部
 
+- 精简 `AGENTS.md`（731 行 / 约 51 KB → 约 280 行 / 约 16 KB）：改为“硬规则 + 路由索引”，重复的 pool / roster-filter / preset-label 契约改为指向既有 `docs/Knowledge/` 与 `CONTRIBUTING.md`；移除过期版本陈述（registry `1.8.0`、“`1.x` 是唯一发布线、MAJOR 从未移动”），新增 `CONTRIBUTING.md` → “Intentional couplings” 耦合登记表；仅存于 `AGENTS.md` 的预置列表按钮限制迁入 `docs/Knowledge/dsh-agent-presets.md`，环境/Windows 操作说明归位到 `CONTRIBUTING.md` → Environment。
+- 新增 `docs/verified-dsh.json` 作为已验证 DSH 运行时的唯一事实源，以及 `scripts/validate-agents-doc.cjs` / `npm run validate:agents-doc`：校验该列表与 `engines.dsh`/peer 一致、强制 `AGENTS.md`、两份 README、`CONTRIBUTING.md` 与两份验收报告声明全部已验证版本，并检查 `AGENTS.md` 的必备章节、体积预算（300 行 / 30 KB）、相对链接可解析、不得写死已安装 registry 版本；`validate:changelog` 同时校验 CHANGELOG 最新发布版本等于 `package.json` `version`。
 - `AGENTS.md` 增加 DSH 更新后的兼容性检查清单入口；`docs/Knowledge/dsh-upgrade-compatibility-check.md` 补充按顺序执行的步骤与“已验证版本”声明同步清单。
 - `AGENTS.md` 增加临时文件清理规则：不再需要的一次性脚本、缓存、安装试验目录与发布暂存产物要及时删除，只保留验收报告引用的证据（如 `verification/raw/`）。
 - 优化 README 示意图与发布包内图标体积（ImgBot PR #1）：`assets/subagent-row-preset-hover.png` 无损压缩、像素级一致（43.54 KB → 28.84 KB），9 个 `icon.svg` 仅调整属性顺序与空白、渲染等价；合计 47.29 KB → 32.50 KB。

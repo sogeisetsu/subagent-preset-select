@@ -4,6 +4,8 @@
 
 环境：DSH `0.2.2-rc.5` Desktop，profile `desktop`。取证方式：`scripts/scan-sessions.cjs` 解压 `~/.dsh/sessions/<encoded-workspace-dir>/` 下每个会话的 zstd JSONL（`session.v4.jsonl.zstd`），读取 session header 的 `agentPreset`、首个 `request/header` 的完整 tools 数组、以及每次 `tool/call` 的参数与 `tool/result` 原文。产物：`verification/raw/host-session-scan.json`（机读全量）+ 本文。
 
+> 已验证的 DSH 运行时记录在 `docs/verified-dsh.json`：当前为 `0.4.0-rc.1` 与 `0.4.0-rc.2`（最新审计条目见下文）；`npm run validate` 会检查 README、`AGENTS.md`、`CONTRIBUTING.md` 与本报告是否与该文件一致。
+
 lead 根会话：`session-f94767bc-5bf3-421b-92a3-90a6cb8c5de1`（22:14 创建，header 记录创建时 `agentPreset: "standard"`，随后 `agent-preset/selected` 事件为 `lead, standard, lead`，有效根 preset = **lead**；`team/mode: enabled=true`）。
 
 ## 验收 1 — 新会话（根 preset = lead）的 `subagent` 带 `agent_preset`

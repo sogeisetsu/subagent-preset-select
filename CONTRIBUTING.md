@@ -13,14 +13,25 @@ the Agent presets, their localized docs, and the verification scripts.
 
 ## Environment
 
-- **DSH 0.4.0-rc.1 and 0.4.0-rc.2 Desktop** are the verified runtimes.
-  `engines.dsh` is `>=0.4.0-rc.1` with no upper bound, so a newer DSH still
-  installs — say which DSH version you used when reporting behavior.
-- **Node.js >= 22.15** for the validation script (`node --version`). No other
-  toolchain is required.
+- **DSH 0.4.0-rc.1 and 0.4.0-rc.2 Desktop** are the verified runtimes; the list
+  lives once in [`docs/verified-dsh.json`](docs/verified-dsh.json), and
+  `npm run validate` fails when README, `AGENTS.md`, this file, or the
+  verification reports disagree with it. `engines.dsh` is `>=0.4.0-rc.1` with no
+  upper bound, so a newer DSH still installs — say which DSH version you used
+  when reporting behavior, and update the JSON plus every "verified on"
+  statement after a fresh compatibility run.
+- **Node.js >= 22.15** for the validation scripts and the session scanner
+  (`node --version`). No other toolchain is required.
 - Windows: if `pwsh` or `git` fails with `windows-acl workspace grant failed`,
   repair the workspace permissions with the DSH `diagnose-windows-sandbox-acl`
   skill before retrying.
+- Text files are LF (`.gitattributes` pins `*.ps1` / `*.bat` / `*.cmd` to CRLF);
+  if the working tree shows CRLF in an LF file, restore it from the index.
+- Linked worktrees live under `.agents/worktrees/<type>/<slug>` (git-ignored); a
+  branch checked out in a worktree cannot be checked out a second time.
+- `git push` can fail with Windows schannel/TLS errors: retry once, and prefer
+  `git -c credential.helper='!gh auth git-credential' push` over storing
+  credentials.
 
 ## Repository layout
 
@@ -32,8 +43,8 @@ the Agent presets, their localized docs, and the verification scripts.
 | `pool/` | the Host-only unit that seeds `<profile>/lead-presets.json` and keeps it in sync while the user has not edited it (`index.js`, `cordis.patch.yml`, `locale/`, `icon.svg`) |
 | `locale/{en,zh}.json` | bundle card text and the per-language `meta.detail` |
 | `assets/` | README images the plugin detail page shows: relative destinations resolve beside the selected README, so these files ship through `package.json` `files` |
-| `scripts/` | the validators (`validate-project-skill`, `validate-patch`, `validate-preset-pool`, `validate-client`, `validate-pool-seed`, `validate-pool-tool`, `validate-roster-filter`, `validate-changelog`), the session-log scanner, the ghost-path diagnostics, and `release-assets`; the full list is in `AGENTS.md` |
-| `docs/` | verification report, acceptance runbook, release notes, and upstream drafts |
+| `scripts/` | the validators (`validate-project-skill`, `validate-patch`, `validate-preset-pool`, `validate-client`, `validate-pool-seed`, `validate-pool-tool`, `validate-roster-filter`, `validate-changelog`, `validate-agents-doc`), the session-log scanner, the ghost-path diagnostics, and `release-assets`; the full list is in `AGENTS.md` → Commands |
+| `docs/` | verification reports, the verified-DSH list (`docs/verified-dsh.json`), acceptance runbooks, release notes, and upstream drafts |
 | `docs/Knowledge/` | reusable DSH/host/publishing facts, indexed by its `README.md` |
 | `AGENTS.md` | conventions for coding agents |
 
@@ -41,10 +52,10 @@ the Agent presets, their localized docs, and the verification scripts.
 
 ```sh
 npm install                     # installs js-yaml (validators) and zod (Host preset-label half)
-npm run validate                # tracked project skill present + patch structure + every !!js expression, the
-                                # lead-presets.json allowlist and persona fixtures,
-                                # the browser-artifact smoke check, the pool seeding
-                                # rules, the pool tool, and the changelog structure
+npm run validate                # every offline check: tracked project skill, patch structure, every !!js
+                                # expression, the lead-presets.json allowlist and persona fixtures, the
+                                # browser-artifact smoke check, pool seeding/tool rules, the roster filter,
+                                # CHANGELOG structure, and the agent-doc guards
 npm run validate:preset-pool    # only the allowlist + persona fixtures
 npm run validate:client         # only the preset-label unit (browser artifact + Host projection)
 npm run validate:pool-seed      # only the seeding/upgrade rules
@@ -52,6 +63,7 @@ npm run validate:pool-tool      # only the preset_pool tool
 npm run validate:roster-filter  # only the internal-role roster filter
 npm run validate:changelog      # only CHANGELOG.md structure
 npm run validate:project-skill  # only the tracked .agents skill file presence check
+npm run validate:agents-doc     # AGENTS.md structure/size, relative links, verified-DSH agreement
 ```
 
 There is no test suite: the validators plus a manual acceptance run
@@ -140,9 +152,10 @@ repository root:
   every listed file, compiles every `!!js` expression, and asserts each
   declaration appears in its own unit's file. A declaration in the wrong file
   fails the check by name.
-- **Keep units decoupled.** The rules and the current list of intentional
-  cross-unit couplings live in `AGENTS.md` → "Decoupling"; read that section
-  before adding a unit or a shared row.
+- **Keep units decoupled.** The invariant and the deletion test live in
+  `AGENTS.md` → "Decoupling"; the register of intentional cross-unit couplings is
+  the "Intentional couplings" section below. Read both before adding a unit or
+  a shared row.
 - Presets are never duplicated or cross-imported: each row names its own subpath
   plugin (`dsh-subagent-preset-select/<id>`) and each `index.js` re-exports
   `@deepseek-ai/dsh-agent-preset`. Rows that must resemble a shipped preset are
@@ -184,6 +197,53 @@ To add a **skill**, ship a `SKILL.md` directory inside the owning unit and point
 that unit's `skill-filesystem` row at it the same way the `lead` row finds the
 shipped `dsh-doc` skill: by package name through `pluginPackages`, never by a path
 relative to the patch file.
+
+### Intentional couplings
+
+Register every intentional cross-unit coupling here when it lands, with its
+failure mode and mitigation; do not add one silently. Current list:
+
+- `lead` copies the shipped `standard` composition (DSH has no preset
+  inheritance). Failure mode: a DSH release that renames or adds preset rows
+  makes `lead` drift; mitigation: the compatibility checklist in
+  `docs/Knowledge/dsh-upgrade-compatibility-check.md`, and
+  `scripts/validate-patch.cjs` pins the row shape and the intentional deltas.
+- The assignable-pool contract: `allowedAgentPresets` may name only presets that
+  mount `tool-subagent-control` (so `minimal` is excluded; a preset without it
+  could neither be reached nor answer). `pool/format.js` is the canonical rule
+  set and `scripts/validate-preset-pool.cjs` / `validate-patch.cjs` pin the
+  inline copies.
+- `preset-label` reads the shipped `subagentCatalog` / `agentPreset` /
+  `subagentTiming` projections and the live `uiSession:sessionStatus` map,
+  registers its own `presetSelectTurnOutcome` summary projection on
+  `sessionProjections`, registers an activity on the shipped
+  `sessionPanelActivities` service, and fills the `subagents` key of the shipped
+  `conversation.session.panel.activity.item.details` slot (an unoccupied key, so
+  it replaces no UI). Failure mode: a shipped projection or slot change removes
+  the preset labels silently; mitigation: `scripts/validate-client.cjs` and the
+  UI runbook `docs/acceptance/lead-check.md`; details in
+  `docs/Knowledge/dsh-session-panel-activities.md`.
+- `pool` writes `<profile>/lead-presets.json`: it replaces the file while it
+  still matches the seeded hash, and once the user edits it only appends shipped
+  defaults the sidecar's `knownIds` does not know and the user has not mentioned
+  (never rewriting existing entries), keeping a `.bak` before any rewrite or
+  merge. Its `preset_pool` tool writes the same file on the agent's behalf and
+  leaves the sidecar untouched; its `preset_visibility` tool writes
+  `<profile>/subagent-only-presets.json`, which `roster-filter` reads and seeds.
+  Failure modes: `docs/Knowledge/dsh-plugin-profile-writes.md`;
+  `scripts/validate-pool-seed.cjs` and `validate-pool-tool.cjs`.
+- `roster-filter` temporarily couples to DSH's Remote dispatch: it defines an own
+  `remoteExportList` property on the real `agentPresets` service instance (the
+  implementation behind `agentPresets/list`), so the new-session picker and the
+  Settings roster hide this bundle's internal role presets (user list
+  `<profile>/subagent-only-presets.json`, seeded with the five defaults when
+  missing; a valid array replaces them completely). The coupling relies on the
+  gateway resolving the method per call (`Reflect.get(callReceiver,
+  implementation)`); if that changes, the filter silently stops hiding (the roles
+  reappear in the pickers) rather than breaking mounts, and the unit can be
+  deleted when DSH adds a declaration field (`docs/upstream/preset-visibility.md`).
+  Details: `docs/Knowledge/dsh-preset-roster-filter.md`; checks:
+  `scripts/validate-roster-filter.cjs`.
 
 ### Localization
 
