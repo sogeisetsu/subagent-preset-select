@@ -6,6 +6,13 @@ of the repository (see `.gitignore`): `scripts/scan-sessions.cjs` writes them to
 `verification/raw/`, and the curated runbook plus the session's own report live in
 [`docs/acceptance/`](acceptance/).
 
+## Verified runtimes
+
+[`docs/verified-dsh.json`](verified-dsh.json) is the single record of the runtimes
+last verified for this bundle: currently `0.4.0-rc.1` and `0.4.0-rc.2` (latest
+audit sections below). `npm run validate` fails when the READMEs, `AGENTS.md`,
+`CONTRIBUTING.md`, or this report disagree with it.
+
 ## Result
 
 | Criterion | Result | Evidence |

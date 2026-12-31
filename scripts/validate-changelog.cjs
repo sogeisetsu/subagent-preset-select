@@ -11,6 +11,7 @@
  *   - every heading is only a version and a date (a heading must not carry prose
  *     after it, which is how a misplaced heading looks);
  *   - released versions are strictly descending;
+ *   - the newest released heading equals package.json `version`;
  *   - every heading has a `compare/...` reference link, and `[未发布]` does too.
  *
  *   node scripts/validate-changelog.cjs
@@ -54,6 +55,14 @@ for (let i = 1; i < released.length; i += 1) {
   const [a, b] = [released[i - 1].parts, released[i].parts]
   const descending = a[0] > b[0] || (a[0] === b[0] && (a[1] > b[1] || (a[1] === b[1] && a[2] > b[2])))
   if (!descending) fail(`version headings are not strictly descending: ${released[i - 1].label} then ${released[i].label}`)
+}
+
+if (released.length > 0) {
+  const packageVersion = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version
+  const newest = released[0].label.slice(1, -1)
+  if (newest !== packageVersion) {
+    fail(`the newest released heading (${newest}) must equal package.json version (${packageVersion})`)
+  }
 }
 
 // `1.0.0`/`1.1.0` predate the first tag; `1.2.0` is that tag, so neither side of a
