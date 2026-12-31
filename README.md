@@ -4,6 +4,8 @@
 
 [![npm version](https://img.shields.io/npm/v/dsh-subagent-preset-select.svg)](https://www.npmjs.com/package/dsh-subagent-preset-select) [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness) [![DSH support 0.4.0-rc.1+](https://img.shields.io/badge/DSH_support-0.4.0--rc.1%2B-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
 
+![Overview: Lead picks a preset for each subagent, and the Session panel shows each child's preset](docs/overview.png)
+
 Adds the **Lead** preset — it breaks the rule that a subagent only inherits its
 parent's preset: when Lead runs as the root agent, its `subagent` tool takes an
 `agent_preset` parameter and can assign a different preset to each child.

@@ -4,6 +4,8 @@
 
 [![npm version](https://img.shields.io/npm/v/dsh-subagent-preset-select.svg)](https://www.npmjs.com/package/dsh-subagent-preset-select) [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness) [![DSH support 0.4.0-rc.1+](https://img.shields.io/badge/DSH_support-0.4.0--rc.1%2B-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
 
+![概览：Lead 为每个子智能体选择预设，会话面板显示各子智能体所用的预设](docs/overview.zh.png)
+
 新增 **Lead** 预设——它打破了「子智能体只会继承父级预设」的限制：当 Lead 作为根智能体运行时，它的 `subagent` 工具带 `agent_preset` 参数，可以为每个子智能体指定不同的预设。Lead 还带有一套编排人格 `suffix`（委派、分阶段执行、证据驱动验证、失败恢复与简洁沟通），在它的新会话中生效。
 
 另外附带五个现成的队友预设：可写并可上网查文档的 **Worker**、只读的 **Reader**、只读并可上网调研的 **Researcher**、只读审查的 **Reviewer**、能跑测试与命令验证结论的 **Verifier**。这五个都是内部角色，不会出现在新建会话的预设选择器和设置页的 Agent 预设列表里；它们只由 Lead 通过 `agent_preset` 指派。

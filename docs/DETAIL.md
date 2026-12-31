@@ -6,6 +6,8 @@ research the web, and another can review or verify without inheriting the
 parent's preset. Choose **Lead** in the new-session preset picker and delegate
 to the teammate that fits the job.
 
+![Overview: Lead picks a preset for each subagent, and the Session panel shows each child's preset](overview.png)
+
 ## Features
 
 - **A preset per child.** Lead assigns Worker, Reader, Researcher, Reviewer,

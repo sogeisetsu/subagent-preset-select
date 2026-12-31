@@ -2,6 +2,8 @@
 
 Lead 让每个子智能体用自己的预设：它的 `subagent` 工具接受 `agent_preset` 参数，于是一个子智能体可以改文件并跑命令，另一个可以上网调研，另一个可以只读审查或独立验证，而不必继承父级预设。在新会话的预设选择器里选 **Lead**，再把任务交给合适的队友即可。
 
+![概览：Lead 为每个子智能体选择预设，会话面板显示各子智能体所用的预设](overview.zh.png)
+
 ## 功能
 
 - **每个子智能体一个预设。** Lead 可以指派 Worker、Reader、Researcher、Reviewer、Verifier，也可以使用可指派池里的其他预设（默认池还包含 `cordis`）；省略 `agent_preset` 时，子智能体继承 Lead 的预设。

@@ -16,7 +16,7 @@
 
 ### 文档
 
-- 插件详情页（Overview）改用独立的 `docs/DETAIL.md` / `docs/DETAIL.zh.md`：`locale/{en,zh}.json` 的 `meta.detail` 指向这两份面向使用者的简介（功能、用法、限制、许可证），不再把整本 README 当作 Detail 展示；两份 Detail 随包发布，完整的安装与开发手册继续留在 README。
+- 插件详情页（Overview）改用独立的 `docs/DETAIL.md` / `docs/DETAIL.zh.md`：`locale/{en,zh}.json` 的 `meta.detail` 指向这两份面向使用者的简介（功能、用法、限制、许可证），不再把整本 README 当作 Detail 展示；两份 Detail 与新增的中英文 16:9 Overview 图（`docs/overview.png` / `docs/overview.zh.png`，取自 DSH `0.4.0-rc.2` 真实会话面板截图）随包发布，Overview 图在 Detail 与 README 顶部引用；完整的安装与开发手册继续留在 README。
 - 重写插件与组件的短描述：`package.json` `description` 与 `locale/en.json` 保持逐字一致，`locale/zh.json` 及 Lead、Worker、Reader、Researcher、Reviewer、Verifier、pool、roster-filter 的 `locale/*.json` 描述改为面向使用者的两句话，去掉内部参数名与接口名。
 - README（中英）修正过期的钉版本示例（`1.14.1` → `2.2.1`）与中文术语（`preset` → 预设、`subagent` → 子智能体、小写 `lead` → Lead），并补上目录。
 
