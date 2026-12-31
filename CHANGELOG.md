@@ -14,6 +14,10 @@
 
 ## [未发布]
 
+（暂无）
+
+## [2.2.2] - 2027-01-01
+
 ### 文档
 
 - 插件详情页（Overview）改用独立的 `docs/DETAIL.md` / `docs/DETAIL.zh.md`：`locale/{en,zh}.json` 的 `meta.detail` 指向这两份面向使用者的简介（功能、用法、限制、许可证），不再把整本 README 当作 Detail 展示；两份 Detail 与新增的中英文 16:9 Overview 图（`docs/overview.png` / `docs/overview.zh.png`，取自 DSH `0.4.0-rc.2` 真实会话面板截图）随包发布，Overview 图在 Detail 与 README 顶部引用；完整的安装与开发手册继续留在 README。
@@ -486,7 +490,8 @@
 - 离线校验脚本 `scripts/validate-patch.cjs` 与宿主机取证脚本 `scripts/scan-sessions.cjs`。
 - 首次验收：新会话（根 preset = `lead`）中 `agent_preset` 生效；子会话分别以 `worker`、`reader`、`cordis` 启动，省略参数时继承父 preset；Team 四个任务工具可用；官方 `standard` 未被覆盖。
 
-[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.2.1...HEAD
+[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.2.2...HEAD
+[2.2.2]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.2.1...v2.2.2
 [2.2.1]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.1.1...v2.2.0
 [2.1.1]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.1.0...v2.1.1
