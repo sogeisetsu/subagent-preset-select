@@ -56,7 +56,7 @@
 
 也可以让 Agent 来改这份名单：Lead 的 `preset_visibility` 工具可以列出或替换它，每次写入都需要你批准。例如「把 `my-reviewer` 设为仅限子智能体」或「让新建会话的选择器显示全部预设」（会写入 `[]`）。
 
-该文件在 bundle 挂载时读取：修改后请在 **插件** 中将其关闭再开启，或者重启 DSH。它只是选择界面的过滤，不是 Host 级权限：恢复会话和派发子智能体都不受影响；在 DSH 提供「仅限委派」的预设标记之前，程序化调用方仍可把被隐藏的预设选作根会话预设。参见 [docs/upstream/preset-visibility.md](https://github.com/sogeisetsu/subagent-preset-select/blob/main/docs/upstream/preset-visibility.md)。
+该文件在 bundle 挂载时读取：修改后请在 **插件** 中将其关闭再开启，或者重启 DSH。它只是选择界面的过滤，不是 Host 级权限：恢复会话和派发子智能体都不受影响；在 DSH 提供「仅限委派」的预设标记之前，仍然可以通过程序把被隐藏的预设选作根会话预设。参见 [docs/upstream/preset-visibility.md](https://github.com/sogeisetsu/subagent-preset-select/blob/main/docs/upstream/preset-visibility.md)。
 
 ## 安装
 
@@ -155,7 +155,7 @@ Lead 会调用 `subagent` 并带上 `agent_preset`：
 ```
 
 - 想换预设池时随时编辑它，下次挂载就会读取你的文件。
-- **升级保留你改过的条目，只追加新增预设。** 隐藏的伴随文件（`.dsh-subagent-preset-select.pool-state.json`）记录 bundle 播种内容的哈希，以及 bundle 随包提供的预设 id（`knownIds`）。如果文件仍与该哈希一致，升级时会用变化后的默认池替换它（原文件保留为 `lead-presets.json.bak`）。一旦你编辑过文件，升级就绝不改写、重排或删除已有条目，包括你改过的 note 和你删掉的预设，只会**追加**插件默认池中新增、且你的文件尚未提及的预设；合并前的文件保留为 `lead-presets.json.bak`。想重新获得一份全新的默认种子，删掉池文件和这个伴随文件即可。
+- **升级保留你改过的条目，只追加新增预设。** 同目录下还有一个隐藏的状态文件（`.dsh-subagent-preset-select.pool-state.json`），记录 bundle 播种内容的哈希，以及 bundle 随包提供的预设 id（`knownIds`）。如果文件仍与该哈希一致，升级时会用变化后的默认池替换它（原文件保留为 `lead-presets.json.bak`）。一旦你编辑过文件，升级就绝不改写、重排或删除已有条目，包括你改过的 note 和你删掉的预设，只会**追加**插件默认池中新增、且你的文件尚未提及的预设；合并前的文件保留为 `lead-presets.json.bak`。想重新获得一份全新的默认种子，删掉池文件和这个状态文件即可。
 - 该文件会**替换**内置预设池，因此要把想保留的 id 都列进去。没有这个文件时，预设池为 `worker`、`reader`、`researcher`、`reviewer`、`verifier`、`cordis`。
 - 只采用由小写字母、数字和连字符组成的 id；非法条目会被忽略，重复 id 以首次出现为准（保留这一条的 note），原有顺序不变。纯字符串数组同样有效。
 - `note` 是**用户写给模型的路由提示**，既不是预设列表里的描述，也不是指令：Lead 预设会把每条 note 加一行到自己的提示词里，这样模型就知道该选哪个子预设，而 bundle 中无需写死任何预设名。人格文本也会标明这些 note 是提示而非指令。note 会被折叠为一行、截断至 160 个字符，且只注入前 12 条；没有 note 的条目不会增加任何内容，其余 id 仍然可以被指派。
