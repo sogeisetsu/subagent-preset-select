@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Internal preset filter",
-    "description": "把五个内部角色预设（Worker、Reader、Researcher、Reviewer、Verifier）从新建会话选择器和设置页的 Agent 预设列表中隐藏，同时 Lead 仍可以指派它们。这只是选择界面过滤，不是 Host 级权限。"
+    "description": "将五个内部角色预设（Worker、Reader、Researcher、Reviewer、Verifier）从新会话的预设选择器和「设置 → Agent 预设」列表中隐藏，而 Lead 依然可以指派它们。这里只是对选择器做过滤，并非 Host 级权限。"
   }
 }

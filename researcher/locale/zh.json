@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Researcher preset",
-    "description": "负责网页调研的只读队友预设：能搜索和抓取网页、读取本地文件，没有写入、编辑或 shell 工具。"
+    "description": "用于网络调研的只读队友预设：可以搜索与抓取网页，也能读取本地文件，但不提供写入、编辑或 shell 工具。"
   }
 }

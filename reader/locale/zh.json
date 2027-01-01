@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Reader preset",
-    "description": "纯本地只读调查与汇报的队友预设：能读取和搜索文件，没有写入、编辑或 shell 工具。"
+    "description": "用于本地只读调查与汇报的队友预设：能读取和搜索文件，但不提供写入、编辑或 shell 工具。"
   }
 }
