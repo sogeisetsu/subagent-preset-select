@@ -26,6 +26,7 @@
 ### 内部
 
 - 测试强化：`validate-capabilities.cjs` 直接解析六个实际 `preset.patch.yml` 并校验推导结果；`validate-client.cjs` 测试 `apply()` 通过 `agentPresets` 装载能力清单并注册投影的异步接线；`validate-pool-tool.cjs` 覆盖 `preset_pool set` 输出中的能力字段。
+- 证据补充：核对当前 Desktop 会话日志的真实事件形态（`tool/call` 的 `seq/time/data{name,arguments}` 与 JSON 字符串 `arguments`、会话头顶层 `agentPreset`），记录到 verifier 文档与面板知识文件；未运行新工具或界面。
 
 ### 文档
 

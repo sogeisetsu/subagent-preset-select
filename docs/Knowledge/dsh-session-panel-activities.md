@@ -124,3 +124,9 @@ and `dsh-client-ui-session-status` sources:
 - Evidence: `preset-label/index.js`, `preset-label/client.js`,
   `scripts/validate-client.cjs` (projection state/view/schema, task-call
   parsing, capability switching, group lines, badges, and report line).
+- Live event-shape check (2027-01-01, current Desktop session log
+  `session-298c6c2b-ac11-4aa6-a186-a1b4c86f3c0d`, 972 events): `tool/call`
+  events are `{ type, seq, time, data: { turn, step, callId, name, arguments } }`
+  with `arguments` a JSON string, and the session header carries top-level
+  `agentPreset`. This matches the projection guards (`event.seq`, `event.type`,
+  `event.data.name`, parsed `data.arguments`).

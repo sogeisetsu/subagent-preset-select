@@ -558,6 +558,13 @@ Date: 2026-12-28, DSH `0.4.0-rc.1` Desktop, profile `desktop`.
   `npm pack --dry-run --json --cache .tmp-npm-cache` lists 60 runtime files,
   including `task-report/index.js`, `task-report/format.js`, and
   `capabilities/index.js`.
+- Live event-shape check: the current Desktop session log
+  (`session-298c6c2b-ac11-4aa6-a186-a1b4c86f3c0d`, 972 events at read time) has
+  `tool/call` events shaped `{type, seq, time, data: {turn, step, callId, name,
+  arguments}}` with `arguments` as a JSON string, and the session header carries
+  top-level `agentPreset`. That matches the new projections' event and header
+  assumptions; it does not exercise the new tool or UI (the installed profile is
+  still 2.2.2).
 - Fork result (verified read-only in installed DSH 0.4.0-rc.2 packages):
   `@deepseek-ai/dsh-subagent-fork-in-process` declares `capabilities.agentPreset:
   false` and `inheritsParentContext: true`; `@deepseek-ai/dsh-tool-subagent`'s
