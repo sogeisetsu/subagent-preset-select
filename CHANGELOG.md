@@ -14,6 +14,10 @@
 
 ## [未发布]
 
+（暂无）
+
+## [2.3.0] - 2027-01-01
+
 ### 新增
 
 - **队友结构化回报 `task_report`**：五个队友预设都挂载 `task-report` 工具，要求队友以 `status`、`summary` 及可选的 `changes`、`commands`（真实退出码）、`evidence`、`blockers`、`unverified` 结束任务；工具与 `task-report/format.js` 共用校验和渲染，Host 注册 `presetSelectTaskReport` 摘要投影，让会话面板在子智能体悬停卡显示最近一次有效回报的状态与摘要。Lead 的编排守则明确把队友报告当作待核实声明。新增 `./task-report` 导出、`task-report/` 目录与 `scripts/validate-task-report.cjs`。
@@ -509,7 +513,8 @@
 - 离线校验脚本 `scripts/validate-patch.cjs` 与宿主机取证脚本 `scripts/scan-sessions.cjs`。
 - 首次验收：新会话（根 preset = `lead`）中 `agent_preset` 生效；子会话分别以 `worker`、`reader`、`cordis` 启动，省略参数时继承父 preset；Team 四个任务工具可用；官方 `standard` 未被覆盖。
 
-[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.2.2...HEAD
+[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.2.2...v2.3.0
 [2.2.2]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.2.1...v2.2.2
 [2.2.1]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.1.1...v2.2.0
