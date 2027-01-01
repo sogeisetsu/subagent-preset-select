@@ -52,12 +52,15 @@ the Agent presets, their localized docs, and the verification scripts.
 ## Setup and checks
 
 ```sh
-npm install                     # installs js-yaml (validators) and zod (Host preset-label half)
+npm install                     # installs js-yaml (runtime capability parsing + validators) and zod (Host half)
 npm run validate                # every offline check: tracked project skill, patch structure, every !!js
                                 # expression, the lead-presets.json allowlist and persona fixtures, the
-                                # browser-artifact smoke check, pool seeding/tool rules, the roster filter,
-                                # CHANGELOG structure, and the agent-doc guards
+                                # capability derivation, task_report schema, browser-artifact smoke check,
+                                # pool seeding/tool rules, the roster filter, CHANGELOG structure, and the
+                                # agent-doc guards
 npm run validate:preset-pool    # only the allowlist + persona fixtures
+npm run validate:capabilities   # only capability derivation from active rows and readDocument
+npm run validate:task-report    # only the task_report tool schema and renderer
 npm run validate:client         # only the preset-label unit (browser artifact + Host projection)
 npm run validate:pool-seed      # only the seeding/upgrade rules
 npm run validate:pool-tool      # only the preset_pool tool
@@ -139,6 +142,8 @@ repository root:
 | `roster-filter/` (a host-only unit) | `index.js` (filters `agentPresets/list`'s `remoteExportList` answer; exports the pure helpers for the validator), `cordis.patch.yml` with the `hidden` id list, `locale/`, `icon.svg` | its `cordis.patch.yml` row; `scripts/validate-roster-filter.cjs` exercises the exported logic |
 | `preset-label/` (a client unit) | `index.js` (host half), `client.js` (browser artifact), `cordis.patch.yml` | a row named **exactly the package name** in that `cordis.patch.yml`, plus `exports["."]`, `exports["./client"]`, and `dsh.client` |
 | `pool/` (a host-only unit) | `index.js` (seed + upgrade logic as exported functions for the test), `cordis.patch.yml` with `profileDir: !!js baseUrl`, `tool.js` (the `preset_pool` tool), `format.js`, `locale/`, `icon.svg` | its `cordis.patch.yml` row plus the `tool-preset-pool` row inside the Lead preset; `scripts/validate-pool-seed.cjs` and `scripts/validate-pool-tool.cjs` exercise the exported logic |
+| `task-report/` (a tool mounted by teammates) | `index.js` (the `task_report` tool), `format.js` (shared schema/normalizer/renderer) | a `tool-task-report` row inside each of the five teammate presets; `scripts/validate-task-report.cjs` exercises the tool |
+| `capabilities/` (a shared pure module) | `index.js` (active-row + `tool-fs` config derivation, `loadCapabilityMap`) | no Loader row; imported by `pool/tool.js` and `preset-label/index.js`; `scripts/validate-capabilities.cjs` exercises it |
 | a future host/tool unit, e.g. `foo/` | its plugin module, `locale/` if the row has a Plugins entry, `cordis.patch.yml` for non-preset rows | that `cordis.patch.yml` |
 
 - A unit needs **no README**: a subpath plugin is not a package and never reads a
@@ -216,14 +221,26 @@ failure mode and mitigation; do not add one silently. Current list:
   inline copies.
 - `preset-label` reads the shipped `subagentCatalog` / `agentPreset` /
   `subagentTiming` projections and the live `uiSession:sessionStatus` map,
-  registers its own `presetSelectTurnOutcome` summary projection on
-  `sessionProjections`, registers an activity on the shipped
-  `sessionPanelActivities` service, and fills the `subagents` key of the shipped
+  registers its own `presetSelectTurnOutcome`, `presetSelectTaskReport`, and
+  `presetSelectCapabilities` summary projections on `sessionProjections`,
+  registers an activity on the shipped `sessionPanelActivities` service, and
+  fills the `subagents` key of the shipped
   `conversation.session.panel.activity.item.details` slot (an unoccupied key, so
-  it replaces no UI). Failure mode: a shipped projection or slot change removes
-  the preset labels silently; mitigation: `scripts/validate-client.cjs` and the
-  UI runbook `docs/acceptance/lead-check.md`; details in
+  it replaces no UI). The capability projection registers after activation
+  because `compositionInventory()` waits on the Loader. Failure mode: a shipped
+  projection or slot change removes the preset labels silently; mitigation:
+  `scripts/validate-client.cjs` and the UI runbook
+  `docs/acceptance/lead-check.md`; details in
   `docs/Knowledge/dsh-session-panel-activities.md`.
+- `task-report/format.js` is the single schema/normalizer for the teammate
+  `task_report` tool and the Host `presetSelectTaskReport` projection;
+  `capabilities/index.js` is the shared capability derivation for `pool/tool.js`
+  (`preset_pool list`/`set`) and `preset-label/index.js`
+  (`presetSelectCapabilities`). Both are pure modules with no DSH service
+  imports; failure mode: a shape or package-name drift in the shared module
+  affects both the tool/list report and the panel; mitigation:
+  `scripts/validate-task-report.cjs`, `scripts/validate-capabilities.cjs`,
+  `scripts/validate-pool-tool.cjs`, and `scripts/validate-client.cjs`.
 - `pool` writes `<profile>/lead-presets.json`: it replaces the file while it
   still matches the seeded hash, and once the user edits it only appends shipped
   defaults the sidecar's `knownIds` does not know and the user has not mentioned

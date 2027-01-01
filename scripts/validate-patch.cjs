@@ -174,6 +174,12 @@ if (!fs.existsSync(hostHalf)) {
   if (!hostSource.includes(`'presetSelectTurnOutcome'`)) {
     fail('preset-label/index.js no longer registers the presetSelectTurnOutcome projection key')
   }
+  if (!hostSource.includes(`'presetSelectTaskReport'`)) {
+    fail('preset-label/index.js no longer registers the presetSelectTaskReport projection key')
+  }
+  if (!hostSource.includes(`'presetSelectCapabilities'`)) {
+    fail('preset-label/index.js no longer registers the presetSelectCapabilities projection key')
+  }
   if (typeof manifest.dependencies?.zod !== 'string' || manifest.dependencies.zod === '') {
     fail('package.json must declare the zod runtime dependency used by preset-label/index.js')
   }
@@ -200,9 +206,28 @@ if (fs.existsSync(browserArtifact)) {
   if (!source.includes(`presetSelectTurnOutcome`)) {
     fail('preset-label/client.js does not read the presetSelectTurnOutcome summary projection')
   }
+  if (!source.includes(`presetSelectTaskReport`)) {
+    fail('preset-label/client.js does not read the presetSelectTaskReport summary projection')
+  }
+  if (!source.includes(`presetSelectCapabilities`)) {
+    fail('preset-label/client.js does not read the presetSelectCapabilities summary projection')
+  }
   if (/<[a-z][\w-]*[^<>]*>/i.test(stripCommentsAndStrings(source))) {
     fail('preset-label/client.js contains JSX; the shipped artifact must be plain JavaScript')
   }
+}
+
+// ── the task-report tool and the shared capability derivation module ──────────
+if (manifest.exports?.['./task-report'] !== './task-report/index.js') {
+  fail(`exports["./task-report"] is ${JSON.stringify(manifest.exports?.['./task-report'])}, expected ./task-report/index.js`)
+}
+if (!Array.isArray(manifest.files) || !manifest.files.includes('task-report')) fail('files does not ship the task-report unit')
+if (!Array.isArray(manifest.files) || !manifest.files.includes('capabilities')) fail('files does not ship the capabilities module')
+for (const relative of ['./task-report/index.js', './task-report/format.js', './capabilities/index.js']) {
+  if (!fs.existsSync(path.join(root, relative))) fail(`${relative} is missing`)
+}
+if (typeof manifest.dependencies?.['js-yaml'] !== 'string' || manifest.dependencies['js-yaml'] === '') {
+  fail('package.json must declare the js-yaml runtime dependency used by capabilities/index.js')
 }
 
 // ── the pool unit: a Host-only row that seeds the user file ──────────────────
@@ -266,6 +291,11 @@ else {
     }
     if (spawn.config.agentPreset !== undefined) fail('lead: agentPreset must stay unset so omission inherits the parent')
   }
+  const fork = leadPlugins.find((plugin) => plugin.id === 'tool-subagent-fork')
+  if (fork !== undefined && fork.config !== undefined && fork.config !== null
+    && ('agentPreset' in fork.config || 'allowedAgentPresets' in fork.config)) {
+    fail('lead: tool-subagent-fork must not configure agent presets; the fork provider inherits the parent preset and DSH rejects preset selection on it')
+  }
   const persona = leadPlugins.find((plugin) => plugin.id === 'persona')
   const prefix = persona?.config?.prefix
   if (typeof prefix !== 'string' || !prefix.includes('lead-presets.json') || !prefix.includes('{{model}}')) {
@@ -281,6 +311,7 @@ else {
       '<Recovery>',
       '<Communication>',
       'send_message',
+      'task_report',
       'Compaction does not end the task',
       'delegated child',
       'progress-update guidance',
@@ -409,6 +440,22 @@ for (const spec of teammates) {
   const ids = plugins.map((plugin) => plugin.id)
   for (const required of ['persona', 'agent-instructions', 'skill-filesystem', 'tool-skill', 'tool-subagent-control', 'compaction']) {
     if (!ids.includes(required)) fail(`${id}: missing row "${required}"`)
+  }
+  const reportRow = plugins.find((plugin) => plugin.id === 'tool-task-report')
+  if (reportRow === undefined) {
+    fail(`${id}: missing row "tool-task-report"`)
+  } else {
+    if (reportRow.name !== `${manifest.name}/task-report`) {
+      fail(`${id}: tool-task-report name is ${JSON.stringify(reportRow.name)}, expected ${JSON.stringify(`${manifest.name}/task-report`)}`)
+    }
+    if (reportRow.config?.role !== id) {
+      fail(`${id}: tool-task-report config.role is ${JSON.stringify(reportRow.config?.role)}, expected ${JSON.stringify(id)}`)
+    }
+  }
+  const personaRow = plugins.find((plugin) => plugin.id === 'persona')
+  const personaPrefix = personaRow?.config?.prefix
+  if (typeof personaPrefix !== 'string' || !personaPrefix.includes('task_report')) {
+    fail(`${id}: persona prefix must tell the teammate to finish with task_report`)
   }
   if (ids.includes('tool-subagent')) fail(`${id}: must not mount a delegation tool`)
   const fsRow = plugins.find((plugin) => plugin.id === 'tool-fs')

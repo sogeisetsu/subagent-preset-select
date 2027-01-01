@@ -28,13 +28,24 @@ to the teammate that fits the job.
   files, install dependencies, and produce build output. Reader and Reviewer
   expose the same tools and differ in their task and output contract.
 
+- **Structured teammate reports.** Every teammate preset mounts `task_report`
+  and is told to finish with it: status, summary, changes, commands with exit
+  codes, evidence, blockers, and unverified items. The tool validates and
+  formats the report; the Session panel shows the latest valid report's status
+  and summary. Lead's prompt treats the report as a claim to verify.
+- **Capability badges from what is mounted.** The panel shows each preset's
+  derived capabilities (read, write, shell, web, team, delegate) from its active
+  composition rows and `tool-fs` flags; `preset_pool list` reports the same
+  information to the agent.
 - **A pool and a visibility list you control.** The assignable pool and the
   subagent-only visibility list live in the profile directory; Lead's
   `preset_pool` and `preset_visibility` tools list or replace them with your
   approval.
 - **Status at a glance.** The Session panel's **Subagent presets** section
   groups all reachable descendants by preset, with counts and state; hovering a
-  **Subagents** row shows the preset that child was started with.
+  **Subagents** row shows the preset that child was started with, its capability
+  badges, and its latest task report; hovering a group row adds a capability
+  line above the child states.
 
 ## Usage
 
@@ -62,6 +73,9 @@ to the teammate that fits the job.
 - DSH has no preset inheritance: Lead copies the standard composition, so a DSH
   release that renames or adds preset rows can require a new release of this
   bundle.
+- `subagent_fork` cannot switch presets on DSH 0.4.0: the fork provider inherits
+  the parent context and does not support `agent_preset`; use a fresh `subagent`
+  spawn with an explicit brief for another role.
 - Pool and visibility writes through Lead require your approval and are denied
   when no approval channel is available.
 - A missing, malformed, or empty pool file falls back to the default pool, and

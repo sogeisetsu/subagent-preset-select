@@ -38,6 +38,7 @@ import {
   writeTextAtomic,
 } from './format.js'
 import { resolveProfileDir } from './index.js'
+import { loadCapabilityMap } from '../capabilities/index.js'
 
 /** Host services this plugin needs before `apply` runs. */
 export const inject = ['tools']
@@ -208,12 +209,12 @@ function seedStateMatches(file, dir) {
 async function readPresetInventory(ctx) {
   const agentPresets = typeof ctx?.get === 'function' ? ctx.get('agentPresets') : undefined
   if (agentPresets === undefined) {
-    return { available: false, entries: undefined, detail: 'the agentPresets service is unavailable' }
+    return { available: false, entries: undefined, composition: false, detail: 'the agentPresets service is unavailable' }
   }
   try {
     if (typeof agentPresets.compositionInventory === 'function') {
       const entries = await agentPresets.compositionInventory()
-      if (Array.isArray(entries)) return { available: true, entries }
+      if (Array.isArray(entries)) return { available: true, entries, composition: true }
     }
   } catch {
     // Fall through to the roster listing when the composition inventory fails.
@@ -224,6 +225,7 @@ async function readPresetInventory(ctx) {
       if (Array.isArray(rows)) {
         return {
           available: true,
+          composition: false,
           entries: rows.map((row) => ({
             id: row.id,
             ...(row.broken === undefined ? {} : { broken: row.broken }),
@@ -234,7 +236,22 @@ async function readPresetInventory(ctx) {
   } catch {
     // The caller reports the service as unverified below.
   }
-  return { available: false, entries: undefined, detail: 'could not read the declared presets' }
+  return { available: false, entries: undefined, composition: false, detail: 'could not read the declared presets' }
+}
+
+/**
+ * Derive preset capabilities from the inventory already read, when possible.
+ * A missing service or inventory degrades to no capability data, not an error.
+ * @returns {Promise<Map<string, object>|undefined>}
+ */
+async function readCapabilities(ctx, inventory) {
+  const agentPresets = typeof ctx?.get === 'function' ? ctx.get('agentPresets') : undefined
+  if (agentPresets === undefined || inventory.composition !== true) return undefined
+  try {
+    return await loadCapabilityMap(agentPresets, inventory.entries)
+  } catch {
+    return undefined
+  }
 }
 
 /**
@@ -314,7 +331,23 @@ const OUTPUT_SCHEMA = {
       type: 'array',
       items: {
         type: 'object',
-        properties: { id: { type: 'string' }, note: { type: 'string' } },
+        properties: {
+          id: { type: 'string' },
+          note: { type: 'string' },
+          capabilities: {
+            type: 'object',
+            properties: {
+              read: { type: 'boolean' },
+              write: { type: 'boolean' },
+              shell: { type: 'boolean' },
+              web: { type: 'boolean' },
+              team: { type: 'boolean' },
+              delegate: { type: 'boolean' },
+            },
+            required: ['read', 'write', 'shell', 'web', 'team', 'delegate'],
+            additionalProperties: false,
+          },
+        },
         required: ['id'],
         additionalProperties: false,
       },
@@ -333,6 +366,7 @@ const DESCRIPTION = [
   'The pool lives in lead-presets.json in the DSH profile directory and is what the `agent_preset` parameter of the subagent tool offers.',
   '`list` reports the effective pool: when the file is missing or unreadable it shows the built-in fallback (worker, reader, researcher, reviewer, verifier, cordis) and lists issues; issues also flag ids that are undeclared, broken, or lack tool-subagent-control.',
   'Use `set` with the complete new list to add, retitle, or remove presets (ids you omit are removed). Each id must be a declared, mountable preset that mounts tool-subagent-control; notes are folded to one line and cut at 160 characters, and only the first 12 notes are added to the Lead prompt.',
+  'When the Host composition inventory is available, each preset also reports derived capabilities (read, write, shell, web, team, delegate) from its active rows.',
   'Writes take effect only after the bundle is reloaded (toggle it in Plugins or restart DSH) and a new conversation is started; tell the user that, and do not claim the change is live.',
 ].join(' ')
 
@@ -377,13 +411,32 @@ const VISIBILITY_DESCRIPTION = [
   'This is a selection-surface filter, not a host-level permission.',
 ].join(' ')
 
-function poolSummary(label, presets, source) {
-  const lines = presets.map((preset) => (preset.note === undefined ? `- ${preset.id}` : `- ${preset.id}: ${preset.note}`))
+const CAPABILITY_ORDER = ['read', 'write', 'shell', 'web', 'team', 'delegate']
+
+function capabilityLine(capabilities) {
+  if (capabilities === undefined || capabilities === null) return ''
+  const names = CAPABILITY_ORDER.filter((key) => capabilities[key] === true)
+  return `  capabilities: ${names.length === 0 ? 'none' : names.join(', ')}`
+}
+
+function decoratedPresets(presets, capabilities) {
+  return presets.map((preset) => {
+    const caps = capabilities?.get(preset.id)
+    return caps === undefined ? preset : { ...preset, capabilities: caps }
+  })
+}
+
+function poolSummary(label, presets, source, capabilities) {
+  const lines = presets.map((preset) => {
+    const head = preset.note === undefined ? `- ${preset.id}` : `- ${preset.id}: ${preset.note}`
+    const caps = capabilities?.get(preset.id)
+    return caps === undefined ? head : `${head}\n${capabilityLine(caps)}`
+  })
   return `${label} (${source}, ${presets.length}):\n${lines.join('\n')}`
 }
 
-function messageWithIssues(label, presets, source, issues) {
-  const parts = [poolSummary(label, presets, source)]
+function messageWithIssues(label, presets, source, issues, capabilities) {
+  const parts = [poolSummary(label, presets, source, capabilities)]
   if (issues.length > 0) parts.push(`Issues:\n${issues.map((issue) => `- ${issue}`).join('\n')}`)
   return parts.join('\n\n')
 }
@@ -424,16 +477,17 @@ export function apply(ctx, config = {}) {
         const pool = readPool(dir)
         const inventory = await readPresetInventory(ctx)
         const checked = inspectPresets(inventory, pool.presets)
+        const capabilities = await readCapabilities(ctx, inventory)
         const issues = [...pool.issues, ...checked.issues, ...checked.hard]
         const label = pool.source === 'missing' || pool.source === 'invalid'
           ? 'Effective pool (built-in fallback)'
           : 'Current pool'
         return {
-          presets: pool.presets,
+          presets: decoratedPresets(pool.presets, capabilities),
           source: pool.source,
           reloadRequired: false,
           issues,
-          message: messageWithIssues(label, pool.presets, pool.source, issues),
+          message: messageWithIssues(label, pool.presets, pool.source, issues, capabilities),
         }
       }
       if (action === 'set') {
@@ -449,9 +503,10 @@ export function apply(ctx, config = {}) {
         } catch (error) {
           throw new Error(`could not write ${POOL_FILE}: ${error.message}`)
         }
-        const message = `${messageWithIssues('Pool updated', normalized.presets, 'edited', checked.issues)}\n\nReload the bundle (toggle it in Plugins, or restart DSH) and start a new conversation for the change to take effect.`
+        const capabilities = await readCapabilities(ctx, inventory)
+        const message = `${messageWithIssues('Pool updated', normalized.presets, 'edited', checked.issues, capabilities)}\n\nReload the bundle (toggle it in Plugins, or restart DSH) and start a new conversation for the change to take effect.`
         return {
-          presets: normalized.presets,
+          presets: decoratedPresets(normalized.presets, capabilities),
           source: 'edited',
           reloadRequired: true,
           issues: checked.issues,

@@ -92,7 +92,7 @@ async function main() {
   /**
    * Mount the tools exactly like the Host would and return their definitions.
    * @param {string} dir profile directory
-   * @param {{ inventory?: object[] | ((id: string) => object | undefined), service?: boolean }} [options]
+   * @param {{ inventory?: object[] | ((id: string) => object | undefined), service?: boolean, readDocument?: (id: string) => Promise<object> }} [options]
    */
   const mountAll = (dir, options = {}) => {
     const definitions = new Map()
@@ -121,6 +121,7 @@ async function main() {
             return inventory
           },
           list: async () => (Array.isArray(inventory) ? inventory.map((entry) => ({ id: entry.id, ...(entry.broken === undefined ? {} : { broken: entry.broken }) })) : []),
+          ...(typeof options.readDocument === 'function' ? { readDocument: options.readDocument } : {}),
         }
       },
       tools: {
@@ -533,6 +534,90 @@ async function main() {
     if (fs.readFileSync(visibilityPath(dir), 'utf8') !== `${JSON.stringify(['worker'], null, 2)}\n`) {
       fail('visibility no service: set did not write the file')
     }
+  }
+
+  // 16. preset_pool list reports capabilities derived from the active rows and tool-fs config.
+  {
+    const dir = makeDir()
+    fs.writeFileSync(path.join(dir, 'lead-presets.json'), JSON.stringify(['worker', 'reader'], null, 2) + '\n')
+    const docs = {
+      worker: [
+        "- id: tool-fs",
+        "  name: '@deepseek-ai/dsh-tool-fs'",
+        "- id: tool-pwsh",
+        "  name: '@deepseek-ai/dsh-tool-pwsh'",
+        "  disabled: !!js process.platform !== 'win32'",
+        "- id: tool-web",
+        "  name: '@deepseek-ai/dsh-tool-web'",
+        "  config:",
+        "    fetch: true",
+      ].join('\n'),
+      reader: [
+        "- id: tool-fs",
+        "  name: '@deepseek-ai/dsh-tool-fs'",
+        "  config:",
+        "    write: false",
+        "    edit: false",
+        "    applyPatch: false",
+      ].join('\n'),
+    }
+    const control = { entryId: 'tool-subagent-control', moduleName: '@deepseek-ai/dsh-tool-subagent-control', enabled: true, fiberState: 2 }
+    const inventory = [
+      {
+        id: 'worker',
+        rows: [
+          { entryId: 'tool-fs', moduleName: '@deepseek-ai/dsh-tool-fs', enabled: true, fiberState: 2 },
+          { entryId: 'tool-pwsh', moduleName: '@deepseek-ai/dsh-tool-pwsh', enabled: true, fiberState: 2 },
+          { entryId: 'tool-web', moduleName: '@deepseek-ai/dsh-tool-web', enabled: true, fiberState: 2 },
+          control,
+        ],
+      },
+      {
+        id: 'reader',
+        rows: [
+          { entryId: 'tool-fs', moduleName: '@deepseek-ai/dsh-tool-fs', enabled: true, fiberState: 2 },
+          control,
+        ],
+      },
+    ]
+    const tool = mount(dir, {
+      inventory,
+      readDocument: async (id) => ({ id, content: docs[id] ?? '' }),
+    })
+    const listed = await tool.execute({ action: 'list' })
+    const worker = listed.presets.find((preset) => preset.id === 'worker')
+    const reader = listed.presets.find((preset) => preset.id === 'reader')
+    const workerExpected = { read: true, write: true, shell: true, web: true, team: true, delegate: false }
+    const readerExpected = { read: true, write: false, shell: false, web: false, team: true, delegate: false }
+    if (JSON.stringify(worker?.capabilities) !== JSON.stringify(workerExpected)) {
+      fail(`list worker capabilities are ${JSON.stringify(worker?.capabilities)}, expected ${JSON.stringify(workerExpected)}`)
+    }
+    if (JSON.stringify(reader?.capabilities) !== JSON.stringify(readerExpected)) {
+      fail(`list reader capabilities are ${JSON.stringify(reader?.capabilities)}, expected ${JSON.stringify(readerExpected)}`)
+    }
+    if (!listed.message.includes('capabilities: read, write, shell, web, team')) {
+      fail('list message does not render the worker capability line')
+    }
+    if (!listed.message.includes('capabilities: read, team')) {
+      fail('list message does not render the reader capability line')
+    }
+    const setResult = await tool.execute({ action: 'set', presets: ['worker', 'reader'] })
+    const setWorker = setResult.presets.find((preset) => preset.id === 'worker')
+    const setReader = setResult.presets.find((preset) => preset.id === 'reader')
+    if (JSON.stringify(setWorker?.capabilities) !== JSON.stringify(workerExpected)) {
+      fail(`set worker capabilities are ${JSON.stringify(setWorker?.capabilities)}, expected ${JSON.stringify(workerExpected)}`)
+    }
+    if (JSON.stringify(setReader?.capabilities) !== JSON.stringify(readerExpected)) {
+      fail(`set reader capabilities are ${JSON.stringify(setReader?.capabilities)}, expected ${JSON.stringify(readerExpected)}`)
+    }
+    if (!setResult.message.includes('capabilities: read, write, shell, web, team')) {
+      fail('set message does not render the worker capability line')
+    }
+    const capSchema = tool.output.schema.properties.presets.items.properties.capabilities
+    if (!capSchema || JSON.stringify(capSchema.required) !== JSON.stringify(['read', 'write', 'shell', 'web', 'team', 'delegate'])) {
+      fail('preset_pool output schema does not describe the capability object')
+    }
+    checks.push('capability derivation')
   }
 
   for (const dir of dirs) {

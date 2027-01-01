@@ -14,6 +14,21 @@
 
 ## [未发布]
 
+### 新增
+
+- **队友结构化回报 `task_report`**：五个队友预设都挂载 `task-report` 工具，要求队友以 `status`、`summary` 及可选的 `changes`、`commands`（真实退出码）、`evidence`、`blockers`、`unverified` 结束任务；工具与 `task-report/format.js` 共用校验和渲染，Host 注册 `presetSelectTaskReport` 摘要投影，让会话面板在子智能体悬停卡显示最近一次有效回报的状态与摘要。Lead 的编排守则明确把队友报告当作待核实声明。新增 `./task-report` 导出、`task-report/` 目录与 `scripts/validate-task-report.cjs`。
+- **预设能力推导与面板徽章**：新增共享 `capabilities/index.js`，从 `agentPresets.compositionInventory()` 的活动组合行和 `readDocument` 中的 `tool-fs` 配置推导 `read`、`write`、`shell`、`web`、`team`、`delegate` 六项能力。`preset_pool list` 的输出与方法消息带上每个预设的能力摘要；Host 注册 `presetSelectCapabilities` 摘要投影，会话面板在 **子智能体** 悬停卡显示能力徽章、在 **子智能体预设** 分组悬停卡增加能力行。`package.json` 将 `js-yaml` 移入运行时依赖，新增 `scripts/validate-capabilities.cjs`。
+
+### 变更
+
+- `lead` 的编排守则与五个队友预设的 persona 提示更新为结构化回报约定；`preset-label` 的 Host 半边注册三个摘要投影（`presetSelectTurnOutcome`、`presetSelectTaskReport`、`presetSelectCapabilities`），其中能力投影在插件激活后异步注册，装入能力清单期间面板先显示占位状态。
+
+### 内部
+
+- 测试强化：`validate-capabilities.cjs` 直接解析六个实际 `preset.patch.yml` 并校验推导结果；`validate-client.cjs` 测试 `apply()` 通过 `agentPresets` 装载能力清单并注册投影的异步接线；`validate-pool-tool.cjs` 覆盖 `preset_pool set` 输出中的能力字段。
+- 证据补充：核对当前 Desktop 会话日志的真实事件形态（`tool/call` 的 `seq/time/data{name,arguments}` 与 JSON 字符串 `arguments`、会话头顶层 `agentPreset`），记录到 verifier 文档与面板知识文件；未运行新工具或界面。
+- 真实验收（2027-01-01）：从本检出重装（`link:`）并完整重启 DSH 后，在新 Lead 会话确认 worker 调用 `task_report` 且悬浮卡显示能力徽章与回报行，`preset_pool list` 输出六个预设的 `capabilities:`，fork 子会话继承 `lead` 且 `subagent_fork` 无 `agent_preset`；证据与截图记录在 `verification/raw/acceptance-20270101/` 与 `docs/verification*.md`。
+
 ### 文档
 
 - 以英文版为准重新翻译并替换中文文档：`README-zh.md`（对应 `README.md`）、`docs/DETAIL.zh.md`（对应 `docs/DETAIL.md`）、9 个 `locale/zh.json`（对应各自的 `en.json`），以及本地镜像 `docs/Agents-zh.md`（对应 `AGENTS.md`，被 git 忽略、不提交）。本次只重写译文，标题层级、表格、代码块、命令、链接、徽章与版本号保持与英文源一致。

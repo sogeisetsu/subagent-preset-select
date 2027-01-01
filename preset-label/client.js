@@ -59,6 +59,16 @@ window.__ModuleLoader__.load({
     const HOVER_PRESET_KEY = 'hover.preset'
     /** Summary projection key registered by this unit's Host half. */
     const TURN_OUTCOME_KEY = 'presetSelectTurnOutcome'
+    /** Latest valid task_report projection key registered by the Host half. */
+    const TASK_REPORT_KEY = 'presetSelectTaskReport'
+    /** Capability projection key registered by the Host half. */
+    const CAPABILITIES_KEY = 'presetSelectCapabilities'
+    /** Capability keys in display order (mirrors the Host projection). */
+    const CAPABILITY_KEYS = ['read', 'write', 'shell', 'web', 'team', 'delegate']
+    /** Statuses a task report projection may carry. */
+    const REPORT_STATUSES = ['completed', 'partial', 'blocked', 'failed']
+    /** Long report summaries are folded and clipped in the hover card. */
+    const MAX_REPORT_SUMMARY = 160
     /** State kinds in priority order (first present kind drives the row icon). */
     const KIND_ORDER = ['running', 'failed', 'interrupted', 'done', 'inactive']
     /** Map our state kinds onto the Session panel's activity status vocabulary. */
@@ -78,6 +88,19 @@ window.__ModuleLoader__.load({
       en: {
         'section.title': 'Subagent presets',
         [HOVER_PRESET_KEY]: 'Preset: {preset}',
+        'hover.report': 'Report: {status} · {summary}',
+        'report.status.completed': 'completed',
+        'report.status.partial': 'partial',
+        'report.status.blocked': 'blocked',
+        'report.status.failed': 'failed',
+        'capability.line': 'Capabilities: {list}',
+        'capability.separator': ', ',
+        'cap.read': 'Read',
+        'cap.write': 'Write',
+        'cap.shell': 'Shell',
+        'cap.web': 'Web',
+        'cap.team': 'Team',
+        'cap.delegate': 'Delegate',
         'row.label': '{preset} ×{count} · {summary}',
         'card.title': '{preset} ×{count}',
         'summary.separator': ', ',
@@ -97,6 +120,19 @@ window.__ModuleLoader__.load({
       zh: {
         'section.title': '子智能体预设',
         [HOVER_PRESET_KEY]: '预设：{preset}',
+        'hover.report': '回报：{status} · {summary}',
+        'report.status.completed': '已完成',
+        'report.status.partial': '部分完成',
+        'report.status.blocked': '受阻',
+        'report.status.failed': '失败',
+        'capability.line': '能力：{list}',
+        'capability.separator': '、',
+        'cap.read': '读取',
+        'cap.write': '写入',
+        'cap.shell': '命令',
+        'cap.web': '联网',
+        'cap.team': '团队',
+        'cap.delegate': '委派',
         'row.label': '{preset} ×{count} · {summary}',
         'card.title': '{preset} ×{count}',
         'summary.separator': '，',
@@ -116,6 +152,25 @@ window.__ModuleLoader__.load({
     }
     /** Shared empty result: an activity with no rows renders no section. */
     const EMPTY = Object.freeze([])
+
+    /** Capability keys whose flag is true on a projection value. */
+    function presentCapabilities(capabilities) {
+      if (capabilities === null || typeof capabilities !== 'object') return EMPTY
+      return CAPABILITY_KEYS.filter((key) => capabilities[key] === true)
+    }
+
+    /** Label of one report status, falling back to the raw value. */
+    function reportStatusLabel(status, t) {
+      return REPORT_STATUSES.includes(status) ? t(`report.status.${status}`) : String(status)
+    }
+
+    /** Collapse whitespace and clip a report summary for the hover card. */
+    function clipSummary(value) {
+      const folded = String(value).replace(/\s+/g, ' ').trim()
+      return folded.length <= MAX_REPORT_SUMMARY
+        ? folded
+        : `${folded.slice(0, MAX_REPORT_SUMMARY - 1)}…`
+    }
 
     /**
      * Display label for one catalog entry, mirroring the shipped
@@ -224,12 +279,13 @@ window.__ModuleLoader__.load({
             const label = labelFor(entry, summary)
             if (typeof label === 'string' && label !== '') {
               const state = childState(entry, summary, statuses)
+              const capabilities = summary?.projectionValues?.[CAPABILITIES_KEY]
               let children = groups.get(preset)
               if (children === undefined) {
                 children = []
                 groups.set(preset, children)
               }
-              children.push({ label, kind: state.kind, time: state.time, order: children.length })
+              children.push({ label, kind: state.kind, time: state.time, order: children.length, capabilities })
             }
           }
           visit(entry.id)
@@ -276,6 +332,16 @@ window.__ModuleLoader__.load({
           .sort((left, right) => KIND_ORDER.indexOf(left.kind) - KIND_ORDER.indexOf(right.kind)
             || left.order - right.order)
           .map((child) => t('detail.line', { state: t(`state.${child.kind}`), label: child.label }))
+        const groupCapabilities = children.find((child) => child.capabilities !== null
+          && typeof child.capabilities === 'object')?.capabilities
+        const description = []
+        const capabilityKeys = presentCapabilities(groupCapabilities)
+        if (capabilityKeys.length > 0) {
+          description.push(t('capability.line', {
+            list: capabilityKeys.map((key) => t(`cap.${key}`)).join(t('capability.separator')),
+          }))
+        }
+        description.push(...lines)
         items.push({
           id: preset,
           status: PANEL_STATUS[groupKind],
@@ -284,7 +350,7 @@ window.__ModuleLoader__.load({
           details: {
             title: t('card.title', { preset, count: children.length }),
             statusText: summaryText,
-            description: lines,
+            description,
           },
         })
       }
@@ -359,16 +425,75 @@ window.__ModuleLoader__.load({
       const preset = useSessions(
         (state) => state.byId[itemId]?.projectionValues?.agentPreset,
       )
+      const capabilities = useSessions(
+        (state) => state.byId[itemId]?.projectionValues?.[CAPABILITIES_KEY],
+      )
+      const report = useSessions(
+        (state) => state.byId[itemId]?.projectionValues?.[TASK_REPORT_KEY],
+      )
       if (typeof preset !== 'string' || preset === '') return null
+      const children = [
+        h('div', {
+          key: 'preset',
+          'data-subagent-preset': preset,
+          style: {
+            color: 'var(--dsw-alias-label-secondary)',
+            fontSize: '12px',
+            lineHeight: '16px',
+            overflowWrap: 'anywhere',
+          },
+        }, t(HOVER_PRESET_KEY, { preset })),
+      ]
+      const capabilityKeys = presentCapabilities(capabilities)
+      if (capabilityKeys.length > 0) {
+        children.push(h('div', {
+          key: 'capabilities',
+          style: {
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: '4px',
+            marginTop: '4px',
+          },
+        }, ...capabilityKeys.map((key) => h('span', {
+          key,
+          'data-subagent-capability': key,
+          style: {
+            color: 'var(--dsw-alias-label-secondary)',
+            border: '1px solid currentColor',
+            borderRadius: '8px',
+            padding: '0 5px',
+            fontSize: '11px',
+            lineHeight: '16px',
+            opacity: 0.85,
+          },
+        }, t(`cap.${key}`)))))
+      }
+      if (report !== null
+        && typeof report === 'object'
+        && typeof report.status === 'string'
+        && typeof report.summary === 'string') {
+        children.push(h('div', {
+          key: 'report',
+          'data-subagent-report': report.status,
+          style: {
+            color: 'var(--dsw-alias-label-secondary)',
+            fontSize: '12px',
+            lineHeight: '16px',
+            overflowWrap: 'anywhere',
+          },
+        }, t('hover.report', {
+          status: reportStatusLabel(report.status, t),
+          summary: clipSummary(report.summary),
+        })))
+      }
       return h('div', {
         'data-subagent-preset': preset,
         style: {
-          color: 'var(--dsw-alias-label-secondary)',
-          fontSize: '12px',
-          lineHeight: '16px',
-          overflowWrap: 'anywhere',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '4px',
         },
-      }, t(HOVER_PRESET_KEY, { preset }))
+      }, ...children)
     }
 
     return {

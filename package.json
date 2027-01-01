@@ -2,7 +2,7 @@
   "name": "dsh-subagent-preset-select",
   "version": "2.2.2",
   "type": "module",
-  "description": "Give each subagent its own preset: the Lead preset routes children to the Worker, Reader, Researcher, Reviewer, or Verifier presets, and the Session panel shows which preset each child runs with. Choose Lead in the new-session preset picker; the teammate presets stay hidden from the pickers by default, and changing the pool or visibility needs a bundle reload and a new session.",
+  "description": "Give each subagent its own preset: the Lead preset routes children to the Worker, Reader, Researcher, Reviewer, or Verifier presets, teammate reports are structured, and the Session panel shows each child's preset, capabilities, and latest report. Choose Lead in the new-session preset picker; the teammate presets stay hidden from the pickers by default, and changing the pool or visibility needs a bundle reload and a new session.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -24,6 +24,7 @@
     "./researcher": "./researcher/index.js",
     "./reviewer": "./reviewer/index.js",
     "./verifier": "./verifier/index.js",
+    "./task-report": "./task-report/index.js",
     "./roster-filter": "./roster-filter/index.js",
     "./lead/locale/*.json": "./lead/locale/*.json",
     "./worker/locale/*.json": "./worker/locale/*.json",
@@ -62,16 +63,20 @@
     "researcher",
     "reviewer",
     "verifier",
+    "task-report",
+    "capabilities",
     "roster-filter",
     "pool",
     "locale/*.json",
     "icon.svg"
   ],
   "scripts": {
-    "validate": "npm run validate:project-skill && npm run validate:patch && npm run validate:preset-pool && npm run validate:client && npm run validate:pool-seed && npm run validate:pool-tool && npm run validate:roster-filter && npm run validate:changelog && npm run validate:agents-doc",
+    "validate": "npm run validate:project-skill && npm run validate:patch && npm run validate:preset-pool && npm run validate:capabilities && npm run validate:task-report && npm run validate:client && npm run validate:pool-seed && npm run validate:pool-tool && npm run validate:roster-filter && npm run validate:changelog && npm run validate:agents-doc",
     "validate:project-skill": "node scripts/validate-project-skill.cjs",
     "validate:patch": "node scripts/validate-patch.cjs",
     "validate:preset-pool": "node scripts/validate-preset-pool.cjs",
+    "validate:capabilities": "node scripts/validate-capabilities.cjs",
+    "validate:task-report": "node scripts/validate-task-report.cjs",
     "validate:client": "node scripts/validate-client.cjs",
     "validate:pool-seed": "node scripts/validate-pool-seed.cjs",
     "validate:pool-tool": "node scripts/validate-pool-tool.cjs",
@@ -86,13 +91,11 @@
     "@deepseek-ai/dsh-agent-preset": ">=0.4.0-rc.1"
   },
   "dependencies": {
+    "js-yaml": "^4.1.0",
     "zod": "^4.6.6"
   },
   "engines": {
     "dsh": ">=0.4.0-rc.1"
-  },
-  "devDependencies": {
-    "js-yaml": "^4.1.0"
   },
   "dsh": {
     "bundle": {
