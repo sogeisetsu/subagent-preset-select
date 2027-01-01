@@ -562,9 +562,8 @@ Date: 2026-12-28, DSH `0.4.0-rc.1` Desktop, profile `desktop`.
   (`session-298c6c2b-ac11-4aa6-a186-a1b4c86f3c0d`, 972 events at read time) has
   `tool/call` events shaped `{type, seq, time, data: {turn, step, callId, name,
   arguments}}` with `arguments` as a JSON string, and the session header carries
-  top-level `agentPreset`. That matches the new projections' event and header
-  assumptions; it does not exercise the new tool or UI (the installed profile is
-  still 2.2.2).
+  top-level `agentPreset`. That matched the new projections' event and header
+  assumptions; the profile was still 2.2.2 when this check was made.
 - Fork result (verified read-only in installed DSH 0.4.0-rc.2 packages):
   `@deepseek-ai/dsh-subagent-fork-in-process` declares `capabilities.agentPreset:
   false` and `inheritsParentContext: true`; `@deepseek-ai/dsh-tool-subagent`'s
@@ -572,7 +571,36 @@ Date: 2026-12-28, DSH `0.4.0-rc.1` Desktop, profile `desktop`.
   a provider (`provider "fork" does not support independent agent preset
   selection`). `subagent_fork` keeps the parent preset; no config change was
   made.
-- Not verified live: reinstalling from this checkout, restarting DSH or toggling
-  the bundle, a real teammate invoking `task_report`, and the panel rendering the
-  capability badges/report. Those steps are listed in
-  `docs/acceptance/preset-pool-check.md` §5–6.
+- Live reinstall and session verification (2027-01-01): `plugin_manager` removed
+  registry `2.2.2` and installed this checkout (`install_bundle E:\DSH some
+  plugin\subagent-preset-select`); the profile dependency became
+  `link:E:/DSH some plugin/subagent-preset-select` (Junction), the manager
+  reported `restart-required` (`package-moved`), and DSH was fully quit and
+  reopened. In the new session `session-f3f71120-046f-4d75-bc4b-f274bf0904c9`
+  (header initial `agentPreset` `cordis`, `agent-preset/selected` `lead`; tool
+  list includes `preset_pool` and `subagent.agent_preset`):
+  - worker child `3588672d-2f24-4f0b-a4fb-96f98a3192fb`
+    (`agentPreset`/selection `worker`, label `运行 node 命令并提交报告`)
+    recorded one valid `task_report` call (`status: completed`, `commands`:
+    `node -e "console.log('worker-ok')"` with `exit_code` 0 and output
+    `worker-ok`, plus `evidence` and `summary`). Its final answer included the
+    rendered `Task report (worker)`. Its Session-panel hover card showed
+    `预设：worker`, capability badges `读取` `写入` `命令` `联网` `团队`, and
+    `回报：已完成 · ...`.
+  - `preset_pool list` in that session returned `Current pool (seeded, 6)` with
+    `capabilities:` for all six presets: worker `read, write, shell, web, team`;
+    reader/reviewer `read, team`; researcher `read, web, team`; verifier `read,
+    shell, team`; cordis `read, write, shell, web, team, delegate`.
+  - fork child `0d7949b3-0efa-472c-bdfa-3172bf5d4c22` (label `仅回复 fork-ok`)
+    recorded `agentPreset`/selection `lead`; the root tool schema for
+    `subagent_fork` had only `description`, `name`, and `prompt` (no
+    `agent_preset`), while `subagent` exposed `agent_preset`; the hover card
+    showed `预设：lead` with badges including `委派`. The Lead's final answer
+    confirmed no `agent_preset` on `subagent_fork` and inheritance of `lead`.
+  - Evidence files: `verification/raw/acceptance-20270101/sessions.json` (headers,
+    tool schemas, `task_report` arguments, final answers) and screenshots
+    `01-worker-hover.png`, `02-worker-hover-done.png`,
+    `03-preset-pool-list.png`, `04-fork-hover.png`. The group-hover capability
+    line was not separately photographed; it uses the same
+    `presetSelectCapabilities` projection and is covered by the offline client
+    validator.

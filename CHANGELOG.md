@@ -27,6 +27,7 @@
 
 - 测试强化：`validate-capabilities.cjs` 直接解析六个实际 `preset.patch.yml` 并校验推导结果；`validate-client.cjs` 测试 `apply()` 通过 `agentPresets` 装载能力清单并注册投影的异步接线；`validate-pool-tool.cjs` 覆盖 `preset_pool set` 输出中的能力字段。
 - 证据补充：核对当前 Desktop 会话日志的真实事件形态（`tool/call` 的 `seq/time/data{name,arguments}` 与 JSON 字符串 `arguments`、会话头顶层 `agentPreset`），记录到 verifier 文档与面板知识文件；未运行新工具或界面。
+- 真实验收（2027-01-01）：从本检出重装（`link:`）并完整重启 DSH 后，在新 Lead 会话确认 worker 调用 `task_report` 且悬浮卡显示能力徽章与回报行，`preset_pool list` 输出六个预设的 `capabilities:`，fork 子会话继承 `lead` 且 `subagent_fork` 无 `agent_preset`；证据与截图记录在 `verification/raw/acceptance-20270101/` 与 `docs/verification*.md`。
 
 ### 文档
 
