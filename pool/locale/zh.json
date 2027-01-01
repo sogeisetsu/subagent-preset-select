@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Preset pool file",
-    "description": "维护 profile 目录下的可指派预设池（lead-presets.json）与仅作子智能体的可见性名单（subagent-only-presets.json），并让 Lead 在你的批准下列出或更新它们。"
+    "description": "把可指派的预设池保存在 profile 的 lead-presets.json 中，把「仅作子智能体」的可见性名单保存在 subagent-only-presets.json 中，并允许 Lead 在你批准后列出或更新这两份文件。"
   }
 }

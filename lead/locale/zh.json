@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Lead preset",
-    "description": "以编排者身份运行会话：为每个子智能体单独指定预设（Worker、Reader、Researcher、Reviewer、Verifier 或你自己的预设），而不必继承父级预设。可指派的预设池来自 profile 目录下的 lead-presets.json，改池子不用重装插件。"
+    "description": "以编排者身份开启会话，为每个子智能体单独指派预设（Worker、Reader、Researcher、Reviewer、Verifier，或你自己定义的预设），而不必沿用父级预设。可指派的预设池取自 profile 目录下的 lead-presets.json，因此调整它无需重新安装。"
   }
 }

@@ -14,7 +14,9 @@
 
 ## [未发布]
 
-（暂无）
+### 文档
+
+- 以英文版为准重新翻译并替换中文文档：`README-zh.md`（对应 `README.md`）、`docs/DETAIL.zh.md`（对应 `docs/DETAIL.md`）、9 个 `locale/zh.json`（对应各自的 `en.json`），以及本地镜像 `docs/Agents-zh.md`（对应 `AGENTS.md`，被 git 忽略、不提交）。本次只重写译文，标题层级、表格、代码块、命令、链接、徽章与版本号保持与英文源一致。
 
 ## [2.2.2] - 2027-01-01
 
