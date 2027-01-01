@@ -77,11 +77,23 @@ instruction, not a sandbox guarantee. Whether a shell can reach the network also
 depends on runtime permissions. `reader` and `reviewer` expose the same tool
 surface and differ in task and output contract.
 
+All five teammate presets also mount the `task_report` tool. A teammate is told
+to finish by calling it once with a `status` (`completed`, `partial`, `blocked`,
+or `failed`), a concise `summary`, and optional `changes`, `commands` (with real
+exit codes), `evidence`, `blockers`, and `unverified` items, then to end its
+turn with the rendered report. The tool validates and normalizes the report;
+the Session panel shows the latest valid report's status and summary in the
+subagent row's hover card. Lead's orchestration prompt treats the report as a
+claim to check against actual artifacts.
+
 The default pool is `worker`, `reader`, `researcher`, `reviewer`, `verifier`,
 and `cordis`; a JSON file beside the profile replaces it with your own list —
 see **Change the assignable preset pool**. A preset must appear in that pool to
 be assignable, and a preset used there must mount
-`@deepseek-ai/dsh-tool-subagent-control` to take part in a team.
+`@deepseek-ai/dsh-tool-subagent-control` to take part in a team. `preset_pool
+list` also reports each preset's derived capabilities (`read`, `write`,
+`shell`, `web`, `team`, `delegate`) from its active composition rows and
+declared `tool-fs` flags.
 
 Which presets are subagent-only is your choice. The profile directory's
 `subagent-only-presets.json` (Desktop:
@@ -172,16 +184,24 @@ Omit `agent_preset` and the child inherits the parent's preset.
 To see which preset a child runs and how it is doing: open its conversation —
 the session header names the preset. While the parent stays on screen, open the
 Session panel (the toggle in its header): hover any row in the **Subagents**
-section and its hover card names the preset that child was started with. A
+section and its hover card names the preset that child was started with, plus
+capability badges derived from that preset's active rows and the latest task
+report's status and summary. A
 **Subagent presets** section also lists one row per preset
 (`<preset id> ×<count> · <state summary>`), grouped across all reachable
 descendants — for example `1 running, 2 done` or
 `2 not running (no run recorded yet)`. A running group carries the in-progress
 icon, and the icon plus the text state the overall status; hovering the row
-lists every child with its own state and name (running / done / failed /
-interrupted / not running (no run recorded yet)), so states, counts, and
-specific subagents line up. A subagent row's own text still cannot show the
-preset — it is shipped markup with no inline-text slot.
+lists the group's capabilities above every child with its own state and name
+(running / done / failed / interrupted / not running (no run recorded yet)), so
+states, counts, and specific subagents line up. A subagent row's own text still
+cannot show the preset — it is shipped markup with no inline-text slot.
+
+`subagent_fork` cannot switch presets on DSH 0.4.0: the fork provider inherits
+the parent's context, reports `agentPreset: false`, and `tool-subagent` refuses
+to configure `allowedAgentPresets` on such a provider. Forking keeps Lead's
+preset; use a fresh `subagent` spawn with an explicit brief for a different
+role.
 
 ![Hovering a Subagent row in the Session panel shows its preset in the hover card](assets/subagent-row-preset-hover.png)
 

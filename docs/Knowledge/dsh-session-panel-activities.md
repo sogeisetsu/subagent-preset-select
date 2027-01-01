@@ -102,3 +102,25 @@ and `dsh-client-ui-session-status` sources:
   `dsh-client-ui-session-status/lib/index.js` (`uiSession:sessionStatus`),
   `dsh-session-projection/src/index.ts` (`summaryKeys`, `register`),
   `preset-label/index.js`, `scripts/validate-client.cjs`.
+
+## Task report and capability projections (2027-01-01, 0.4.0-rc.2)
+
+- `preset-label/index.js` registers two more summary projections:
+  - `presetSelectTaskReport`: state `{ inherited, last }`; on `tool/call` with
+    `data.name === 'task_report'` it parses `data.arguments` (JSON string) with
+    `normalizeTaskReport` and keeps the latest valid report as
+    `{ status, summary, at }`. Inherited calls before the fork boundary and
+    malformed calls are ignored. The tool has no other failure mode, so a
+    schema-valid call is a successful report.
+  - `presetSelectCapabilities`: state `{ inherited, preset, capabilities }`,
+    initialized from `header.agentPreset` and updated on
+    `agent-preset/selected`; the wire view is the capability object or `null`.
+    The preset-id map is fixed when the projection registers after activation.
+- The browser half reads `projectionValues.presetSelectCapabilities` to add a
+  `Capabilities: ...` line above the children in a group's hover card, and
+  `projectionValues.presetSelectTaskReport` for `Report: status · summary`.
+  The `subagents` row hover slot renders the capability badges and report line
+  under `Preset: ...`; translated labels live in the same locale namespace.
+- Evidence: `preset-label/index.js`, `preset-label/client.js`,
+  `scripts/validate-client.cjs` (projection state/view/schema, task-call
+  parsing, capability switching, group lines, badges, and report line).

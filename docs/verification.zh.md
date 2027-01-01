@@ -334,3 +334,10 @@ OK ./preset-label/client.js (browser artifact)
 - 文档：`README.md` / `README-zh.md` 的能力表与角色说明、`AGENTS.md` 及中文镜像、`docs/Knowledge/dsh-agent-presets.md`、两份人工验收手册，统一区分文件工具写入、shell 写入与专用网页工具，并说明 Reviewer 的 diff 交接和 Verifier 的 shell 边界。
 - 校验：`npm run validate` 七组全部通过；`validate-patch.cjs` 报告 `worker: 12 rows`，并断言可写角色的 `write` / `edit` / `apply_patch` 均未关闭、`worker` 的 `web` 为 true。`git diff --check` 无问题；`npm pack --dry-run --json` 列出 53 个运行时文件，未包含文档、脚本或仓库元数据。
 - 未验证：本次没有重新加载或重启真实 DSH 会话，因此 Worker 的新工具列表和桌面界面尚未重新探测。
+
+## 未发布 — 结构化 task_report、能力徽章与 fork 预设核查（2027-01-01）
+
+- 变更：五个队友预设挂载 `task_report` 并要求以此收尾；Lead 编排守则把回报当作待核对声明。Host 半边在 `presetSelectTurnOutcome` 之外新增注册 `presetSelectTaskReport` 和 `presetSelectCapabilities` 摘要投影；面板在 `subagents` 行悬浮卡增加能力徽章与最近一次回报状态/摘要，在「子智能体预设」分组悬浮卡增加能力行。`preset_pool list/set` 报告推导出的能力；新增的 `capabilities/index.js` 从 `compositionInventory()` 的活动行和 `readDocument` 的 `tool-fs` 配置推导能力。`js-yaml` 移入运行时依赖，新增 `./task-report` 导出。
+- 离线校验：`npm run validate` 十一组检查全部通过，包括新增的 `validate:capabilities` 与 `validate:task-report`。`validate-patch.cjs` 报告 `worker: 13 rows`、`reader: 10`、`researcher: 11`、`reviewer: 10`、`verifier: 12`，Lead suffix 2954 字符 / 55 行，并确认 fork 行没有预设选择配置。`validate-client.cjs` 检查三个 Host 投影（状态、视图、schema、fork 继承截断、非法回报拒绝）以及中英文悬浮卡能力徽章与回报行。`validate-pool-tool.cjs` 检查 list 输出与方法消息中的能力摘要。`git diff --check` 无问题；`npm pack --dry-run --json --cache .tmp-npm-cache` 列出 60 个运行时文件，含 `task-report/index.js`、`task-report/format.js` 与 `capabilities/index.js`。
+- fork 结果（只读核对已安装的 DSH 0.4.0-rc.2 包）：`@deepseek-ai/dsh-subagent-fork-in-process` 声明 `capabilities.agentPreset: false` 且 `inheritsParentContext: true`；`@deepseek-ai/dsh-tool-subagent` 的 `SubagentPresetSelection.assertProvider` 会拒绝这类提供方的预设配置（`provider "fork" does not support independent agent preset selection`）。`subagent_fork` 保持父级预设，没有改动配置。
+- 尚未真实验证：从本检出重新安装、重启 DSH 或重载 bundle、队友实际调用 `task_report`、以及面板渲染能力徽章与回报。对应步骤见 `docs/acceptance/preset-pool-check.md` §5–6。

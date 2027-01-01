@@ -531,3 +531,37 @@ Date: 2026-12-28, DSH `0.4.0-rc.1` Desktop, profile `desktop`.
   lists 53 runtime files and no docs/scripts/repository metadata.
 - Not verified: no live DSH session was reloaded or restarted for this change,
   so the new worker tool list and desktop UI have not been re-probed.
+
+## Unreleased — structured task reports, capability badges, and fork-preset check (2027-01-01)
+
+- Change: the five teammate presets mount `task_report` and their personas
+  require it; Lead's suffix treats the report as a claim to verify. The Host
+  half registers `presetSelectTaskReport` and `presetSelectCapabilities` in
+  addition to `presetSelectTurnOutcome`; the panel adds capability badges to the
+  `subagents` row hover card, a capability line to the **Subagent presets** group
+  hover card, and the latest report's status/summary. `preset_pool list/set`
+  reports derived capabilities; `capabilities/index.js` derives them from active
+  `compositionInventory()` rows plus `readDocument` (tool-fs flags). `js-yaml`
+  moved to runtime dependencies; `./task-report` is a new export.
+- Offline checks: `npm run validate` passes all eleven groups, including the new
+  `validate:capabilities` and `validate:task-report`. `validate-patch.cjs`
+  reports `worker: 13 rows`, `reader: 10`, `researcher: 11`, `reviewer: 10`,
+  `verifier: 12`, `lead` suffix 2954 characters / 55 lines, and enforces that the
+  fork row has no preset-selection config. `validate-client.cjs` checks the three
+  Host projections (state, view, schema, inherited-event cutoff, invalid report
+  rejection) and the hover badges/report in both locales. `validate-pool-tool.cjs`
+  checks derived capabilities in list output and messages. `git diff --check` is
+  clean. `npm pack --dry-run --json --cache .tmp-npm-cache` lists 60 runtime files,
+  including `task-report/index.js`, `task-report/format.js`, and
+  `capabilities/index.js`.
+- Fork result (verified read-only in installed DSH 0.4.0-rc.2 packages):
+  `@deepseek-ai/dsh-subagent-fork-in-process` declares `capabilities.agentPreset:
+  false` and `inheritsParentContext: true`; `@deepseek-ai/dsh-tool-subagent`'s
+  `SubagentPresetSelection.assertProvider` rejects preset configuration for such
+  a provider (`provider "fork" does not support independent agent preset
+  selection`). `subagent_fork` keeps the parent preset; no config change was
+  made.
+- Not verified live: reinstalling from this checkout, restarting DSH or toggling
+  the bundle, a real teammate invoking `task_report`, and the panel rendering the
+  capability badges/report. Those steps are listed in
+  `docs/acceptance/preset-pool-check.md` §5–6.

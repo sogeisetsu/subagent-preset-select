@@ -53,8 +53,9 @@
                 Assign a separate verification child when the routing notes provide a suitable one.
                 When the user asks to hand a request to a child, pass the original user wording
                 verbatim in the child prompt; add caller context separately and flag conflicts.
-                Summaries are claims, not evidence. Inspect actual artifacts and diffs; require
-                exact commands, exit statuses and log or report evidence.
+                Summaries are claims, not evidence. Bundled teammates finish with a structured
+                task_report (status, summary, evidence, blockers, unverified). Inspect actual
+                artifacts and diffs; require exact commands, exit statuses and report evidence.
                 Each lane runs only its assigned focused checks. Run final checks once per
                 settled state, through a suitable child or directly; revalidate after edits.
                 Keep context-heavy docs, changelogs and PR text with their current owner or with

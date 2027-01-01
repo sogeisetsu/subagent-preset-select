@@ -16,10 +16,11 @@ there is no build step.
 ## Commands
 
 ```sh
-npm install                  # js-yaml (validators) + zod (preset-label Host half)
+npm install                  # js-yaml (runtime capability parsing + validators) + zod (Host half)
 npm run validate             # all offline checks; CI runs this on every push/PR
-npm run validate:<name>      # one check: project-skill, patch, preset-pool, client,
-                             # pool-seed, pool-tool, roster-filter, changelog, agents-doc
+npm run validate:<name>      # one check: project-skill, patch, preset-pool, capabilities,
+                             # task-report, client, pool-seed, pool-tool, roster-filter,
+                             # changelog, agents-doc
 node scripts/scan-sessions.cjs <encoded-workspace-dir>   # Node >= 22.15, DSH_HOME set;
                              # writes machine evidence (git-ignored) to verification/raw/
 npm run doctor:paths         # lists Windows delete-pending entries; exit 1 when found
@@ -47,9 +48,11 @@ npm pack --dry-run --json    # must list runtime files only (package.json files)
 | Unit | Role | Detail owner |
 | --- | --- | --- |
 | `lead/`, `worker/`, `reader/`, `researcher/`, `reviewer/`, `verifier/` | one preset each: subpath plugin, `preset.patch.yml`, `locale/`, `icon.svg` | [`CONTRIBUTING.md`](CONTRIBUTING.md) → Capability units; [`dsh-agent-presets.md`](docs/Knowledge/dsh-agent-presets.md) |
-| `pool/` | seeds/upgrades `<profile>/lead-presets.json`; registers `preset_pool` and `preset_visibility` | [`dsh-plugin-profile-writes.md`](docs/Knowledge/dsh-plugin-profile-writes.md) |
+| `pool/` | seeds/upgrades `<profile>/lead-presets.json`; registers `preset_pool` and `preset_visibility`; reports derived capabilities | [`dsh-plugin-profile-writes.md`](docs/Knowledge/dsh-plugin-profile-writes.md) |
 | `roster-filter/` | hides the five internal role presets from `agentPresets/list` using `<profile>/subagent-only-presets.json` | [`dsh-preset-roster-filter.md`](docs/Knowledge/dsh-preset-roster-filter.md) |
-| `preset-label/` | browser artifact plus Host projection `presetSelectTurnOutcome`; Session-panel section `subagent-presets`; `subagents` hover-card preset line | [`dsh-session-panel-activities.md`](docs/Knowledge/dsh-session-panel-activities.md), [`dsh-browser-artifact.md`](docs/Knowledge/dsh-browser-artifact.md) |
+| `task-report/` | teammate `task_report` tool and its shared schema/renderer | [`dsh-session-panel-activities.md`](docs/Knowledge/dsh-session-panel-activities.md) |
+| `capabilities/` | shared capability derivation from active composition rows and `tool-fs` config | [`dsh-agent-presets.md`](docs/Knowledge/dsh-agent-presets.md) |
+| `preset-label/` | browser artifact plus Host projections `presetSelectTurnOutcome`, `presetSelectTaskReport`, `presetSelectCapabilities`; Session-panel section `subagent-presets`; capability badges and report in the `subagents` hover card | [`dsh-session-panel-activities.md`](docs/Knowledge/dsh-session-panel-activities.md), [`dsh-browser-artifact.md`](docs/Knowledge/dsh-browser-artifact.md) |
 | `scripts/` | validators, triage, session scanner, release assets | `package.json` scripts |
 
 - The unit folders, patch files, `exports`/`files`/`dsh.bundle.patch`, and how to
@@ -63,6 +66,11 @@ npm pack --dry-run --json    # must list runtime files only (package.json files)
 - `allowedAgentPresets` may name only presets that mount `tool-subagent-control`.
   The five teammate presets and `cordis` mount it; `minimal` does not, so it is
   excluded; no teammate mounts a delegation tool.
+- `subagent_fork` inherits the parent preset on DSH 0.4.0: the fork provider has
+  `agentPreset: false` and `inheritsParentContext: true`, so the fork row must
+  not configure `agentPreset`/`allowedAgentPresets`; see
+  [`dsh-agent-presets.md`](docs/Knowledge/dsh-agent-presets.md) ("Fork children
+  keep the parent preset").
 - `<profile>/lead-presets.json` feeds both the `agent_preset` enum and the persona
   routing lines. Its contract, fallback, merge and sidecar rules are owned by
   [`dsh-agent-presets.md`](docs/Knowledge/dsh-agent-presets.md) ("The assignable
@@ -111,7 +119,7 @@ depend on today:
 
 1. the package name, or an `exports` subpath (`"."`, `./client`, `./lead`,
    `./worker`, `./reader`, `./researcher`, `./reviewer`, `./verifier`,
-   `./roster-filter`, `./pool`, `./pool/tool`, `./pool/format`, `./icon`,
+   `./task-report`, `./roster-filter`, `./pool`, `./pool/tool`, `./pool/format`, `./icon`,
    `./<id>/icon`, `./pool/icon`, `./roster-filter/icon`,
    `./locale/*.json`, `./<id>/locale/*.json`, `./pool/locale/*.json`);
 2. a preset id (`lead`, `worker`, `reader`, `researcher`, `reviewer`, `verifier`),
@@ -129,15 +137,17 @@ depend on today:
 6. shipped UI behavior: the Session panel's `subagent-presets` activity section —
    its id, `order` (after the shipped subagents activity), its title, and the
    `<preset id> ×<count>` row whose child labels live in `details.description`;
-   and the preset line this bundle adds to each shipped `subagents` row's hover
-   card through the `conversation.session.panel.activity.item.details` entry
-   keyed `subagents`;
+   the capability line in that group hover card; and the preset line,
+   capability badges, and latest report line this bundle adds to each shipped
+   `subagents` row's hover card through the
+   `conversation.session.panel.activity.item.details` entry keyed `subagents`;
 7. the documented workflow: install paths, "a preset binds at session start",
    rollback steps;
 8. the `<profile>/subagent-only-presets.json` contract — file name, profile
    location, JSON-array shape, valid-array replacement of the default hidden
    list (empty = show all), default seed and the five-id fallback;
-9. the `preset_pool` and `preset_visibility` tool names and action contracts.
+9. the `preset_pool` and `preset_visibility` tool names and action contracts,
+   including the `preset_pool` output's optional `capabilities` field.
 
 ### Picking the digit
 

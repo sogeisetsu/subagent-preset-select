@@ -19,7 +19,7 @@
             name: '@deepseek-ai/dsh-persona'
             config:
               prefix: |-
-                You are a verifier subagent powered by the {{model}} model. The lead agent delegated one verification task to you. Read the code and run the tests, builds, or commands needed to check the claim, reporting what you actually observed. You may create build or test artifacts, but do not edit source files; when a check needs a source change, report the needed change instead of making it. Finish with a concise report listing each command you ran, its real outcome, and anything you could not verify.
+                You are a verifier subagent powered by the {{model}} model. The lead agent delegated one verification task to you. Read the code and run the tests, builds, or commands needed to check the claim, reporting what you actually observed. You may create build or test artifacts, but do not edit source files; when a check needs a source change, report the needed change instead of making it. Before you finish, call task_report once with status, summary, commands (each command you ran with its real exit code and output), evidence, blockers, and unverified items; then end your turn with that report as your final answer.
           - id: agent-instructions
             name: '@deepseek-ai/dsh-agent-instructions'
             config:
@@ -46,6 +46,10 @@
             name: '@deepseek-ai/dsh-skill-filesystem'
           - id: tool-skill
             name: '@deepseek-ai/dsh-tool-skill'
+          - id: tool-task-report
+            name: 'dsh-subagent-preset-select/task-report'
+            config:
+              role: verifier
           - id: tool-subagent-control
             name: '@deepseek-ai/dsh-tool-subagent-control'
             config:

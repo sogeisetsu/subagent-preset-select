@@ -163,3 +163,53 @@ bullet in the prefix would break that fixture. `scripts/validate-patch.cjs`
 pins the suffix markers, banned OMO/OpenCode-only tokens, line width
 (<=200 characters), and a 3500-character budget; the prefix that
 `validate-preset-pool.cjs` checks is intentionally left unchanged.
+
+## Fork children keep the parent preset
+
+Verified 2027-01-01 on DSH 0.4.0-rc.2 from the installed packages:
+
+- `@deepseek-ai/dsh-subagent-fork-in-process` declares
+  `capabilities: { agentOptions: true, agentPreset: false, depthLimit: true }`
+  and `inheritsParentContext: true`.
+- `@deepseek-ai/dsh-tool-subagent`'s `SubagentPresetSelection.assertProvider`
+  throws `tool-subagent: provider "fork" does not support independent agent
+  preset selection` when `allowedAgentPresets` or `agentPreset` is configured
+  on a tool whose provider lacks `capabilities.agentPreset` or inherits context.
+  The spawn provider (`@deepseek-ai/dsh-subagent-spawn-in-process`) has
+  `agentPreset: true` and `inheritsParentContext: false`, which is why only the
+  `subagent` row exposes `agent_preset`.
+- Consequence: `subagent_fork` cannot carry a different preset. Do not add an
+  `agent_preset` config to the fork row; a role switch needs a fresh `subagent`
+  spawn with a self-contained brief (or an upstream provider change).
+- Evidence: installed
+  `.../dsh-subagent-fork-in-process/lib/index.js`,
+  `.../dsh-subagent-spawn-in-process/lib/index.js`, and
+  `.../dsh-tool-subagent/lib/index.js` (`assertProvider`, `resolve`, tool
+  parameter builder). `scripts/validate-patch.cjs` pins the fork row without
+  preset config.
+
+## Derived preset capabilities
+
+- `agentPresets.compositionInventory()` rows carry only `entryId`, `moduleName`,
+  `enabled`, optional `condition`, and `fiberState` — no config. File-tool
+  read-only flags therefore come from `agentPresets.readDocument(id).content`,
+  which is YAML and may contain `!!js` scalars; `capabilities/index.js` parses it
+  with `js-yaml` plus a non-executing `!!js` type.
+- `capabilities/index.js` treats a row as active when `enabled === true` and
+  `fiberState` is absent or `2`: `read` = active `tool-fs` or `tool-fs-search`,
+  `write` = active `tool-fs` whose declared write/edit/applyPatch are not all
+  false, `shell` = `tool-bash` or `tool-pwsh`, `web` = `tool-web`, `team` =
+  `tool-subagent-control`, `delegate` = `tool-subagent` (subpath-aware module
+  matching, so `-control` is not mistaken for delegation).
+- The module is shared by `pool/tool.js` (`preset_pool list`/`set`) and
+  `preset-label/index.js` Host projection `presetSelectCapabilities`. An
+  unreadable document keeps `write` false; unavailable inventory or a missing
+  `agentPresets` service yields no capabilities, not a mount failure.
+- The capability projection registers after activation on a zero-delay timer:
+  `compositionInventory()` awaits the Loader tree, so awaiting it inside a Host
+  row's own activation could wait on itself. The projection cells fold older
+  Sessions lazily once registered.
+- Evidence: `scripts/validate-capabilities.cjs`,
+  `scripts/validate-pool-tool.cjs`, `scripts/validate-client.cjs`; installed
+  `dsh-agent-preset-registry/lib/index.js` (`compositionInventory`,
+  `readDocument`).

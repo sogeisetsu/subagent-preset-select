@@ -64,6 +64,10 @@ const ROW_DETAILS_SLOT = 'conversation.session.panel.activity.item.details'
 const SUBAGENTS_ORDER = 200
 /** Summary projection key registered by the Host half and read by the browser. */
 const TURN_OUTCOME_KEY = 'presetSelectTurnOutcome'
+/** Latest task-report projection key registered by the Host half. */
+const TASK_REPORT_KEY = 'presetSelectTaskReport'
+/** Capability projection key registered by the Host half. */
+const CAPABILITIES_KEY = 'presetSelectCapabilities'
 const NOT_RUNNING = 'Not running (no run recorded yet)'
 const NOT_RUNNING_ZH = '未运行（尚无运行记录）'
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
@@ -267,65 +271,161 @@ function lineFor(state, label) {
 }
 
 /**
- * Assert the Host half's turn-outcome projection contract.
+ * Assert the Host half's summary-projection contracts: turn outcome, task
+ * report, and preset capabilities.
  */
-async function checkTurnOutcomeProjection() {
+async function checkHostProjections() {
   const modulePath = path.join(root, presetLabelModule())
   const mod = await import(pathToFileURL(modulePath).href)
-  if (mod.TURN_OUTCOME_KEY !== TURN_OUTCOME_KEY) {
-    fail(`Host turn-outcome projection key is ${JSON.stringify(mod.TURN_OUTCOME_KEY)}, expected ${JSON.stringify(TURN_OUTCOME_KEY)}`)
+  const expectedKeys = {
+    TURN_OUTCOME_KEY,
+    TASK_REPORT_KEY,
+    CAPABILITIES_KEY,
+  }
+  for (const [name, expected] of Object.entries(expectedKeys)) {
+    if (mod[name] !== expected) {
+      fail(`${name} is ${JSON.stringify(mod[name])}, expected ${JSON.stringify(expected)}`)
+    }
   }
   if (!Array.isArray(mod.inject) || !mod.inject.includes('sessionProjections')) {
     fail(`Host preset-label plugin inject is ${JSON.stringify(mod.inject)}, expected to include "sessionProjections"`)
   }
-  let definition
+  const definitions = new Map()
   await mod.apply({
+    get: () => undefined,
+    effect(callback) {
+      callback()
+    },
     sessionProjections: {
       async register(value) {
-        definition = value
+        definitions.set(value.key, value)
       },
     },
   })
-  if (definition === undefined) {
-    fail('Host preset-label apply() did not register a session projection')
-    return
+  await new Promise((resolve) => setTimeout(resolve, 10))
+  for (const key of [TURN_OUTCOME_KEY, TASK_REPORT_KEY, CAPABILITIES_KEY]) {
+    const definition = definitions.get(key)
+    if (definition === undefined) {
+      fail(`Host preset-label apply() did not register the ${key} projection`)
+      continue
+    }
+    if (definition.stateVersion !== 1) fail(`${key} stateVersion is ${JSON.stringify(definition.stateVersion)}, expected 1`)
+    if (definition.wire?.summary !== true) fail(`${key} must be a client-visible summary projection`)
   }
-  if (definition.key !== TURN_OUTCOME_KEY) {
-    fail(`Host projection key is ${JSON.stringify(definition.key)}, expected ${JSON.stringify(TURN_OUTCOME_KEY)}`)
+
+  // Turn outcome.
+  const outcome = definitions.get(TURN_OUTCOME_KEY)
+  if (outcome !== undefined) {
+    const ev = (seq, kind) => ({ seq, type: 'turn/end', time: 1000 + seq, data: { reason: { kind } } })
+    const started = outcome.init({}, 5)
+    if (outcome.apply(started, ev(2, 'error')) !== started) {
+      fail('Host projection folded a fork-inherited turn/end before the inherited boundary')
+    }
+    const cases = [
+      ['completed', 'completed', 'done'],
+      ['error', 'error', 'failed'],
+      ['aborted', 'aborted', 'interrupted'],
+      ['blocked', 'blocked', 'interrupted'],
+      ['interrupted', 'other', 'interrupted'],
+      ['future-kind', 'other', 'interrupted'],
+    ]
+    for (const [kind, expectedOutcome] of cases) {
+      const state = outcome.apply(started, ev(5, kind))
+      const value = outcome.wire.view(state)
+      if (value?.outcome !== expectedOutcome || value?.endedAt !== 1005) {
+        fail(`Host projection mapped turn/end "${kind}" to ${JSON.stringify(value)}, expected outcome ${JSON.stringify(expectedOutcome)}`)
+      }
+      try {
+        outcome.stateSchema.parse(state)
+        outcome.wire.viewSchema.parse(value)
+      } catch (error) {
+        fail(`Host projection schemas reject the output for turn/end "${kind}": ${error.message}`)
+      }
+    }
+    const settled = outcome.apply(started, ev(6, 'completed'))
+    if (outcome.apply(settled, { seq: 7, type: 'turn/start', time: 1007, data: {} }) !== settled) {
+      fail('Host projection must return the same state reference for unrelated events')
+    }
   }
-  if (definition.stateVersion !== 1) fail(`Host projection stateVersion is ${JSON.stringify(definition.stateVersion)}, expected 1`)
-  if (definition.wire?.summary !== true) fail('Host projection must be a client-visible summary projection')
-  const ev = (seq, kind) => ({ seq, type: 'turn/end', time: 1000 + seq, data: { reason: { kind } } })
-  const started = definition.init({}, 5)
-  if (definition.apply(started, ev(2, 'error')) !== started) {
-    fail('Host projection folded a fork-inherited turn/end before the inherited boundary')
-  }
-  const cases = [
-    ['completed', 'completed', 'done'],
-    ['error', 'error', 'failed'],
-    ['aborted', 'aborted', 'interrupted'],
-    ['blocked', 'blocked', 'interrupted'],
-    ['interrupted', 'other', 'interrupted'],
-    ['future-kind', 'other', 'interrupted'],
-  ]
-  for (const [kind, expectedOutcome] of cases) {
-    const state = definition.apply(started, ev(5, kind))
-    const value = definition.wire.view(state)
-    if (value?.outcome !== expectedOutcome || value?.endedAt !== 1005) {
-      fail(`Host projection mapped turn/end "${kind}" to ${JSON.stringify(value)}, expected outcome ${JSON.stringify(expectedOutcome)}`)
+
+  // Task report: only a valid task_report tool call after the fork boundary counts.
+  const reportProjection = definitions.get(TASK_REPORT_KEY)
+  if (reportProjection !== undefined) {
+    const call = (seq, name, args) => ({
+      seq,
+      type: 'tool/call',
+      time: 2000 + seq,
+      data: { name, arguments: typeof args === 'string' ? args : JSON.stringify(args) },
+    })
+    const started = reportProjection.init({}, 5)
+    if (reportProjection.apply(started, call(2, 'task_report', { status: 'completed', summary: 'inherited' })) !== started) {
+      fail('task report projection folded a call before the inherited boundary')
+    }
+    const valid = reportProjection.apply(started, call(5, 'task_report', {
+      status: 'completed',
+      summary: 'done',
+      evidence: ['src/a.js:1'],
+    }))
+    const value = reportProjection.wire.view(valid)
+    if (value?.status !== 'completed' || value?.summary !== 'done' || value?.at !== 2005) {
+      fail(`task report projection produced ${JSON.stringify(value)}`)
     }
     try {
-      definition.stateSchema.parse(state)
-      definition.wire.viewSchema.parse(value)
+      reportProjection.stateSchema.parse(valid)
+      reportProjection.wire.viewSchema.parse(value)
     } catch (error) {
-      fail(`Host projection schemas reject the output for turn/end "${kind}": ${error.message}`)
+      fail(`task report projection schemas reject a valid report: ${error.message}`)
+    }
+    const invalidReport = reportProjection.apply(valid, call(6, 'task_report', { status: 'done', summary: 'bad' }))
+    if (invalidReport !== valid) fail('task report projection recorded an invalid report')
+    const unrelated = reportProjection.apply(valid, call(7, 'subagent', { prompt: 'hi' }))
+    if (unrelated !== valid) fail('task report projection recorded a non-task_report call')
+    const badJson = reportProjection.apply(valid, call(8, 'task_report', '{not json'))
+    if (badJson !== valid) fail('task report projection recorded unparseable arguments')
+    const repaired = reportProjection.apply(valid, call(9, 'task_report', {
+      status: 'partial',
+      summary: 'second report',
+    }))
+    if (reportProjection.wire.view(repaired)?.summary !== 'second report') {
+      fail('task report projection did not keep the latest valid report')
     }
   }
-  const settled = definition.apply(started, ev(6, 'completed'))
-  if (definition.apply(settled, { seq: 7, type: 'turn/start', time: 1007, data: {} }) !== settled) {
-    fail('Host projection must return the same state reference for unrelated events')
+
+  // Capability projection from a fixed map.
+  const caps = { read: true, write: true, shell: false, web: true, team: true, delegate: false }
+  const capability = mod.capabilityProjection(new Map([['worker', caps]]))
+  if (capability.key !== CAPABILITIES_KEY) fail(`capability projection key is ${JSON.stringify(capability.key)}`)
+  const capStart = capability.init({ agentPreset: 'worker' }, 3)
+  const capValue = capability.wire.view(capStart)
+  if (JSON.stringify(capValue) !== JSON.stringify(caps)) {
+    fail(`capability projection wire value is ${JSON.stringify(capValue)}, expected ${JSON.stringify(caps)}`)
   }
-  notes.push(`preset-label Host half: ${TURN_OUTCOME_KEY} projection maps turn-end kinds and ignores fork-inherited events`)
+  try {
+    capability.stateSchema.parse(capStart)
+    capability.wire.viewSchema.parse(capValue)
+  } catch (error) {
+    fail(`capability projection schemas reject a valid value: ${error.message}`)
+  }
+  if (capability.apply(capStart, {
+    seq: 2,
+    type: 'agent-preset/selected',
+    time: 3002,
+    data: { agentPreset: 'reader' },
+  }) !== capStart) {
+    fail('capability projection followed an inherited preset selection before the boundary')
+  }
+  const switched = capability.apply(capStart, {
+    seq: 4,
+    type: 'agent-preset/selected',
+    time: 3004,
+    data: { agentPreset: 'reader' },
+  })
+  if (capability.wire.view(switched) !== null) {
+    fail('capability projection kept stale capabilities after switching to an unmapped preset')
+  }
+  const unknown = capability.wire.view(capability.init({}, 0))
+  if (unknown !== null) fail('capability projection without a preset must yield null')
+  notes.push(`preset-label Host half: ${TURN_OUTCOME_KEY}, ${TASK_REPORT_KEY}, and ${CAPABILITIES_KEY} projections checked`)
 }
 
 /** Package-relative path of the Host half (exported root entry). */
@@ -715,6 +815,30 @@ async function checkActivity(activity) {
     ], 'the cyclic row')
   }
 
+  // Capability projection values add one capability line above the state lines.
+  const capabilityRow = items(catalogState(
+    [{ id: 'cap-child', mode: 'continuable', label: 'cap-child-label' }],
+    { 'cap-child': 'worker' },
+    {
+      summaries: {
+        'cap-child': {
+          projectionValues: {
+            [CAPABILITIES_KEY]: { read: true, write: true, shell: true, web: false, team: true, delegate: false },
+            [TURN_OUTCOME_KEY]: { outcome: 'completed', endedAt: 1001 },
+          },
+        },
+      },
+    },
+  ))
+  if (!Array.isArray(capabilityRow) || capabilityRow.length !== 1) {
+    fail('a child with capabilities did not produce one worker group')
+  } else {
+    expectLines(capabilityRow[0], [
+      'Capabilities: Read, Write, Shell, Team',
+      lineFor('Done', 'cap-child-label'),
+    ], 'the capability row')
+  }
+
   try {
     snapshot.subscribe(() => {})
   } catch (error) {
@@ -816,6 +940,14 @@ function checkSlots() {
   if (enDict['hover.preset'] !== 'Preset: {preset}' || zhDict['hover.preset'] !== '预设：{preset}') {
     fail('the hover dictionary must carry the localized hover.preset template')
   }
+  if (enDict['hover.report'] !== 'Report: {status} · {summary}' || zhDict['hover.report'] !== '回报：{status} · {summary}') {
+    fail('the hover dictionary must carry the localized hover.report template')
+  }
+  for (const key of ['cap.read', 'cap.write', 'cap.shell', 'cap.web', 'cap.team', 'cap.delegate']) {
+    if (typeof enDict[key] !== 'string' || typeof zhDict[key] !== 'string') {
+      fail(`the hover dictionary is missing ${key}`)
+    }
+  }
   const translate = (dict) => (k, params) => {
     let text = dict[k]
     if (typeof text !== 'string') return k
@@ -830,14 +962,32 @@ function checkSlots() {
       child: { projectionValues: { agentPreset: 'cordis' } },
       other: { projectionValues: { agentPreset: 'worker' } },
       blank: { projectionValues: {} },
+      badge: {
+        projectionValues: {
+          agentPreset: 'worker',
+          [CAPABILITIES_KEY]: { read: true, write: true, shell: false, web: true, team: true, delegate: false },
+          [TASK_REPORT_KEY]: { status: 'completed', summary: 'implemented and tested the change', at: 1000 },
+        },
+      },
     },
   }
   const useSessions = (selector) => selector(sessionState)
   const render = (itemId, t) => component({ itemId, useSessions, t })
   const textOf = (element) => {
     if (element === null || element === undefined) return ''
-    if (typeof element === 'object') return [...(element.children ?? [])].join('')
+    if (Array.isArray(element)) return element.map(textOf).join('')
+    if (typeof element === 'object') return (element.children ?? []).map(textOf).join('')
     return String(element)
+  }
+  const descendants = (element, found = []) => {
+    if (element === null || element === undefined) return found
+    if (Array.isArray(element)) {
+      for (const child of element) descendants(child, found)
+    } else if (typeof element === 'object') {
+      found.push(element)
+      for (const child of element.children ?? []) descendants(child, found)
+    }
+    return found
   }
   const element = render('child', translate(enDict))
   if (element === null || typeof element !== 'object') {
@@ -862,7 +1012,31 @@ function checkSlots() {
       fail(`the hover component rendered something for ${JSON.stringify(itemId)} without a recorded preset`)
     }
   }
-  notes.push(`artifact ${manifest.name}: ${ROW_DETAILS_SLOT} key ${SUBAGENTS_ACTIVITY_ID} renders the child preset in the row hover card`)
+  const badge = render('badge', translate(enDict))
+  const badgeText = textOf(badge)
+  if (!badgeText.includes('Preset: worker')
+    || !badgeText.includes('Report: completed · implemented and tested the change')) {
+    fail(`the badge hover text reads ${JSON.stringify(badgeText)}, expected the preset and report line`)
+  }
+  const badgeNodes = descendants(badge).filter((node) => node.props?.['data-subagent-capability'] !== undefined)
+  const badgeKeys = badgeNodes.map((node) => node.props['data-subagent-capability'])
+  if (JSON.stringify(badgeKeys) !== JSON.stringify(['read', 'write', 'web', 'team'])) {
+    fail(`the capability badges are ${JSON.stringify(badgeKeys)}, expected read/write/web/team`)
+  }
+  if (badgeNodes.map(textOf).join(', ') !== 'Read, Write, Web, Team') {
+    fail(`the capability badge labels read ${JSON.stringify(badgeNodes.map(textOf))}`)
+  }
+  const badgeZhText = textOf(render('badge', translate(zhDict)))
+  if (!badgeZhText.includes('预设：worker')
+    || !badgeZhText.includes('回报：已完成 · implemented and tested the change')) {
+    fail(`the zh badge hover text reads ${JSON.stringify(badgeZhText)}`)
+  }
+  const badgeZhNodes = descendants(render('badge', translate(zhDict)))
+    .filter((node) => node.props?.['data-subagent-capability'] !== undefined)
+  if (badgeZhNodes.map(textOf).join('、') !== '读取、写入、联网、团队') {
+    fail(`the zh capability badge labels read ${JSON.stringify(badgeZhNodes.map(textOf))}`)
+  }
+  notes.push(`artifact ${manifest.name}: ${ROW_DETAILS_SLOT} key ${SUBAGENTS_ACTIVITY_ID} renders the child preset, capability badges, and task report in the row hover card`)
 }
 
 async function check(artifactPath) {
@@ -913,7 +1087,7 @@ async function main() {
     else await check(artifactPath)
   }
   try {
-    await checkTurnOutcomeProjection()
+    await checkHostProjections()
   } catch (error) {
     fail(`the preset-label Host half check crashed: ${error && error.stack ? error.stack : error}`)
   }
