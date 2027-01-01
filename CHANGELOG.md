@@ -23,6 +23,10 @@
 
 - `lead` 的编排守则与五个队友预设的 persona 提示更新为结构化回报约定；`preset-label` 的 Host 半边注册三个摘要投影（`presetSelectTurnOutcome`、`presetSelectTaskReport`、`presetSelectCapabilities`），其中能力投影在插件激活后异步注册，装入能力清单期间面板先显示占位状态。
 
+### 内部
+
+- 测试强化：`validate-capabilities.cjs` 直接解析六个实际 `preset.patch.yml` 并校验推导结果；`validate-client.cjs` 测试 `apply()` 通过 `agentPresets` 装载能力清单并注册投影的异步接线；`validate-pool-tool.cjs` 覆盖 `preset_pool set` 输出中的能力字段。
+
 ### 文档
 
 - 以英文版为准重新翻译并替换中文文档：`README-zh.md`（对应 `README.md`）、`docs/DETAIL.zh.md`（对应 `docs/DETAIL.md`）、9 个 `locale/zh.json`（对应各自的 `en.json`），以及本地镜像 `docs/Agents-zh.md`（对应 `AGENTS.md`，被 git 忽略、不提交）。本次只重写译文，标题层级、表格、代码块、命令、链接、徽章与版本号保持与英文源一致。

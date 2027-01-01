@@ -601,6 +601,18 @@ async function main() {
     if (!listed.message.includes('capabilities: read, team')) {
       fail('list message does not render the reader capability line')
     }
+    const setResult = await tool.execute({ action: 'set', presets: ['worker', 'reader'] })
+    const setWorker = setResult.presets.find((preset) => preset.id === 'worker')
+    const setReader = setResult.presets.find((preset) => preset.id === 'reader')
+    if (JSON.stringify(setWorker?.capabilities) !== JSON.stringify(workerExpected)) {
+      fail(`set worker capabilities are ${JSON.stringify(setWorker?.capabilities)}, expected ${JSON.stringify(workerExpected)}`)
+    }
+    if (JSON.stringify(setReader?.capabilities) !== JSON.stringify(readerExpected)) {
+      fail(`set reader capabilities are ${JSON.stringify(setReader?.capabilities)}, expected ${JSON.stringify(readerExpected)}`)
+    }
+    if (!setResult.message.includes('capabilities: read, write, shell, web, team')) {
+      fail('set message does not render the worker capability line')
+    }
     const capSchema = tool.output.schema.properties.presets.items.properties.capabilities
     if (!capSchema || JSON.stringify(capSchema.required) !== JSON.stringify(['read', 'write', 'shell', 'web', 'team', 'delegate'])) {
       fail('preset_pool output schema does not describe the capability object')

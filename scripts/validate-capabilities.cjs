@@ -12,12 +12,15 @@
  */
 'use strict'
 
+const fs = require('node:fs')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
+const { loadYaml, substitutePatchJs } = require('./lib/patch-io.cjs')
 
 const root = path.resolve(__dirname, '..')
 const problems = []
 const fail = (message) => problems.push(message)
+const yaml = loadYaml()
 
 const TOOL_FS = '@deepseek-ai/dsh-tool-fs'
 const TOOL_FS_SEARCH = '@deepseek-ai/dsh-tool-fs-search'
@@ -167,6 +170,36 @@ async function main() {
   const empty = await unit.loadCapabilityMap(undefined)
   if (!(empty instanceof Map) || empty.size !== 0) fail('loadCapabilityMap(undefined) must return an empty Map')
 
+  // Cross-check the shipped preset declarations themselves: parse each
+  // preset.patch.yml, simulate its active composition rows, serialize the
+  // declared plugins as readDocument would, and assert the expected badges.
+  const actual = {
+    lead: { read: true, write: true, shell: true, web: true, team: true, delegate: true },
+    worker: { read: true, write: true, shell: true, web: true, team: true, delegate: false },
+    reader: { read: true, write: false, shell: false, web: false, team: true, delegate: false },
+    researcher: { read: true, write: false, shell: false, web: true, team: true, delegate: false },
+    reviewer: { read: true, write: false, shell: false, web: false, team: true, delegate: false },
+    verifier: { read: true, write: false, shell: true, web: false, team: true, delegate: false },
+  }
+  for (const [id, expected] of Object.entries(actual)) {
+    const source = fs.readFileSync(path.join(root, id, 'preset.patch.yml'), 'utf8')
+    const { yamlSource } = substitutePatchJs(source, yaml)
+    const parsed = yaml.load(yamlSource)
+    const plugins = parsed?.[0]?.insert?.[0]?.config?.plugins
+    if (!Array.isArray(plugins)) {
+      fail(`actual ${id}: preset.patch.yml has no plugin list`)
+      continue
+    }
+    const rows = plugins
+      .filter((row) => row && typeof row.name === 'string' && row.group !== true)
+      .map((row) => {
+        const enabled = !(typeof row.disabled === 'string'
+          && row.disabled.includes("process.platform === 'win32'"))
+        return { moduleName: row.name, enabled, ...(enabled ? { fiberState: 2 } : {}) }
+      })
+    expectCaps(unit.deriveCapabilities({ id, rows }, yaml.dump(plugins)), expected, `actual ${id}`)
+  }
+
   if (problems.length > 0) {
     console.error('FAIL')
     for (const problem of problems) console.error(` - ${problem}`)
@@ -175,6 +208,7 @@ async function main() {
   console.log('OK capabilities/index.js')
   console.log(' - derived read/write/shell/web/team/delegate from active rows and tool-fs config')
   console.log(' - ignored inactive/conditional rows, parsed !!js documents, and degraded readDocument failures')
+  console.log(' - cross-checked the actual lead/worker/reader/researcher/reviewer/verifier preset declarations')
 }
 
 main().catch((error) => {

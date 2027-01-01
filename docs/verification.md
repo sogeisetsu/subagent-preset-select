@@ -550,8 +550,12 @@ Date: 2026-12-28, DSH `0.4.0-rc.1` Desktop, profile `desktop`.
   fork row has no preset-selection config. `validate-client.cjs` checks the three
   Host projections (state, view, schema, inherited-event cutoff, invalid report
   rejection) and the hover badges/report in both locales. `validate-pool-tool.cjs`
-  checks derived capabilities in list output and messages. `git diff --check` is
-  clean. `npm pack --dry-run --json --cache .tmp-npm-cache` lists 60 runtime files,
+  checks derived capabilities in list/set output and messages.
+  `validate-capabilities.cjs` additionally parses the six shipped
+  `preset.patch.yml` files and asserts the expected capability maps, and
+  `validate-client.cjs` drives `apply()` with a fake `agentPresets` service to
+  prove the projection registers with loaded values. `git diff --check` is clean.
+  `npm pack --dry-run --json --cache .tmp-npm-cache` lists 60 runtime files,
   including `task-report/index.js`, `task-report/format.js`, and
   `capabilities/index.js`.
 - Fork result (verified read-only in installed DSH 0.4.0-rc.2 packages):

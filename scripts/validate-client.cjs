@@ -425,6 +425,45 @@ async function checkHostProjections() {
   }
   const unknown = capability.wire.view(capability.init({}, 0))
   if (unknown !== null) fail('capability projection without a preset must yield null')
+
+  // The real apply() path must load the capability map from agentPresets and
+  // register the projection with those values, not an always-empty map.
+  const wired = new Map()
+  await mod.apply({
+    get: (name) => (name === 'agentPresets' ? {
+      async compositionInventory() {
+        return [{
+          id: 'worker',
+          rows: [
+            { moduleName: '@deepseek-ai/dsh-tool-fs', enabled: true, fiberState: 2 },
+            { moduleName: '@deepseek-ai/dsh-tool-web', enabled: true, fiberState: 2 },
+          ],
+        }]
+      },
+      async readDocument() {
+        return { content: "- id: tool-fs\n  name: '@deepseek-ai/dsh-tool-fs'\n" }
+      },
+    } : undefined),
+    effect(callback) {
+      callback()
+    },
+    sessionProjections: {
+      async register(value) {
+        wired.set(value.key, value)
+      },
+    },
+  })
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  const wiredCapability = wired.get(CAPABILITIES_KEY)
+  if (wiredCapability === undefined) {
+    fail('apply() did not register the capability projection after loading agentPresets')
+  } else {
+    const wiredValue = wiredCapability.wire.view(wiredCapability.init({ agentPreset: 'worker' }, 0))
+    if (wiredValue?.read !== true || wiredValue?.write !== true || wiredValue?.web !== true
+      || wiredValue?.shell !== false || wiredValue?.team !== false || wiredValue?.delegate !== false) {
+      fail(`wired capability projection produced ${JSON.stringify(wiredValue)} for the fake worker composition`)
+    }
+  }
   notes.push(`preset-label Host half: ${TURN_OUTCOME_KEY}, ${TASK_REPORT_KEY}, and ${CAPABILITIES_KEY} projections checked`)
 }
 
