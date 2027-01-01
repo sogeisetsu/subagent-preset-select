@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Subagent preset select",
-    "description": "让每个子智能体各用一套预设：Lead 预设会把子任务指派给 Worker、Reader、Researcher、Reviewer 或 Verifier 预设，会话面板则显示每个子智能体运行所用的预设。新建会话时在预设选择器中选 Lead 即可；这些队友预设默认不会出现在选择器和设置列表中，改动预设池或可见性名单后需要重载 bundle 并新开会话。",
+    "description": "让每个子智能体各用一套预设：Lead 预设会把子智能体分派给 Worker、Reader、Researcher、Reviewer 或 Verifier 这几个预设，会话面板则显示每个子智能体运行所用的预设。新建会话时在预设选择器中选 Lead 即可；这些队友预设默认不会出现在选择器和设置列表中，改动预设池或可见性名单后需要重载 bundle 并新开会话。",
     "detail": "docs/DETAIL.zh.md"
   }
 }
