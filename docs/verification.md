@@ -678,6 +678,18 @@ Date: 2026-12-28, DSH `0.4.0-rc.1` Desktop, profile `desktop`.
   was not marked stale in its own turn. The `Subagent presets` group row
   (`reviewer ×1 · 1个已完成`) remained intact. Evidence:
   `verification/raw/acceptance-20270102/compact-hover.png`.
-- Still not verified live: stale ("earlier turn; no report for the latest
-  turn") and missing-report markers need a follow-up turn without a report;
-  they remain covered by the offline client validator.
+- Live acceptance of freshness markers (2027-01-02, user screenshots, same
+  new Lead session): three consecutive states were reproduced in the parent
+  Session panel's `subagents` hover card:
+  1. `stale-check-worker` ran `node -e "console.log('stale-check-ok')"` and
+     called `task_report` in turn 1 → `回报：已完成` with
+     `摘要：stale-check-ok 已运行`, no stale marker
+     (`compact-hover-report-done.png`).
+  2. The same child ended turn 2 with a plain `OK` and no `task_report` →
+     `回报：已完成（较早一轮，最近一轮未回报）` with the turn-1 summary still
+     shown (`compact-hover-report-stale.png`).
+  3. A fresh `missing-check-worker` that never called `task_report` →
+     `回报：最近一轮未回报` with no `Summary:` line, and the group row showed
+     `worker ×2 · 2个已完成` (`compact-hover-report-missing.png`).
+  All cards stayed within the viewport with no detail sections. Evidence lives
+  under `verification/raw/acceptance-20270102/`.
