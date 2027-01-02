@@ -604,3 +604,50 @@ Date: 2026-12-28, DSH `0.4.0-rc.1` Desktop, profile `desktop`.
     line was not separately photographed; it uses the same
     `presetSelectCapabilities` projection and is covered by the offline client
     validator.
+
+## Unreleased — full task reports and freshness markers in the subagent hover card (2027-01-02)
+
+- Change: `preset-label` Host projections `presetSelectTurnOutcome` and
+  `presetSelectTaskReport` now carry `turn` (both `stateVersion: 2`), and the
+  report view is the full normalized report plus `at` and `turn`. A new
+  `presetSelectTaskReportTool` summary projection records whether the latest
+  `request/header` tool list exposes `task_report`. The subagent row hover card
+  now shows the full report (unclipped summary, changes, commands with exit
+  codes and output, evidence, blockers, unverified), marks a report from an
+  earlier turn as stale, and shows "no report for the latest turn" only for
+  sessions that expose `task_report` and have ended a turn.
+- Live event-shape check (2027-01-02, worker session
+  `12cd5ce3-a7df-4e2f-a329-42ec406092d0`): `tool/call` and `turn/end` both carry
+  `data.turn` (values 1); `request/header` carries `data.header.tools` as
+  objects with `name`, including `task_report`; the session header carries
+  `parentSession` and `agentPreset` (`worker`).
+- Offline checks: `npm run validate` passes all eleven groups. `validate-client`
+  verifies the new projection fields and state versions, task-tool detection
+  from headers, full report rendering (all sections, en and zh), stale report
+  markers, missing markers (including no marker without the tool), and that
+  unknown turn numbers are not treated as stale.
+- API research for the follow-up idea (auto-delivering `task_report` to the
+  parent): the Host `subagents` service exposes `sendMessage(sender, targetId,
+  content, { signal })`, and `@deepseek-ai/dsh-tool-subagent-control` resolves
+  targets with `namesOf` / `resolveName`. A `task_report` implementation could
+  resolve `exec.agent`'s parent and send the rendered report, but delivery
+  starts an idle parent's turn, duplicates the child's final answer, and must
+  respect Agent Teams mode. Not implemented; facts and caveats are recorded in
+  `docs/Knowledge/dsh-subagent-messaging.md`.
+- Live acceptance (2027-01-02): installed this checkout into the Desktop
+  profile (`link:`), fully quit and reopened DSH, and ran a Lead session
+  (`session-7a6fd50e-2356-4cc2-b531-1c9d2a6a9fb4`, header `agentPreset` `lead`)
+  asking for a `worker` subagent that runs `node -e "console.log('report-ui-ok')"`
+  and reports. The worker session `3880cc88-6295-4a2d-a96f-f26593721daa`
+  (`agentPreset`/selection `worker`, `parentSession` the root) exposed
+  `task_report` in its first `request/header`, called `task_report` in turn 1
+  with `status: completed`, `changes: []`, one command
+  `node -e "console.log('report-ui-ok')"` (`exit_code: 0`, output `report-ui-ok`),
+  and two evidence items, and ended turn 1. The hover card screenshot shows
+  `Preset: worker`, capability badges `Read Write Shell Web Team`,
+  `Report: completed`, the full `Summary:`, `Commands:` with exit code and
+  output, and `Evidence:` items, with no stale marker. Stale and missing markers
+  were not reproduced live (they require a follow-up turn without a report) and
+  remain covered by the offline client validator.
+  - Evidence files: `verification/raw/acceptance-20270102/sessions.json` and
+    `worker-hover-full-report.png`.

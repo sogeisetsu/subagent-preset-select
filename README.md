@@ -82,9 +82,12 @@ to finish by calling it once with a `status` (`completed`, `partial`, `blocked`,
 or `failed`), a concise `summary`, and optional `changes`, `commands` (with real
 exit codes), `evidence`, `blockers`, and `unverified` items, then to end its
 turn with the rendered report. The tool validates and normalizes the report;
-the Session panel shows the latest valid report's status and summary in the
-subagent row's hover card. Lead's orchestration prompt treats the report as a
-claim to check against actual artifacts.
+the Session panel shows the full latest valid report — status, summary,
+changes, commands with exit codes and output, evidence, blockers, and
+unverified items — in the subagent row's hover card. A report from an earlier
+turn is marked stale, and a teammate that exposes `task_report` but ended a
+turn without one is marked as missing a report. Lead's orchestration prompt
+treats the report as a claim to check against actual artifacts.
 
 The default pool is `worker`, `reader`, `researcher`, `reviewer`, `verifier`,
 and `cordis`; a JSON file beside the profile replaces it with your own list —
@@ -185,8 +188,10 @@ To see which preset a child runs and how it is doing: open its conversation —
 the session header names the preset. While the parent stays on screen, open the
 Session panel (the toggle in its header): hover any row in the **Subagents**
 section and its hover card names the preset that child was started with, plus
-capability badges derived from that preset's active rows and the latest task
-report's status and summary. A
+capability badges derived from that preset's active rows and the full latest
+task report (status, summary, changes, commands, evidence, blockers, and
+unverified items). Reports from an earlier turn and teammates that ended a turn
+without reporting are called out. A
 **Subagent presets** section also lists one row per preset
 (`<preset id> ×<count> · <state summary>`), grouped across all reachable
 descendants — for example `1 running, 2 done` or

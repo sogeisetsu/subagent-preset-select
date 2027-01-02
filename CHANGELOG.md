@@ -14,7 +14,18 @@
 
 ## [未发布]
 
-（暂无）
+### 变更
+
+- **子智能体悬浮卡显示完整任务回报**：`task_report` 的摘要不再截断，悬浮卡列出状态、摘要、改动、命令（含退出码与输出）、证据、阻塞项和未验证项。回报来自更早一轮时标注「较早一轮，最近一轮未回报」；暴露 `task_report` 工具的队友结束回合却没有回报时标注「最近一轮未回报」。Host 投影 `presetSelectTurnOutcome` 与 `presetSelectTaskReport` 增加 `turn`（`stateVersion: 2`），并新增 `presetSelectTaskReportTool` 摘要投影，从 `request/header` 工具列表判断 `task_report` 是否可用。
+
+### 内部
+
+- `scripts/validate-client.cjs` 覆盖新投影的 turn 与工具可用性追踪、完整报告渲染，以及过期与缺失回报判定（中英文）。
+- 真实验收（2027-01-02）：从本检出重装并完整重启 DSH 后，新 Lead 会话的 worker 子会话（会话头 `worker`、首个 `request/header` 含 `task_report`）在第 1 轮调用 `task_report` 并于第 1 轮结束；悬浮卡截图显示完整摘要、命令（退出码 0、输出 `report-ui-ok`）与证据，未标过期。证据存于 `verification/raw/acceptance-20270102/` 并写入 `docs/verification*.md`。
+
+### 文档
+
+- `README.md` / `README-zh.md`、`docs/DETAIL.md` / `docs/DETAIL.zh.md`、`docs/acceptance/preset-pool-check.md` 与 `docs/Knowledge/` 补充完整报告、过期/缺失标记，以及把 `task_report` 自动投递到父会话的 API 调研记录。
 
 ## [2.3.0] - 2027-01-01
 
