@@ -666,7 +666,18 @@ Date: 2026-12-28, DSH `0.4.0-rc.1` Desktop, profile `desktop`.
   asserts that no detail section or unused detail dictionary key remains, that
   long summaries are truncated with clamp and scroll fallback styles, and that
   stale/missing/unknown-turn handling still works in en and zh.
-- Not verified live: the installed Desktop profile still runs the npm registry
-  bundle, so the compact hover card has not been visually checked in the GUI;
-  reinstall from this checkout (or publish) and a full Desktop restart are
-  required before live acceptance.
+- Live acceptance (2027-01-02, user screenshot): removed the npm registry
+  2.4.0 install, installed this checkout as
+  `link:E:/DSH some plugin/subagent-preset-select`, and fully restarted the
+  Desktop app. In a new Lead session, a `reviewer` subagent ("Review
+  npm-publish skill quality", status `completed · 可继续`) showed a compact
+  hover card with `预设：reviewer`, capability badges `读取` `团队`,
+  `回报：已完成`, and one clamped `摘要：Read-only quality review of
+  .dsh/skills/npm-publish-no-…`, plus the shipped `637K tok · 2分4秒` facts.
+  No detail sections, clipping, or viewport overflow appeared, and the report
+  was not marked stale in its own turn. The `Subagent presets` group row
+  (`reviewer ×1 · 1个已完成`) remained intact. Evidence:
+  `verification/raw/acceptance-20270102/compact-hover.png`.
+- Still not verified live: stale ("earlier turn; no report for the latest
+  turn") and missing-report markers need a follow-up turn without a report;
+  they remain covered by the offline client validator.

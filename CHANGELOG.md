@@ -21,6 +21,7 @@
 ### 内部
 
 - `scripts/validate-client.cjs` 改为断言悬浮卡不渲染任何报告明细小节、中英文文案移除明细键、长摘要被截断且带行夹紧与滚动兜底；仍覆盖过期/缺失回报判定。
+- 真实验收（2027-01-02）：把本检出装入 Desktop profile（`link:`）并完整重启后，`reviewer` 子智能体的悬浮卡显示预设、能力徽章、`回报：已完成` 与一行截断摘要，无明细小节、裁字或溢出；分组预设分区正常。证据见 `verification/raw/acceptance-20270102/compact-hover.png` 与 `docs/verification*.md`。
 
 ### 文档
 

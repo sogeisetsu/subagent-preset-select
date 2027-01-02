@@ -360,4 +360,5 @@ OK ./preset-label/client.js (browser artifact)
 
 - 变更：`preset-label/client.js` 不再把完整 `task_report` 明细（改动、命令、证据、阻塞项、未验证项）渲染进 `conversation.session.panel.activity.item.details` 的 `subagents` 槽。悬浮卡保留预设行、能力徽章、带过期/缺失标记的状态行，以及一行截断到 100 字符、折叠空白的摘要；文本两行夹紧，槽根节点加高度上限与滚动兜底。Host 投影不变，完整报告仍在子智能体的最终答复与会话事件中。
 - 离线校验：`npm run validate:client` 通过；更新后的校验断言不残留明细小节与明细字典键、长摘要被截断且带夹紧与滚动兜底样式，并继续覆盖中英文的过期/缺失/未知轮次判定。
-- 未做真实验收：当前 Desktop profile 装的仍是 npm registry 版本，本次收缩后的悬浮卡尚未在界面里目视核对；需从本检出重装（或发版）并完整重启 DSH 后再做界面验收。
+- 真实验收（2027-01-02，用户截图）：移除 npm registry 2.4.0，把本检出以 `link:E:/DSH some plugin/subagent-preset-select` 装入 Desktop profile 并完整重启。新 Lead 会话里 `reviewer` 子智能体（「Review npm-publish skill quality」，已完成 · 可继续）的悬浮卡显示 `预设：reviewer`、能力徽章 `读取` `团队`、`回报：已完成` 与一行截断的 `摘要：Read-only quality review of .dsh/skills/npm-publish-no-…`，以及随包发布的 `637K tok · 2分4秒`；没有改动/命令/证据等明细小节，没有裁字或溢出屏幕，同轮回报未标过期。「子智能体预设」分组行（`reviewer ×1 · 1个已完成`）仍正常。证据：`verification/raw/acceptance-20270102/compact-hover.png`。
+- 仍未做真实验收：过期（「较早一轮，最近一轮未回报」）与缺失回报标记需要后续一轮不回报才能复现，目前仍由离线 `validate-client` 覆盖。
