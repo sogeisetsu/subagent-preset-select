@@ -12,8 +12,12 @@
  * - `presetSelectTurnOutcome`: `{ outcome, endedAt }` after the Session's own
  *   fork boundary, or `null` before its first closed turn.
  * - `presetSelectTaskReport`: the latest valid `task_report` call in this
- *   Session (`{ status, summary, at }`), read straight from the tool-call event
- *   so no second copy of the report is stored.
+ *   Session (the normalized report plus `at` and the `turn` it was submitted
+ *   in), read straight from the tool-call event so no second copy of the
+ *   report is stored.
+ * - `presetSelectTaskReportTool`: whether the Session's latest request header
+ *   exposes the `task_report` tool, so the panel can tell a teammate that never
+ *   reported from a preset that never had the tool.
  * - `presetSelectCapabilities`: the active capability flags of this Session's
  *   preset, derived from the live composition rows and declared `tool-fs`
  *   flags, or `null` when the preset or its inventory is unavailable.
@@ -33,6 +37,8 @@ import { REPORT_STATUSES, normalizeTaskReport } from '../task-report/format.js'
 export const TURN_OUTCOME_KEY = 'presetSelectTurnOutcome'
 /** Latest valid teammate task report, exposed to the panel. */
 export const TASK_REPORT_KEY = 'presetSelectTaskReport'
+/** Whether the Session's latest request header exposes `task_report`. */
+export const TASK_REPORT_TOOL_KEY = 'presetSelectTaskReportTool'
 /** Capability flags of the Session's preset, exposed to the panel. */
 export const CAPABILITIES_KEY = 'presetSelectCapabilities'
 
@@ -41,6 +47,7 @@ const OUTCOMES = ['completed', 'aborted', 'blocked', 'error', 'other']
 const turnOutcomeSchema = z.object({
   outcome: z.enum(OUTCOMES),
   endedAt: z.number().int().nonnegative(),
+  turn: z.number().int().nonnegative().nullable(),
 }).strict()
 
 const turnOutcomeStateSchema = z.object({
@@ -48,15 +55,34 @@ const turnOutcomeStateSchema = z.object({
   last: turnOutcomeSchema.nullable(),
 }).strict()
 
+const taskReportCommandSchema = z.object({
+  command: z.string(),
+  exit_code: z.number().int().nonnegative(),
+  output: z.string().optional(),
+}).strict()
+
 const taskReportViewSchema = z.object({
   status: z.enum(REPORT_STATUSES),
   summary: z.string(),
+  changes: z.array(z.string()),
+  commands: z.array(taskReportCommandSchema),
+  evidence: z.array(z.string()),
+  blockers: z.array(z.string()),
+  unverified: z.array(z.string()),
   at: z.number().int().nonnegative(),
+  turn: z.number().int().nonnegative().nullable(),
 }).strict()
 
 const taskReportStateSchema = z.object({
   inherited: z.number().int().nonnegative(),
   last: taskReportViewSchema.nullable(),
+}).strict()
+
+const taskReportToolSchema = z.boolean().nullable()
+
+const taskReportToolStateSchema = z.object({
+  inherited: z.number().int().nonnegative(),
+  hasTool: z.boolean().nullable(),
 }).strict()
 
 const capabilitySchema = z.object({
@@ -82,6 +108,22 @@ function eventTime(event) {
   return typeof event?.time === 'number' && Number.isSafeInteger(event.time) && event.time >= 0 ? event.time : 0
 }
 
+/** Read the event's turn number, or null when it is absent or invalid. */
+function eventTurn(event) {
+  const turn = event?.data?.turn
+  return typeof turn === 'number' && Number.isSafeInteger(turn) && turn >= 0 ? turn : null
+}
+
+/** Whether a request header's tool list contains `task_report`, or null if unreadable. */
+function headerHasTaskReport(tools) {
+  if (!Array.isArray(tools)) return null
+  return tools.some((tool) => (
+    typeof tool === 'string'
+      ? tool === 'task_report'
+      : tool !== null && typeof tool === 'object' && tool.name === 'task_report'
+  ))
+}
+
 /** The projection service must exist before a summary projection can register. */
 export const inject = ['sessionProjections']
 
@@ -92,13 +134,17 @@ export const inject = ['sessionProjections']
 export function turnOutcomeProjection() {
   return {
     key: TURN_OUTCOME_KEY,
-    stateVersion: 1,
+    stateVersion: 2,
     stateSchema: turnOutcomeStateSchema,
     init: (_header, inheritedEventCount) => ({ inherited: inheritedEventCount, last: null }),
     apply: (state, event) => {
       if (event.seq < state.inherited) return state
       if (event.type !== 'turn/end') return state
-      const last = { outcome: outcomeOf(event.data.reason.kind), endedAt: event.time }
+      const last = {
+        outcome: outcomeOf(event.data.reason.kind),
+        endedAt: event.time,
+        turn: eventTurn(event),
+      }
       return { ...state, last }
     },
     wire: {
@@ -118,7 +164,7 @@ export function turnOutcomeProjection() {
 export function taskReportProjection() {
   return {
     key: TASK_REPORT_KEY,
-    stateVersion: 1,
+    stateVersion: 2,
     stateSchema: taskReportStateSchema,
     init: (_header, inheritedEventCount) => ({ inherited: inheritedEventCount, last: null }),
     apply: (state, event) => {
@@ -140,12 +186,39 @@ export function taskReportProjection() {
       }
       return {
         ...state,
-        last: { status: report.status, summary: report.summary, at: eventTime(event) },
+        last: { ...report, at: eventTime(event), turn: eventTurn(event) },
       }
     },
     wire: {
       viewSchema: taskReportViewSchema.nullable(),
       view: (state) => state.last,
+      summary: true,
+    },
+  }
+}
+
+/**
+ * Track whether the Session's latest request header exposes `task_report`.
+ * The Session panel uses this to show a missing report only for teammate
+ * Sessions that could have submitted one.
+ * @returns {object} a `sessionProjections.register()` definition
+ */
+export function taskReportToolProjection() {
+  return {
+    key: TASK_REPORT_TOOL_KEY,
+    stateVersion: 1,
+    stateSchema: taskReportToolStateSchema,
+    init: (_header, inheritedEventCount) => ({ inherited: inheritedEventCount, hasTool: null }),
+    apply: (state, event) => {
+      if (event.seq < state.inherited) return state
+      if (event.type !== 'request/header') return state
+      const hasTool = headerHasTaskReport(event.data?.header?.tools)
+      if (hasTool === null || hasTool === state.hasTool) return state
+      return { ...state, hasTool }
+    },
+    wire: {
+      viewSchema: taskReportToolSchema,
+      view: (state) => state.hasTool,
       summary: true,
     },
   }
@@ -200,6 +273,7 @@ export function capabilityProjection(capabilities) {
 export async function apply(ctx) {
   await ctx.sessionProjections.register(turnOutcomeProjection())
   await ctx.sessionProjections.register(taskReportProjection())
+  await ctx.sessionProjections.register(taskReportToolProjection())
   const lifecycle = { active: true }
   const setupCapabilities = async () => {
     let capabilities = new Map()

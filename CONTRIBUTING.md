@@ -221,10 +221,10 @@ failure mode and mitigation; do not add one silently. Current list:
   inline copies.
 - `preset-label` reads the shipped `subagentCatalog` / `agentPreset` /
   `subagentTiming` projections and the live `uiSession:sessionStatus` map,
-  registers its own `presetSelectTurnOutcome`, `presetSelectTaskReport`, and
-  `presetSelectCapabilities` summary projections on `sessionProjections`,
-  registers an activity on the shipped `sessionPanelActivities` service, and
-  fills the `subagents` key of the shipped
+  registers its own `presetSelectTurnOutcome`, `presetSelectTaskReport`,
+  `presetSelectTaskReportTool`, and `presetSelectCapabilities` summary
+  projections on `sessionProjections`, registers an activity on the shipped
+  `sessionPanelActivities` service, and fills the `subagents` key of the shipped
   `conversation.session.panel.activity.item.details` slot (an unoccupied key, so
   it replaces no UI). The capability projection registers after activation
   because `compositionInventory()` waits on the Loader. Failure mode: a shipped

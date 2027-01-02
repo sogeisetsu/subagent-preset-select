@@ -52,7 +52,7 @@ npm pack --dry-run --json    # must list runtime files only (package.json files)
 | `roster-filter/` | hides the five internal role presets from `agentPresets/list` using `<profile>/subagent-only-presets.json` | [`dsh-preset-roster-filter.md`](docs/Knowledge/dsh-preset-roster-filter.md) |
 | `task-report/` | teammate `task_report` tool and its shared schema/renderer | [`dsh-session-panel-activities.md`](docs/Knowledge/dsh-session-panel-activities.md) |
 | `capabilities/` | shared capability derivation from active composition rows and `tool-fs` config | [`dsh-agent-presets.md`](docs/Knowledge/dsh-agent-presets.md) |
-| `preset-label/` | browser artifact plus Host projections `presetSelectTurnOutcome`, `presetSelectTaskReport`, `presetSelectCapabilities`; Session-panel section `subagent-presets`; capability badges and report in the `subagents` hover card | [`dsh-session-panel-activities.md`](docs/Knowledge/dsh-session-panel-activities.md), [`dsh-browser-artifact.md`](docs/Knowledge/dsh-browser-artifact.md) |
+| `preset-label/` | browser artifact plus Host projections `presetSelectTurnOutcome`, `presetSelectTaskReport`, `presetSelectTaskReportTool`, `presetSelectCapabilities`; Session-panel section `subagent-presets`; capability badges and the full/stale/missing report in the `subagents` hover card | [`dsh-session-panel-activities.md`](docs/Knowledge/dsh-session-panel-activities.md), [`dsh-browser-artifact.md`](docs/Knowledge/dsh-browser-artifact.md) |
 | `scripts/` | validators, triage, session scanner, release assets | `package.json` scripts |
 
 - The unit folders, patch files, `exports`/`files`/`dsh.bundle.patch`, and how to
@@ -138,7 +138,8 @@ depend on today:
    its id, `order` (after the shipped subagents activity), its title, and the
    `<preset id> ×<count>` row whose child labels live in `details.description`;
    the capability line in that group hover card; and the preset line,
-   capability badges, and latest report line this bundle adds to each shipped
+   capability badges, and latest report block (details plus stale/missing
+   markers) this bundle adds to each shipped
    `subagents` row's hover card through the
    `conversation.session.panel.activity.item.details` entry keyed `subagents`;
 7. the documented workflow: install paths, "a preset binds at session start",

@@ -346,3 +346,11 @@ OK ./preset-label/client.js (browser artifact)
   - 同会话的 `preset_pool list` 返回 `Current pool (seeded, 6)`，六个预设都带 `capabilities:`：worker 为 `read, write, shell, web, team`；reader/reviewer 为 `read, team`；researcher 为 `read, web, team`；verifier 为 `read, shell, team`；cordis 为 `read, write, shell, web, team, delegate`。
   - fork 子会话 `0d7949b3-0efa-472c-bdfa-3172bf5d4c22`（标签「仅回复 fork-ok」）记录的 `agentPreset`/选择均为 `lead`；根会话工具列表中 `subagent_fork` 的参数只有 `description`、`name`、`prompt`（没有 `agent_preset`），而 `subagent` 有 `agent_preset`；其悬浮卡显示 `预设：lead` 且能力徽章含 `委派`。Lead 的最终答复同样确认 `subagent_fork` 无 `agent_preset` 且继承 `lead`。
   - 证据文件：`verification/raw/acceptance-20270101/sessions.json`（会话头、工具 schema、`task_report` 参数、最终答复）与截图 `01-worker-hover.png`、`02-worker-hover-done.png`、`03-preset-pool-list.png`、`04-fork-hover.png`。分组悬浮卡的能力行未单独截图；它使用同一个 `presetSelectCapabilities` 投影，并由离线客户端校验覆盖。
+
+## 未发布 — 子智能体悬浮卡的完整任务回报与新鲜度标记（2027-01-02）
+
+- 变更：`preset-label` 的 Host 投影 `presetSelectTurnOutcome` 与 `presetSelectTaskReport` 现在携带 `turn`（两者的 `stateVersion` 均为 2），回报视图是规范化后的完整报告加 `at` 与 `turn`。新增 `presetSelectTaskReportTool` 摘要投影，记录最新 `request/header` 的工具列表里是否有 `task_report`。子智能体行悬浮卡现在显示完整回报（不再截断的摘要、改动、带退出码和输出的命令、证据、阻塞项、未验证项），把更早一轮的回报标为过期，并且只对暴露了 `task_report` 且已结束回合的会话显示「最近一轮未回报」。
+- 真实事件形态核对（2027-01-02，worker 会话 `12cd5ce3-a7df-4e2f-a329-42ec406092d0`）：`tool/call` 与 `turn/end` 都带 `data.turn`（值为 1）；`request/header` 的 `data.header.tools` 是带 `name` 的对象列表，其中包含 `task_report`；会话头携带 `parentSession` 与 `agentPreset`（`worker`）。
+- 离线校验：`npm run validate` 十一组全部通过。`validate-client` 检查新投影字段与状态版本、从请求头检测 `task_report` 工具、完整报告渲染（各小节，中英文）、过期回报标记、缺失标记（包括没有该工具时不显示），以及未知 turn 号不会被当作过期。
+- 后续设想的 API 调研（把 `task_report` 自动投递到父会话）：Host 的 `subagents` 服务提供 `sendMessage(sender, targetId, content, { signal })`，`@deepseek-ai/dsh-tool-subagent-control` 使用 `namesOf` / `resolveName` 解析目标。`task_report` 可以在 `execute` 里用 `exec.agent` 解析父会话并发送渲染后的报告，但投递会让空闲的父会话开启新一轮、与子会话最终答复重复，并且要尊重 Agent Teams 模式。本次未实现；事实与限制记录在 `docs/Knowledge/dsh-subagent-messaging.md`。
+- 尚未真实验证：把本检出装入 Desktop profile、重启 DSH，并在真实 Lead 会话中检查悬浮卡的完整报告、过期与缺失标记；验收步骤见 `docs/acceptance/preset-pool-check.md` §6。

@@ -103,30 +103,42 @@ and `dsh-client-ui-session-status` sources:
   `dsh-session-projection/src/index.ts` (`summaryKeys`, `register`),
   `preset-label/index.js`, `scripts/validate-client.cjs`.
 
-## Task report and capability projections (2027-01-01, 0.4.0-rc.2)
+## Task report and capability projections (2027-01-01; report details/freshness 2027-01-02)
 
-- `preset-label/index.js` registers two more summary projections:
-  - `presetSelectTaskReport`: state `{ inherited, last }`; on `tool/call` with
-    `data.name === 'task_report'` it parses `data.arguments` (JSON string) with
-    `normalizeTaskReport` and keeps the latest valid report as
-    `{ status, summary, at }`. Inherited calls before the fork boundary and
+- `preset-label/index.js` registers four summary projections:
+  - `presetSelectTurnOutcome`: state `{ inherited, last }` (`stateVersion: 2`);
+    on `turn/end`, `last = { outcome, endedAt, turn }` where `turn` comes from
+    `data.turn` and is `null` when absent. Outcomes are `completed` / `aborted` /
+    `blocked` / `error` / `other`.
+  - `presetSelectTaskReport`: state `{ inherited, last }` (`stateVersion: 2`);
+    on `tool/call` with `data.name === 'task_report'` it parses `data.arguments`
+    (JSON string) with `normalizeTaskReport` and keeps the latest valid full
+    report plus `at` and `turn`. Inherited calls before the fork boundary and
     malformed calls are ignored. The tool has no other failure mode, so a
     schema-valid call is a successful report.
-  - `presetSelectCapabilities`: state `{ inherited, preset, capabilities }`,
-    initialized from `header.agentPreset` and updated on
+  - `presetSelectTaskReportTool`: state `{ inherited, hasTool }`
+    (`stateVersion: 1`); on `request/header` it records whether
+    `data.header.tools` contains `task_report` (a string or an object with
+    `name`). `null` until a live header is seen.
+  - `presetSelectCapabilities`: state `{ inherited, preset, capabilities }`
+    (`stateVersion: 1`), initialized from `header.agentPreset` and updated on
     `agent-preset/selected`; the wire view is the capability object or `null`.
     The preset-id map is fixed when the projection registers after activation.
 - The browser half reads `projectionValues.presetSelectCapabilities` to add a
   `Capabilities: ...` line above the children in a group's hover card, and
-  `projectionValues.presetSelectTaskReport` for `Report: status · summary`.
-  The `subagents` row hover slot renders the capability badges and report line
-  under `Preset: ...`; translated labels live in the same locale namespace.
+  `projectionValues.presetSelectTaskReport` for the full `Report:` block
+  (unclipped summary, changes, commands, evidence, blockers, unverified). The
+  `subagents` row hover slot renders the capability badges and that block under
+  `Preset: ...`. A report is stale when both the report and turn outcome carry
+  turn numbers and `report.turn < outcome.turn`; a report is missing when
+  `hasTool === true`, a turn ended, and no report exists. Unknown turn numbers
+  never mark a report stale; `hasTool` absent/false never shows a missing marker.
+- Live event shapes used by the projections (Desktop 0.4.0-rc.2): `tool/call`
+  is `{ type, seq, time, data: { turn, step, callId, name, arguments } }` with
+  `arguments` a JSON string; `turn/end` carries `{ turn, reason: { kind } }`;
+  `request/header` exposes tools as `{ name, ... }` objects under
+  `data.header.tools`; the session header carries top-level `agentPreset`.
 - Evidence: `preset-label/index.js`, `preset-label/client.js`,
-  `scripts/validate-client.cjs` (projection state/view/schema, task-call
-  parsing, capability switching, group lines, badges, and report line).
-- Live event-shape check (2027-01-01, current Desktop session log
-  `session-298c6c2b-ac11-4aa6-a186-a1b4c86f3c0d`, 972 events): `tool/call`
-  events are `{ type, seq, time, data: { turn, step, callId, name, arguments } }`
-  with `arguments` a JSON string, and the session header carries top-level
-  `agentPreset`. This matches the projection guards (`event.seq`, `event.type`,
-  `event.data.name`, parsed `data.arguments`).
+  `scripts/validate-client.cjs` (projection state/view/schema, turn tracking,
+  tool availability, capability switching, full report rendering, and stale /
+  missing markers in en and zh).

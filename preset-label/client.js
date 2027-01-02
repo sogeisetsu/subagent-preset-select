@@ -61,14 +61,14 @@ window.__ModuleLoader__.load({
     const TURN_OUTCOME_KEY = 'presetSelectTurnOutcome'
     /** Latest valid task_report projection key registered by the Host half. */
     const TASK_REPORT_KEY = 'presetSelectTaskReport'
+    /** Whether the child's request header exposes the task_report tool. */
+    const TASK_REPORT_TOOL_KEY = 'presetSelectTaskReportTool'
     /** Capability projection key registered by the Host half. */
     const CAPABILITIES_KEY = 'presetSelectCapabilities'
     /** Capability keys in display order (mirrors the Host projection). */
     const CAPABILITY_KEYS = ['read', 'write', 'shell', 'web', 'team', 'delegate']
     /** Statuses a task report projection may carry. */
     const REPORT_STATUSES = ['completed', 'partial', 'blocked', 'failed']
-    /** Long report summaries are folded and clipped in the hover card. */
-    const MAX_REPORT_SUMMARY = 160
     /** State kinds in priority order (first present kind drives the row icon). */
     const KIND_ORDER = ['running', 'failed', 'interrupted', 'done', 'inactive']
     /** Map our state kinds onto the Session panel's activity status vocabulary. */
@@ -88,7 +88,18 @@ window.__ModuleLoader__.load({
       en: {
         'section.title': 'Subagent presets',
         [HOVER_PRESET_KEY]: 'Preset: {preset}',
-        'hover.report': 'Report: {status} · {summary}',
+        'hover.report': 'Report: {status}',
+        'hover.reportStale': 'Report: {status} (earlier turn; no report for the latest turn)',
+        'hover.reportMissing': 'Report: no report for the latest turn',
+        'report.summary': 'Summary: {summary}',
+        'report.changes': 'Changes:',
+        'report.commands': 'Commands:',
+        'report.evidence': 'Evidence:',
+        'report.blockers': 'Blockers:',
+        'report.unverified': 'Unverified:',
+        'report.bullet': '- {item}',
+        'report.commandLine': '- {command} -> exit {exit_code}',
+        'report.outputLine': '  Output: {output}',
         'report.status.completed': 'completed',
         'report.status.partial': 'partial',
         'report.status.blocked': 'blocked',
@@ -120,7 +131,18 @@ window.__ModuleLoader__.load({
       zh: {
         'section.title': '子智能体预设',
         [HOVER_PRESET_KEY]: '预设：{preset}',
-        'hover.report': '回报：{status} · {summary}',
+        'hover.report': '回报：{status}',
+        'hover.reportStale': '回报：{status}（较早一轮，最近一轮未回报）',
+        'hover.reportMissing': '回报：最近一轮未回报',
+        'report.summary': '摘要：{summary}',
+        'report.changes': '改动：',
+        'report.commands': '命令：',
+        'report.evidence': '证据：',
+        'report.blockers': '阻塞：',
+        'report.unverified': '未验证：',
+        'report.bullet': '- {item}',
+        'report.commandLine': '- {command} → 退出码 {exit_code}',
+        'report.outputLine': '  输出：{output}',
         'report.status.completed': '已完成',
         'report.status.partial': '部分完成',
         'report.status.blocked': '受阻',
@@ -164,12 +186,58 @@ window.__ModuleLoader__.load({
       return REPORT_STATUSES.includes(status) ? t(`report.status.${status}`) : String(status)
     }
 
-    /** Collapse whitespace and clip a report summary for the hover card. */
-    function clipSummary(value) {
-      const folded = String(value).replace(/\s+/g, ' ').trim()
-      return folded.length <= MAX_REPORT_SUMMARY
-        ? folded
-        : `${folded.slice(0, MAX_REPORT_SUMMARY - 1)}…`
+    /** Read a string array, dropping non-string and empty entries. */
+    function strings(value) {
+      return Array.isArray(value)
+        ? value.filter((entry) => typeof entry === 'string' && entry !== '')
+        : EMPTY
+    }
+
+    /** Read a command array, keeping entries that carry a command and exit code. */
+    function commandsOf(value) {
+      return Array.isArray(value)
+        ? value.filter((entry) => entry !== null
+          && typeof entry === 'object'
+          && typeof entry.command === 'string'
+          && entry.command !== ''
+          && Number.isSafeInteger(entry.exit_code)
+          && entry.exit_code >= 0)
+        : EMPTY
+    }
+
+    /**
+     * Compare the latest report's turn with the last ended turn. A report from
+     * an earlier turn is stale; a child that exposes task_report and has ended a
+     * turn without any report is missing one. Unknown turn numbers never mark
+     * a report stale.
+     * @param {object|null} report the latest valid report view, or null.
+     * @param {unknown} outcome the turn-outcome projection value.
+     * @param {unknown} hasTool whether the request header exposes task_report.
+     * @returns {{ stale: boolean, missing: boolean }}
+     */
+    function reportFreshness(report, outcome, hasTool) {
+      if (hasTool !== true) return { stale: false, missing: false }
+      const outcomeObject = outcome !== null && typeof outcome === 'object' ? outcome : null
+      if (report === null) {
+        return { stale: false, missing: outcomeObject !== null }
+      }
+      const reportTurn = Number.isSafeInteger(report.turn) ? report.turn : null
+      const endedTurn = outcomeObject !== null && Number.isSafeInteger(outcomeObject.turn)
+        ? outcomeObject.turn
+        : null
+      return {
+        stale: endedTurn !== null && reportTurn !== null && reportTurn < endedTurn,
+        missing: false,
+      }
+    }
+
+    /** Muted text style shared by the report lines in the hover card. */
+    const REPORT_TEXT_STYLE = {
+      color: 'var(--dsw-alias-label-secondary)',
+      fontSize: '12px',
+      lineHeight: '16px',
+      overflowWrap: 'anywhere',
+      whiteSpace: 'pre-wrap',
     }
 
     /**
@@ -431,6 +499,12 @@ window.__ModuleLoader__.load({
       const report = useSessions(
         (state) => state.byId[itemId]?.projectionValues?.[TASK_REPORT_KEY],
       )
+      const hasTaskReportTool = useSessions(
+        (state) => state.byId[itemId]?.projectionValues?.[TASK_REPORT_TOOL_KEY],
+      )
+      const outcome = useSessions(
+        (state) => state.byId[itemId]?.projectionValues?.[TURN_OUTCOME_KEY],
+      )
       if (typeof preset !== 'string' || preset === '') return null
       const children = [
         h('div', {
@@ -468,23 +542,73 @@ window.__ModuleLoader__.load({
           },
         }, t(`cap.${key}`)))))
       }
-      if (report !== null
+      const validReport = report !== null
         && typeof report === 'object'
         && typeof report.status === 'string'
-        && typeof report.summary === 'string') {
+        && typeof report.summary === 'string'
+        ? report
+        : null
+      const freshness = reportFreshness(validReport, outcome, hasTaskReportTool)
+      if (validReport === null) {
+        if (freshness.missing) {
+          children.push(h('div', {
+            key: 'report-missing',
+            'data-subagent-report': 'missing',
+            style: REPORT_TEXT_STYLE,
+          }, t('hover.reportMissing')))
+        }
+      } else {
+        const status = reportStatusLabel(validReport.status, t)
         children.push(h('div', {
           key: 'report',
-          'data-subagent-report': report.status,
-          style: {
-            color: 'var(--dsw-alias-label-secondary)',
-            fontSize: '12px',
-            lineHeight: '16px',
-            overflowWrap: 'anywhere',
+          'data-subagent-report': validReport.status,
+          'data-subagent-report-stale': freshness.stale ? 'true' : undefined,
+          style: REPORT_TEXT_STYLE,
+        }, freshness.stale
+          ? t('hover.reportStale', { status })
+          : t('hover.report', { status })))
+        children.push(h('div', {
+          key: 'report-summary',
+          style: REPORT_TEXT_STYLE,
+        }, t('report.summary', { summary: String(validReport.summary) })))
+        const section = (key, headingKey) => {
+          const items = strings(validReport[key])
+          if (items.length === 0) return null
+          return h('div', {
+            key,
+            'data-subagent-report-section': key,
+            style: REPORT_TEXT_STYLE,
           },
-        }, t('hover.report', {
-          status: reportStatusLabel(report.status, t),
-          summary: clipSummary(report.summary),
-        })))
+          h('div', { key: 'heading' }, t(headingKey)),
+          ...items.map((item, index) => h('div', { key: `item-${index}` }, t('report.bullet', { item }))))
+        }
+        children.push(section('changes', 'report.changes'))
+        const commands = commandsOf(validReport.commands)
+        if (commands.length > 0) {
+          children.push(h('div', {
+            key: 'commands',
+            'data-subagent-report-section': 'commands',
+            style: REPORT_TEXT_STYLE,
+          },
+          h('div', { key: 'heading' }, t('report.commands')),
+          ...commands.flatMap((entry, index) => {
+            const lines = [h('div', {
+              key: `command-${index}`,
+            }, t('report.commandLine', {
+              command: entry.command,
+              exit_code: entry.exit_code,
+            }))]
+            if (typeof entry.output === 'string' && entry.output !== '') {
+              lines.push(h('div', {
+                key: `output-${index}`,
+              }, t('report.outputLine', { output: entry.output })))
+            }
+            return lines
+          })))
+        }
+        children.push(section('evidence', 'report.evidence'))
+        children.push(section('blockers', 'report.blockers'))
+        children.push(section('unverified', 'report.unverified'))
       }
       return h('div', {
         'data-subagent-preset': preset,

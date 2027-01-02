@@ -17,6 +17,9 @@
  *     on `sessionProjections`, maps completed/aborted/blocked/error (and folds
  *     unknown kinds into `other`), ignores fork-inherited events before the
  *     boundary, and leaves unrelated events as the same state reference;
+ *   - `presetSelectTaskReport` keeps the full normalized report with its `at`
+ *     time and `turn`, and `presetSelectTaskReportTool` records whether the
+ *     latest request header exposes `task_report`;
  *   - the factory registers under the package name and returns a plugin with
  *     `apply` plus the `sessions` / `locale` / `slots` / `uiSession` /
  *     `uiSession:sessionStatus` injections;
@@ -41,7 +44,10 @@
  *     `subagents` activity, with the hover copy registered in the locale
  *     service; its component renders `Preset: <preset>` (zh `预设：<preset>`)
  *     from the child Session's `agentPreset` projection through the standard
- *     sessions selector hook, and returns null when no preset is recorded.
+ *     sessions selector hook, renders the full task report (summary, changes,
+ *     commands, evidence, blockers, unverified), marks reports from earlier
+ *     turns and missing reports on teammates that expose `task_report`, and
+ *     returns null when no preset is recorded.
  *
  *   node scripts/validate-client.cjs
  */
@@ -66,6 +72,8 @@ const SUBAGENTS_ORDER = 200
 const TURN_OUTCOME_KEY = 'presetSelectTurnOutcome'
 /** Latest task-report projection key registered by the Host half. */
 const TASK_REPORT_KEY = 'presetSelectTaskReport'
+/** Projection key saying whether the Session's latest request header has task_report. */
+const TASK_REPORT_TOOL_KEY = 'presetSelectTaskReportTool'
 /** Capability projection key registered by the Host half. */
 const CAPABILITIES_KEY = 'presetSelectCapabilities'
 const NOT_RUNNING = 'Not running (no run recorded yet)'
@@ -256,8 +264,12 @@ function catalogState(entries, presets, extra = {}) {
 }
 
 /** One child summary carrying the Host's turn-outcome projection. */
-function outcomeSummary(outcome, endedAt) {
-  return { projectionValues: { [TURN_OUTCOME_KEY]: { outcome, endedAt } } }
+function outcomeSummary(outcome, endedAt, turn) {
+  return {
+    projectionValues: {
+      [TURN_OUTCOME_KEY]: { outcome, endedAt, turn: Number.isSafeInteger(turn) ? turn : null },
+    },
+  }
 }
 
 /** One child summary carrying the shipped timing projection. */
@@ -280,6 +292,7 @@ async function checkHostProjections() {
   const expectedKeys = {
     TURN_OUTCOME_KEY,
     TASK_REPORT_KEY,
+    TASK_REPORT_TOOL_KEY,
     CAPABILITIES_KEY,
   }
   for (const [name, expected] of Object.entries(expectedKeys)) {
@@ -303,20 +316,33 @@ async function checkHostProjections() {
     },
   })
   await new Promise((resolve) => setTimeout(resolve, 10))
-  for (const key of [TURN_OUTCOME_KEY, TASK_REPORT_KEY, CAPABILITIES_KEY]) {
+  const expectedVersions = {
+    [TURN_OUTCOME_KEY]: 2,
+    [TASK_REPORT_KEY]: 2,
+    [TASK_REPORT_TOOL_KEY]: 1,
+    [CAPABILITIES_KEY]: 1,
+  }
+  for (const key of [TURN_OUTCOME_KEY, TASK_REPORT_KEY, TASK_REPORT_TOOL_KEY, CAPABILITIES_KEY]) {
     const definition = definitions.get(key)
     if (definition === undefined) {
       fail(`Host preset-label apply() did not register the ${key} projection`)
       continue
     }
-    if (definition.stateVersion !== 1) fail(`${key} stateVersion is ${JSON.stringify(definition.stateVersion)}, expected 1`)
+    if (definition.stateVersion !== expectedVersions[key]) {
+      fail(`${key} stateVersion is ${JSON.stringify(definition.stateVersion)}, expected ${expectedVersions[key]}`)
+    }
     if (definition.wire?.summary !== true) fail(`${key} must be a client-visible summary projection`)
   }
 
   // Turn outcome.
   const outcome = definitions.get(TURN_OUTCOME_KEY)
   if (outcome !== undefined) {
-    const ev = (seq, kind) => ({ seq, type: 'turn/end', time: 1000 + seq, data: { reason: { kind } } })
+    const ev = (seq, kind, turn) => ({
+      seq,
+      type: 'turn/end',
+      time: 1000 + seq,
+      data: { ...(turn === undefined ? {} : { turn }), reason: { kind } },
+    })
     const started = outcome.init({}, 5)
     if (outcome.apply(started, ev(2, 'error')) !== started) {
       fail('Host projection folded a fork-inherited turn/end before the inherited boundary')
@@ -332,7 +358,7 @@ async function checkHostProjections() {
     for (const [kind, expectedOutcome] of cases) {
       const state = outcome.apply(started, ev(5, kind))
       const value = outcome.wire.view(state)
-      if (value?.outcome !== expectedOutcome || value?.endedAt !== 1005) {
+      if (value?.outcome !== expectedOutcome || value?.endedAt !== 1005 || value?.turn !== null) {
         fail(`Host projection mapped turn/end "${kind}" to ${JSON.stringify(value)}, expected outcome ${JSON.stringify(expectedOutcome)}`)
       }
       try {
@@ -341,6 +367,17 @@ async function checkHostProjections() {
       } catch (error) {
         fail(`Host projection schemas reject the output for turn/end "${kind}": ${error.message}`)
       }
+    }
+    const withTurn = outcome.apply(started, ev(5, 'completed', 3))
+    const withTurnValue = outcome.wire.view(withTurn)
+    if (withTurnValue?.turn !== 3) {
+      fail(`turn outcome projection dropped the event turn: ${JSON.stringify(withTurnValue)}`)
+    }
+    try {
+      outcome.stateSchema.parse(withTurn)
+      outcome.wire.viewSchema.parse(withTurnValue)
+    } catch (error) {
+      fail(`turn outcome projection schemas reject a turn number: ${error.message}`)
     }
     const settled = outcome.apply(started, ev(6, 'completed'))
     if (outcome.apply(settled, { seq: 7, type: 'turn/start', time: 1007, data: {} }) !== settled) {
@@ -351,11 +388,15 @@ async function checkHostProjections() {
   // Task report: only a valid task_report tool call after the fork boundary counts.
   const reportProjection = definitions.get(TASK_REPORT_KEY)
   if (reportProjection !== undefined) {
-    const call = (seq, name, args) => ({
+    const call = (seq, name, args, turn) => ({
       seq,
       type: 'tool/call',
       time: 2000 + seq,
-      data: { name, arguments: typeof args === 'string' ? args : JSON.stringify(args) },
+      data: {
+        ...(turn === undefined ? {} : { turn }),
+        name,
+        arguments: typeof args === 'string' ? args : JSON.stringify(args),
+      },
     })
     const started = reportProjection.init({}, 5)
     if (reportProjection.apply(started, call(2, 'task_report', { status: 'completed', summary: 'inherited' })) !== started) {
@@ -364,10 +405,24 @@ async function checkHostProjections() {
     const valid = reportProjection.apply(started, call(5, 'task_report', {
       status: 'completed',
       summary: 'done',
+      changes: ['src/a.js: changed'],
+      commands: [{ command: 'npm test', exit_code: 0, output: 'ok' }],
       evidence: ['src/a.js:1'],
-    }))
+      blockers: [],
+      unverified: ['not deployed'],
+    }, 4))
     const value = reportProjection.wire.view(valid)
-    if (value?.status !== 'completed' || value?.summary !== 'done' || value?.at !== 2005) {
+    if (value?.status !== 'completed'
+      || value?.summary !== 'done'
+      || value?.at !== 2005
+      || value?.turn !== 4
+      || value?.changes?.[0] !== 'src/a.js: changed'
+      || value?.commands?.[0]?.command !== 'npm test'
+      || value?.commands?.[0]?.exit_code !== 0
+      || value?.commands?.[0]?.output !== 'ok'
+      || value?.evidence?.[0] !== 'src/a.js:1'
+      || value?.unverified?.[0] !== 'not deployed'
+      || !Array.isArray(value?.blockers)) {
       fail(`task report projection produced ${JSON.stringify(value)}`)
     }
     try {
@@ -388,6 +443,44 @@ async function checkHostProjections() {
     }))
     if (reportProjection.wire.view(repaired)?.summary !== 'second report') {
       fail('task report projection did not keep the latest valid report')
+    }
+  }
+
+  // Whether the latest request header exposes task_report.
+  const toolProjection = definitions.get(TASK_REPORT_TOOL_KEY)
+  if (toolProjection !== undefined) {
+    const header = (seq, tools) => ({
+      seq,
+      type: 'request/header',
+      time: 4000 + seq,
+      data: { header: { tools } },
+    })
+    const start = toolProjection.init({}, 3)
+    if (toolProjection.wire.view(start) !== null) {
+      fail('task_report tool projection must start as null before any header')
+    }
+    if (toolProjection.apply(start, header(2, [{ name: 'task_report' }])) !== start) {
+      fail('task_report tool projection followed an inherited request header before the boundary')
+    }
+    const withTool = toolProjection.apply(start, header(4, [{ name: 'bash' }, { name: 'task_report' }]))
+    if (toolProjection.wire.view(withTool) !== true) {
+      fail('task_report tool projection did not detect task_report in the header tools')
+    }
+    const withoutTool = toolProjection.apply(withTool, header(5, [{ name: 'bash' }]))
+    if (toolProjection.wire.view(withoutTool) !== false) {
+      fail('task_report tool projection did not clear when a header dropped task_report')
+    }
+    if (toolProjection.apply(withoutTool, header(6, [{ name: 'bash' }])) !== withoutTool) {
+      fail('task_report tool projection replaced state when tool presence was unchanged')
+    }
+    if (toolProjection.apply(withTool, { seq: 7, type: 'turn/start', time: 4007, data: {} }) !== withTool) {
+      fail('task_report tool projection replaced state on an unrelated event')
+    }
+    try {
+      toolProjection.stateSchema.parse(withTool)
+      toolProjection.wire.viewSchema.parse(toolProjection.wire.view(withTool))
+    } catch (error) {
+      fail(`task_report tool projection schemas reject a valid value: ${error.message}`)
     }
   }
 
@@ -464,7 +557,7 @@ async function checkHostProjections() {
       fail(`wired capability projection produced ${JSON.stringify(wiredValue)} for the fake worker composition`)
     }
   }
-  notes.push(`preset-label Host half: ${TURN_OUTCOME_KEY}, ${TASK_REPORT_KEY}, and ${CAPABILITIES_KEY} projections checked`)
+  notes.push(`preset-label Host half: ${TURN_OUTCOME_KEY}, ${TASK_REPORT_KEY}, ${TASK_REPORT_TOOL_KEY}, and ${CAPABILITIES_KEY} projections checked`)
 }
 
 /** Package-relative path of the Host half (exported root entry). */
@@ -979,8 +1072,25 @@ function checkSlots() {
   if (enDict['hover.preset'] !== 'Preset: {preset}' || zhDict['hover.preset'] !== '预设：{preset}') {
     fail('the hover dictionary must carry the localized hover.preset template')
   }
-  if (enDict['hover.report'] !== 'Report: {status} · {summary}' || zhDict['hover.report'] !== '回报：{status} · {summary}') {
+  if (enDict['hover.report'] !== 'Report: {status}' || zhDict['hover.report'] !== '回报：{status}') {
     fail('the hover dictionary must carry the localized hover.report template')
+  }
+  for (const key of [
+    'hover.reportStale',
+    'hover.reportMissing',
+    'report.summary',
+    'report.changes',
+    'report.commands',
+    'report.evidence',
+    'report.blockers',
+    'report.unverified',
+    'report.bullet',
+    'report.commandLine',
+    'report.outputLine',
+  ]) {
+    if (typeof enDict[key] !== 'string' || typeof zhDict[key] !== 'string') {
+      fail(`the hover dictionary is missing ${key}`)
+    }
   }
   for (const key of ['cap.read', 'cap.write', 'cap.shell', 'cap.web', 'cap.team', 'cap.delegate']) {
     if (typeof enDict[key] !== 'string' || typeof zhDict[key] !== 'string') {
@@ -1005,7 +1115,68 @@ function checkSlots() {
         projectionValues: {
           agentPreset: 'worker',
           [CAPABILITIES_KEY]: { read: true, write: true, shell: false, web: true, team: true, delegate: false },
-          [TASK_REPORT_KEY]: { status: 'completed', summary: 'implemented and tested the change', at: 1000 },
+          [TASK_REPORT_TOOL_KEY]: true,
+          [TURN_OUTCOME_KEY]: { outcome: 'completed', endedAt: 1200, turn: 1 },
+          [TASK_REPORT_KEY]: {
+            status: 'completed',
+            summary: 'implemented and tested the change',
+            changes: ['src/worker.js: capability badge'],
+            commands: [{ command: 'node --test', exit_code: 0, output: 'ok' }],
+            evidence: ['tests passed'],
+            blockers: [],
+            unverified: ['not deployed'],
+            at: 1000,
+            turn: 1,
+          },
+        },
+      },
+      stale: {
+        projectionValues: {
+          agentPreset: 'worker',
+          [TASK_REPORT_TOOL_KEY]: true,
+          [TURN_OUTCOME_KEY]: { outcome: 'completed', endedAt: 2200, turn: 2 },
+          [TASK_REPORT_KEY]: {
+            status: 'completed',
+            summary: 'first pass',
+            changes: [],
+            commands: [],
+            evidence: [],
+            blockers: [],
+            unverified: [],
+            at: 1000,
+            turn: 1,
+          },
+        },
+      },
+      missingReport: {
+        projectionValues: {
+          agentPreset: 'worker',
+          [TASK_REPORT_TOOL_KEY]: true,
+          [TURN_OUTCOME_KEY]: { outcome: 'completed', endedAt: 1500, turn: 1 },
+        },
+      },
+      noTool: {
+        projectionValues: {
+          agentPreset: 'lead',
+          [TASK_REPORT_TOOL_KEY]: false,
+          [TURN_OUTCOME_KEY]: { outcome: 'completed', endedAt: 1600, turn: 1 },
+        },
+      },
+      unknownTurn: {
+        projectionValues: {
+          agentPreset: 'reader',
+          [TASK_REPORT_TOOL_KEY]: true,
+          [TURN_OUTCOME_KEY]: { outcome: 'completed', endedAt: 1700 },
+          [TASK_REPORT_KEY]: {
+            status: 'partial',
+            summary: 'no turn numbers',
+            changes: [],
+            commands: [],
+            evidence: [],
+            blockers: [],
+            unverified: [],
+            at: 1650,
+          },
         },
       },
     },
@@ -1053,9 +1224,31 @@ function checkSlots() {
   }
   const badge = render('badge', translate(enDict))
   const badgeText = textOf(badge)
-  if (!badgeText.includes('Preset: worker')
-    || !badgeText.includes('Report: completed · implemented and tested the change')) {
-    fail(`the badge hover text reads ${JSON.stringify(badgeText)}, expected the preset and report line`)
+  for (const expected of [
+    'Preset: worker',
+    'Report: completed',
+    'Summary: implemented and tested the change',
+    'Changes:',
+    '- src/worker.js: capability badge',
+    'Commands:',
+    '- node --test -> exit 0',
+    '  Output: ok',
+    'Evidence:',
+    '- tests passed',
+    'Unverified:',
+    '- not deployed',
+  ]) {
+    if (!badgeText.includes(expected)) {
+      fail(`the badge hover text reads ${JSON.stringify(badgeText)}, expected it to include ${JSON.stringify(expected)}`)
+    }
+  }
+  if (badgeText.includes('Blockers:')) {
+    fail('the badge hover text renders an empty Blockers section')
+  }
+  const badgeReportNode = descendants(badge)
+    .find((node) => node.props?.['data-subagent-report'] === 'completed')
+  if (badgeReportNode?.props?.['data-subagent-report-stale'] === 'true') {
+    fail('a report from the same turn was marked stale')
   }
   const badgeNodes = descendants(badge).filter((node) => node.props?.['data-subagent-capability'] !== undefined)
   const badgeKeys = badgeNodes.map((node) => node.props['data-subagent-capability'])
@@ -1066,16 +1259,70 @@ function checkSlots() {
     fail(`the capability badge labels read ${JSON.stringify(badgeNodes.map(textOf))}`)
   }
   const badgeZhText = textOf(render('badge', translate(zhDict)))
-  if (!badgeZhText.includes('预设：worker')
-    || !badgeZhText.includes('回报：已完成 · implemented and tested the change')) {
-    fail(`the zh badge hover text reads ${JSON.stringify(badgeZhText)}`)
+  for (const expected of [
+    '预设：worker',
+    '回报：已完成',
+    '摘要：implemented and tested the change',
+    '改动：',
+    '- src/worker.js: capability badge',
+    '命令：',
+    '- node --test → 退出码 0',
+    '  输出：ok',
+    '证据：',
+    '- tests passed',
+    '未验证：',
+    '- not deployed',
+  ]) {
+    if (!badgeZhText.includes(expected)) {
+      fail(`the zh badge hover text reads ${JSON.stringify(badgeZhText)}, expected it to include ${JSON.stringify(expected)}`)
+    }
   }
   const badgeZhNodes = descendants(render('badge', translate(zhDict)))
     .filter((node) => node.props?.['data-subagent-capability'] !== undefined)
   if (badgeZhNodes.map(textOf).join('、') !== '读取、写入、联网、团队') {
     fail(`the zh capability badge labels read ${JSON.stringify(badgeZhNodes.map(textOf))}`)
   }
-  notes.push(`artifact ${manifest.name}: ${ROW_DETAILS_SLOT} key ${SUBAGENTS_ACTIVITY_ID} renders the child preset, capability badges, and task report in the row hover card`)
+
+  // A report from an earlier turn is flagged as stale, in both locales.
+  const stale = render('stale', translate(enDict))
+  const staleText = textOf(stale)
+  if (!staleText.includes('Report: completed (earlier turn; no report for the latest turn)')) {
+    fail(`the stale report hover text reads ${JSON.stringify(staleText)}`)
+  }
+  const staleNode = descendants(stale)
+    .find((node) => node.props?.['data-subagent-report'] === 'completed')
+  if (staleNode?.props?.['data-subagent-report-stale'] !== 'true') {
+    fail('a report from an earlier turn is not marked data-subagent-report-stale')
+  }
+  const staleZhText = textOf(render('stale', translate(zhDict)))
+  if (!staleZhText.includes('回报：已完成（较早一轮，最近一轮未回报）')) {
+    fail(`the zh stale report hover text reads ${JSON.stringify(staleZhText)}`)
+  }
+
+  // A teammate that exposes task_report and ended a turn without reporting is
+  // marked missing; a preset without the tool is not.
+  const missing = render('missingReport', translate(enDict))
+  const missingText = textOf(missing)
+  if (!missingText.includes('Report: no report for the latest turn')) {
+    fail(`the missing report hover text reads ${JSON.stringify(missingText)}`)
+  }
+  if (missingText.includes('Summary:')) fail('the missing report hover text renders report details')
+  if (descendants(missing).find((node) => node.props?.['data-subagent-report'] === 'missing') === undefined) {
+    fail('the missing report hover card lacks data-subagent-report="missing"')
+  }
+  const missingZhText = textOf(render('missingReport', translate(zhDict)))
+  if (!missingZhText.includes('回报：最近一轮未回报')) {
+    fail(`the zh missing report hover text reads ${JSON.stringify(missingZhText)}`)
+  }
+  const noToolText = textOf(render('noTool', translate(enDict)))
+  if (noToolText !== 'Preset: lead') {
+    fail(`a child without task_report rendered ${JSON.stringify(noToolText)}, expected only its preset`)
+  }
+  const unknownTurnText = textOf(render('unknownTurn', translate(enDict)))
+  if (!unknownTurnText.includes('Report: partial') || unknownTurnText.includes('earlier turn')) {
+    fail(`a report without turn numbers was treated as stale: ${JSON.stringify(unknownTurnText)}`)
+  }
+  notes.push(`artifact ${manifest.name}: ${ROW_DETAILS_SLOT} key ${SUBAGENTS_ACTIVITY_ID} renders the child preset, capability badges, full task report, stale reports, and missing reports in the row hover card`)
 }
 
 async function check(artifactPath) {
