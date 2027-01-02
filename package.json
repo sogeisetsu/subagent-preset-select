@@ -1,6 +1,6 @@
 {
   "name": "dsh-subagent-preset-select",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "type": "module",
   "description": "Give each subagent its own preset: the Lead preset routes children to the Worker, Reader, Researcher, Reviewer, or Verifier presets, teammate reports are structured, and the Session panel shows each child's preset, capabilities, and latest report. Choose Lead in the new-session preset picker; the teammate presets stay hidden from the pickers by default, and changing the pool or visibility needs a bundle reload and a new session.",
   "license": "MIT",

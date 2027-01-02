@@ -14,6 +14,10 @@
 
 ## [未发布]
 
+（暂无）
+
+## [2.4.0] - 2027-01-02
+
 ### 变更
 
 - **子智能体悬浮卡显示完整任务回报**：`task_report` 的摘要不再截断，悬浮卡列出状态、摘要、改动、命令（含退出码与输出）、证据、阻塞项和未验证项。回报来自更早一轮时标注「较早一轮，最近一轮未回报」；暴露 `task_report` 工具的队友结束回合却没有回报时标注「最近一轮未回报」。Host 投影 `presetSelectTurnOutcome` 与 `presetSelectTaskReport` 增加 `turn`（`stateVersion: 2`），并新增 `presetSelectTaskReportTool` 摘要投影，从 `request/header` 工具列表判断 `task_report` 是否可用。
@@ -524,7 +528,8 @@
 - 离线校验脚本 `scripts/validate-patch.cjs` 与宿主机取证脚本 `scripts/scan-sessions.cjs`。
 - 首次验收：新会话（根 preset = `lead`）中 `agent_preset` 生效；子会话分别以 `worker`、`reader`、`cordis` 启动，省略参数时继承父 preset；Team 四个任务工具可用；官方 `standard` 未被覆盖。
 
-[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.3.0...HEAD
+[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.4.0...HEAD
+[2.4.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.2.2...v2.3.0
 [2.2.2]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.2.1...v2.2.2
 [2.2.1]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.2.0...v2.2.1
