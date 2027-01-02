@@ -21,6 +21,7 @@
 ### 内部
 
 - `scripts/validate-client.cjs` 覆盖新投影的 turn 与工具可用性追踪、完整报告渲染，以及过期与缺失回报判定（中英文）。
+- 真实验收（2027-01-02）：从本检出重装并完整重启 DSH 后，新 Lead 会话的 worker 子会话（会话头 `worker`、首个 `request/header` 含 `task_report`）在第 1 轮调用 `task_report` 并于第 1 轮结束；悬浮卡截图显示完整摘要、命令（退出码 0、输出 `report-ui-ok`）与证据，未标过期。证据存于 `verification/raw/acceptance-20270102/` 并写入 `docs/verification*.md`。
 
 ### 文档
 

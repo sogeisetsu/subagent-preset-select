@@ -634,7 +634,20 @@ Date: 2026-12-28, DSH `0.4.0-rc.1` Desktop, profile `desktop`.
   starts an idle parent's turn, duplicates the child's final answer, and must
   respect Agent Teams mode. Not implemented; facts and caveats are recorded in
   `docs/Knowledge/dsh-subagent-messaging.md`.
-- Not yet verified live: installing this checkout into the Desktop profile,
-  restarting DSH, and checking the full report / stale / missing hover-card
-  behavior in a real Lead session; acceptance steps are in
-  `docs/acceptance/preset-pool-check.md` §6.
+- Live acceptance (2027-01-02): installed this checkout into the Desktop
+  profile (`link:`), fully quit and reopened DSH, and ran a Lead session
+  (`session-7a6fd50e-2356-4cc2-b531-1c9d2a6a9fb4`, header `agentPreset` `lead`)
+  asking for a `worker` subagent that runs `node -e "console.log('report-ui-ok')"`
+  and reports. The worker session `3880cc88-6295-4a2d-a96f-f26593721daa`
+  (`agentPreset`/selection `worker`, `parentSession` the root) exposed
+  `task_report` in its first `request/header`, called `task_report` in turn 1
+  with `status: completed`, `changes: []`, one command
+  `node -e "console.log('report-ui-ok')"` (`exit_code: 0`, output `report-ui-ok`),
+  and two evidence items, and ended turn 1. The hover card screenshot shows
+  `Preset: worker`, capability badges `Read Write Shell Web Team`,
+  `Report: completed`, the full `Summary:`, `Commands:` with exit code and
+  output, and `Evidence:` items, with no stale marker. Stale and missing markers
+  were not reproduced live (they require a follow-up turn without a report) and
+  remain covered by the offline client validator.
+  - Evidence files: `verification/raw/acceptance-20270102/sessions.json` and
+    `worker-hover-full-report.png`.
