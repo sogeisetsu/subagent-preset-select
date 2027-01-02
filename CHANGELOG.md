@@ -14,6 +14,10 @@
 
 ## [未发布]
 
+（暂无）
+
+## [3.0.0] - 2027-01-02
+
 ### 变更
 
 - **子智能体悬浮卡收缩为状态与短摘要**：悬浮卡不再铺开完整 `task_report` 的改动、命令、证据、阻塞项与未验证项，只保留状态行（`回报：已完成 / 部分完成 / 受阻 / 失败`、过期或缺失标记）和一行截断到 100 字符的摘要；节点加两行夹紧，容器加高度上限与滚动兜底。DSH 随包 HoverCard 是 244px 宽、无高度上限和滚动条的紧凑卡片，长报告会撑出屏幕且无法滚动；完整报告仍可在子智能体的最终答复与会话事件里查看。
@@ -539,7 +543,8 @@
 - 离线校验脚本 `scripts/validate-patch.cjs` 与宿主机取证脚本 `scripts/scan-sessions.cjs`。
 - 首次验收：新会话（根 preset = `lead`）中 `agent_preset` 生效；子会话分别以 `worker`、`reader`、`cordis` 启动，省略参数时继承父 preset；Team 四个任务工具可用；官方 `standard` 未被覆盖。
 
-[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.4.0...HEAD
+[未发布]: https://github.com/sogeisetsu/subagent-preset-select/compare/v3.0.0...HEAD
+[3.0.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.4.0...v3.0.0
 [2.4.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.2.2...v2.3.0
 [2.2.2]: https://github.com/sogeisetsu/subagent-preset-select/compare/v2.2.1...v2.2.2
