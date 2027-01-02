@@ -651,3 +651,22 @@ Date: 2026-12-28, DSH `0.4.0-rc.1` Desktop, profile `desktop`.
   remain covered by the offline client validator.
   - Evidence files: `verification/raw/acceptance-20270102/sessions.json` and
     `worker-hover-full-report.png`.
+
+## Unreleased — compact report status in the subagent hover card (2027-01-02)
+
+- Change: `preset-label/client.js` no longer renders the full `task_report`
+  details (changes, commands, evidence, blockers, unverified) in the
+  `conversation.session.panel.activity.item.details` slot keyed `subagents`.
+  The card keeps the preset line, capability badges, report status with
+  stale/missing markers, and one summary line capped at 100 characters,
+  collapsed whitespace, two-line CSS clamp, plus a height cap and scroll
+  fallback on the slot root. Host projections are unchanged; full reports
+  remain in the child's final answer and Session events.
+- Offline checks: `npm run validate:client` passes; the updated validator
+  asserts that no detail section or unused detail dictionary key remains, that
+  long summaries are truncated with clamp and scroll fallback styles, and that
+  stale/missing/unknown-turn handling still works in en and zh.
+- Not verified live: the installed Desktop profile still runs the npm registry
+  bundle, so the compact hover card has not been visually checked in the GUI;
+  reinstall from this checkout (or publish) and a full Desktop restart are
+  required before live acceptance.

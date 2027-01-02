@@ -44,10 +44,10 @@
  *     `subagents` activity, with the hover copy registered in the locale
  *     service; its component renders `Preset: <preset>` (zh `预设：<preset>`)
  *     from the child Session's `agentPreset` projection through the standard
- *     sessions selector hook, renders the full task report (summary, changes,
- *     commands, evidence, blockers, unverified), marks reports from earlier
- *     turns and missing reports on teammates that expose `task_report`, and
- *     returns null when no preset is recorded.
+ *     sessions selector hook, renders only the report status and a clamped,
+ *     shortened one-line summary (never the full report details), marks reports
+ *     from earlier turns and missing reports on teammates that expose
+ *     `task_report`, and returns null when no preset is recorded.
  *
  *   node scripts/validate-client.cjs
  */
@@ -1079,6 +1079,12 @@ function checkSlots() {
     'hover.reportStale',
     'hover.reportMissing',
     'report.summary',
+  ]) {
+    if (typeof enDict[key] !== 'string' || typeof zhDict[key] !== 'string') {
+      fail(`the hover dictionary is missing ${key}`)
+    }
+  }
+  for (const key of [
     'report.changes',
     'report.commands',
     'report.evidence',
@@ -1088,8 +1094,8 @@ function checkSlots() {
     'report.commandLine',
     'report.outputLine',
   ]) {
-    if (typeof enDict[key] !== 'string' || typeof zhDict[key] !== 'string') {
-      fail(`the hover dictionary is missing ${key}`)
+    if (key in enDict || key in zhDict) {
+      fail(`the hover dictionary still carries unused full-report key ${key}`)
     }
   }
   for (const key of ['cap.read', 'cap.write', 'cap.shell', 'cap.web', 'cap.team', 'cap.delegate']) {
@@ -1179,6 +1185,24 @@ function checkSlots() {
           },
         },
       },
+      longReport: {
+        projectionValues: {
+          agentPreset: 'reviewer',
+          [TASK_REPORT_TOOL_KEY]: true,
+          [TURN_OUTCOME_KEY]: { outcome: 'completed', endedAt: 1800, turn: 1 },
+          [TASK_REPORT_KEY]: {
+            status: 'completed',
+            summary: `${'长'.repeat(200)}\n${'细节'.repeat(300)}`,
+            changes: ['long change entry'],
+            commands: [{ command: 'npm run validate', exit_code: 0, output: 'ok' }],
+            evidence: ['long evidence entry'],
+            blockers: [],
+            unverified: ['long unverified entry'],
+            at: 1750,
+            turn: 1,
+          },
+        },
+      },
     },
   }
   const useSessions = (selector) => selector(sessionState)
@@ -1224,26 +1248,37 @@ function checkSlots() {
   }
   const badge = render('badge', translate(enDict))
   const badgeText = textOf(badge)
-  for (const expected of [
-    'Preset: worker',
-    'Report: completed',
-    'Summary: implemented and tested the change',
-    'Changes:',
-    '- src/worker.js: capability badge',
-    'Commands:',
-    '- node --test -> exit 0',
-    '  Output: ok',
-    'Evidence:',
-    '- tests passed',
-    'Unverified:',
-    '- not deployed',
-  ]) {
+  for (const expected of ['Preset: worker', 'Report: completed', 'Summary: implemented and tested the change']) {
     if (!badgeText.includes(expected)) {
       fail(`the badge hover text reads ${JSON.stringify(badgeText)}, expected it to include ${JSON.stringify(expected)}`)
     }
   }
-  if (badgeText.includes('Blockers:')) {
-    fail('the badge hover text renders an empty Blockers section')
+  for (const unexpected of [
+    'Changes:',
+    'Commands:',
+    'Evidence:',
+    'Blockers:',
+    'Unverified:',
+    '- src/worker.js: capability badge',
+    '- node --test -> exit 0',
+    '  Output: ok',
+    '- tests passed',
+    '- not deployed',
+  ]) {
+    if (badgeText.includes(unexpected)) {
+      fail(`the badge hover text renders full-report detail ${JSON.stringify(unexpected)}: ${JSON.stringify(badgeText)}`)
+    }
+  }
+  for (const node of descendants(badge)) {
+    if (node.props?.['data-subagent-report-section'] !== undefined) {
+      fail('the hover card renders a full-report detail section')
+    }
+    if (node.props?.['data-subagent-report'] === 'completed') {
+      const style = node.props?.style ?? {}
+      if (style.WebkitLineClamp !== 2 || style.overflow !== 'hidden') {
+        fail('the hover report status line is not clamped against overflow')
+      }
+    }
   }
   const badgeReportNode = descendants(badge)
     .find((node) => node.props?.['data-subagent-report'] === 'completed')
@@ -1259,22 +1294,25 @@ function checkSlots() {
     fail(`the capability badge labels read ${JSON.stringify(badgeNodes.map(textOf))}`)
   }
   const badgeZhText = textOf(render('badge', translate(zhDict)))
-  for (const expected of [
-    '预设：worker',
-    '回报：已完成',
-    '摘要：implemented and tested the change',
-    '改动：',
-    '- src/worker.js: capability badge',
-    '命令：',
-    '- node --test → 退出码 0',
-    '  输出：ok',
-    '证据：',
-    '- tests passed',
-    '未验证：',
-    '- not deployed',
-  ]) {
+  for (const expected of ['预设：worker', '回报：已完成', '摘要：implemented and tested the change']) {
     if (!badgeZhText.includes(expected)) {
       fail(`the zh badge hover text reads ${JSON.stringify(badgeZhText)}, expected it to include ${JSON.stringify(expected)}`)
+    }
+  }
+  for (const unexpected of [
+    '改动：',
+    '命令：',
+    '证据：',
+    '阻塞：',
+    '未验证：',
+    '- src/worker.js: capability badge',
+    '- node --test → 退出码 0',
+    '  输出：ok',
+    '- tests passed',
+    '- not deployed',
+  ]) {
+    if (badgeZhText.includes(unexpected)) {
+      fail(`the zh badge hover text renders full-report detail ${JSON.stringify(unexpected)}: ${JSON.stringify(badgeZhText)}`)
     }
   }
   const badgeZhNodes = descendants(render('badge', translate(zhDict)))
@@ -1322,7 +1360,26 @@ function checkSlots() {
   if (!unknownTurnText.includes('Report: partial') || unknownTurnText.includes('earlier turn')) {
     fail(`a report without turn numbers was treated as stale: ${JSON.stringify(unknownTurnText)}`)
   }
-  notes.push(`artifact ${manifest.name}: ${ROW_DETAILS_SLOT} key ${SUBAGENTS_ACTIVITY_ID} renders the child preset, capability badges, full task report, stale reports, and missing reports in the row hover card`)
+  // Long reports stay compact: one status line plus a capped, single-paragraph summary.
+  const long = render('longReport', translate(enDict))
+  const longText = textOf(long)
+  if (!longText.includes('Report: completed') || !longText.includes('Summary: 长')) {
+    fail(`the long-report hover text lost its status or summary: ${JSON.stringify(longText.slice(0, 200))}`)
+  }
+  if (!longText.endsWith('…')) {
+    fail('the long-report hover summary was not truncated')
+  }
+  if (Array.from(longText).length > 160) {
+    fail(`the long-report hover text is still unbounded (${Array.from(longText).length} chars)`)
+  }
+  if (longText.includes('细节') || longText.includes('long change entry') || longText.includes('npm run validate')) {
+    fail(`the long-report hover text leaked full-report details: ${JSON.stringify(longText.slice(0, 200))}`)
+  }
+  const rootStyle = long.props?.style ?? {}
+  if (rootStyle.maxHeight === undefined || rootStyle.overflowY !== 'auto') {
+    fail('the hover card slot root has no height cap and scroll fallback')
+  }
+  notes.push(`artifact ${manifest.name}: ${ROW_DETAILS_SLOT} key ${SUBAGENTS_ACTIVITY_ID} renders the child preset, capability badges, compact report status with a capped one-line summary, stale reports, and missing reports in the row hover card`)
 }
 
 async function check(artifactPath) {

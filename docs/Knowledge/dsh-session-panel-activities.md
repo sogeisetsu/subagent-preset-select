@@ -126,10 +126,16 @@ and `dsh-client-ui-session-status` sources:
     The preset-id map is fixed when the projection registers after activation.
 - The browser half reads `projectionValues.presetSelectCapabilities` to add a
   `Capabilities: ...` line above the children in a group's hover card, and
-  `projectionValues.presetSelectTaskReport` for the full `Report:` block
-  (unclipped summary, changes, commands, evidence, blockers, unverified). The
-  `subagents` row hover slot renders the capability badges and that block under
-  `Preset: ...`. A report is stale when both the report and turn outcome carry
+  `projectionValues.presetSelectTaskReport` for a compact `Report:` block
+  (status line with stale/missing markers plus a summary capped at 100 chars,
+  collapsed whitespace, two-line CSS clamp). The `subagents` row hover slot
+  renders the capability badges and that block under `Preset: ...`; full report
+  details are never rendered into the hover card. Reason: shipped compact
+  `HoverCard` (`.KGxpjW_card`, 0.4.0-rc.2) is 244px wide, positioned with CSS
+  anchor positioning and has no `max-height` / `overflow-y`, while
+  `PanelDetails` only line-clamps `details.description`, not the slot `body`.
+  Unbounded report details overflow the viewport with no scrollbar. A report
+  is stale when both the report and turn outcome carry
   turn numbers and `report.turn < outcome.turn`; a report is missing when
   `hasTool === true`, a turn ended, and no report exists. Unknown turn numbers
   never mark a report stale; `hasTool` absent/false never shows a missing marker.
@@ -140,5 +146,6 @@ and `dsh-client-ui-session-status` sources:
   `data.header.tools`; the session header carries top-level `agentPreset`.
 - Evidence: `preset-label/index.js`, `preset-label/client.js`,
   `scripts/validate-client.cjs` (projection state/view/schema, turn tracking,
-  tool availability, capability switching, full report rendering, and stale /
-  missing markers in en and zh).
+  tool availability, capability switching, compact report rendering with
+  truncated summary and clamp/scroll fallback, and stale / missing markers in
+  en and zh).

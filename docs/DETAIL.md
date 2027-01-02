@@ -31,9 +31,10 @@ to the teammate that fits the job.
 - **Structured teammate reports.** Every teammate preset mounts `task_report`
   and is told to finish with it: status, summary, changes, commands with exit
   codes, evidence, blockers, and unverified items. The tool validates and
-  formats the report; the Session panel's subagent hover card shows the full
-  latest report, flags a report from an earlier turn as stale, and flags a
-  teammate that exposes `task_report` but ended a turn without reporting.
+  formats the report; the Session panel's subagent hover card shows only the
+  latest report's status and a short summary, flags a report from an earlier
+  turn as stale, and flags a teammate that exposes `task_report` but ended a
+  turn without reporting.
   Lead's prompt treats the report as a claim to verify.
 - **Capability badges from what is mounted.** The panel shows each preset's
   derived capabilities (read, write, shell, web, team, delegate) from its active

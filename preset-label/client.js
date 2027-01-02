@@ -69,6 +69,8 @@ window.__ModuleLoader__.load({
     const CAPABILITY_KEYS = ['read', 'write', 'shell', 'web', 'team', 'delegate']
     /** Statuses a task report projection may carry. */
     const REPORT_STATUSES = ['completed', 'partial', 'blocked', 'failed']
+    /** Maximum characters kept from a report summary in the hover card. */
+    const MAX_REPORT_SUMMARY = 100
     /** State kinds in priority order (first present kind drives the row icon). */
     const KIND_ORDER = ['running', 'failed', 'interrupted', 'done', 'inactive']
     /** Map our state kinds onto the Session panel's activity status vocabulary. */
@@ -92,14 +94,6 @@ window.__ModuleLoader__.load({
         'hover.reportStale': 'Report: {status} (earlier turn; no report for the latest turn)',
         'hover.reportMissing': 'Report: no report for the latest turn',
         'report.summary': 'Summary: {summary}',
-        'report.changes': 'Changes:',
-        'report.commands': 'Commands:',
-        'report.evidence': 'Evidence:',
-        'report.blockers': 'Blockers:',
-        'report.unverified': 'Unverified:',
-        'report.bullet': '- {item}',
-        'report.commandLine': '- {command} -> exit {exit_code}',
-        'report.outputLine': '  Output: {output}',
         'report.status.completed': 'completed',
         'report.status.partial': 'partial',
         'report.status.blocked': 'blocked',
@@ -135,14 +129,6 @@ window.__ModuleLoader__.load({
         'hover.reportStale': '回报：{status}（较早一轮，最近一轮未回报）',
         'hover.reportMissing': '回报：最近一轮未回报',
         'report.summary': '摘要：{summary}',
-        'report.changes': '改动：',
-        'report.commands': '命令：',
-        'report.evidence': '证据：',
-        'report.blockers': '阻塞：',
-        'report.unverified': '未验证：',
-        'report.bullet': '- {item}',
-        'report.commandLine': '- {command} → 退出码 {exit_code}',
-        'report.outputLine': '  输出：{output}',
         'report.status.completed': '已完成',
         'report.status.partial': '部分完成',
         'report.status.blocked': '受阻',
@@ -186,23 +172,21 @@ window.__ModuleLoader__.load({
       return REPORT_STATUSES.includes(status) ? t(`report.status.${status}`) : String(status)
     }
 
-    /** Read a string array, dropping non-string and empty entries. */
-    function strings(value) {
-      return Array.isArray(value)
-        ? value.filter((entry) => typeof entry === 'string' && entry !== '')
-        : EMPTY
-    }
-
-    /** Read a command array, keeping entries that carry a command and exit code. */
-    function commandsOf(value) {
-      return Array.isArray(value)
-        ? value.filter((entry) => entry !== null
-          && typeof entry === 'object'
-          && typeof entry.command === 'string'
-          && entry.command !== ''
-          && Number.isSafeInteger(entry.exit_code)
-          && entry.exit_code >= 0)
-        : EMPTY
+    /**
+     * Collapse a report summary into one short hover line. The full report lives
+     * in the child's final answer and Session events, not in the hover card:
+     * the shipped compact HoverCard is 244px wide with no height cap or
+     * scrollbar, so unbounded report details overflow the viewport.
+     * @param {unknown} value raw summary string.
+     * @returns {string} a whitespace-collapsed summary capped at MAX_REPORT_SUMMARY chars.
+     */
+    function shortSummary(value) {
+      if (typeof value !== 'string') return ''
+      const flat = value.replace(/\s+/g, ' ').trim()
+      const chars = Array.from(flat)
+      return chars.length > MAX_REPORT_SUMMARY
+        ? `${chars.slice(0, MAX_REPORT_SUMMARY).join('').trimEnd()}…`
+        : flat
     }
 
     /**
@@ -231,13 +215,17 @@ window.__ModuleLoader__.load({
       }
     }
 
-    /** Muted text style shared by the report lines in the hover card. */
+    /** Muted, clamped text style shared by the report lines in the hover card. */
     const REPORT_TEXT_STYLE = {
       color: 'var(--dsw-alias-label-secondary)',
       fontSize: '12px',
       lineHeight: '16px',
       overflowWrap: 'anywhere',
       whiteSpace: 'pre-wrap',
+      display: '-webkit-box',
+      WebkitBoxOrient: 'vertical',
+      WebkitLineClamp: 2,
+      overflow: 'hidden',
     }
 
     /**
@@ -570,45 +558,7 @@ window.__ModuleLoader__.load({
         children.push(h('div', {
           key: 'report-summary',
           style: REPORT_TEXT_STYLE,
-        }, t('report.summary', { summary: String(validReport.summary) })))
-        const section = (key, headingKey) => {
-          const items = strings(validReport[key])
-          if (items.length === 0) return null
-          return h('div', {
-            key,
-            'data-subagent-report-section': key,
-            style: REPORT_TEXT_STYLE,
-          },
-          h('div', { key: 'heading' }, t(headingKey)),
-          ...items.map((item, index) => h('div', { key: `item-${index}` }, t('report.bullet', { item }))))
-        }
-        children.push(section('changes', 'report.changes'))
-        const commands = commandsOf(validReport.commands)
-        if (commands.length > 0) {
-          children.push(h('div', {
-            key: 'commands',
-            'data-subagent-report-section': 'commands',
-            style: REPORT_TEXT_STYLE,
-          },
-          h('div', { key: 'heading' }, t('report.commands')),
-          ...commands.flatMap((entry, index) => {
-            const lines = [h('div', {
-              key: `command-${index}`,
-            }, t('report.commandLine', {
-              command: entry.command,
-              exit_code: entry.exit_code,
-            }))]
-            if (typeof entry.output === 'string' && entry.output !== '') {
-              lines.push(h('div', {
-                key: `output-${index}`,
-              }, t('report.outputLine', { output: entry.output })))
-            }
-            return lines
-          })))
-        }
-        children.push(section('evidence', 'report.evidence'))
-        children.push(section('blockers', 'report.blockers'))
-        children.push(section('unverified', 'report.unverified'))
+        }, t('report.summary', { summary: shortSummary(validReport.summary) })))
       }
       return h('div', {
         'data-subagent-preset': preset,
@@ -616,6 +566,9 @@ window.__ModuleLoader__.load({
           display: 'flex',
           flexDirection: 'column',
           gap: '4px',
+          maxHeight: 'min(60vh, 320px)',
+          overflowY: 'auto',
+          overscrollBehavior: 'contain',
         },
       }, ...children)
     }

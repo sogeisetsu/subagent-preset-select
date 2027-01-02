@@ -355,3 +355,9 @@ OK ./preset-label/client.js (browser artifact)
 - 后续设想的 API 调研（把 `task_report` 自动投递到父会话）：Host 的 `subagents` 服务提供 `sendMessage(sender, targetId, content, { signal })`，`@deepseek-ai/dsh-tool-subagent-control` 使用 `namesOf` / `resolveName` 解析目标。`task_report` 可以在 `execute` 里用 `exec.agent` 解析父会话并发送渲染后的报告，但投递会让空闲的父会话开启新一轮、与子会话最终答复重复，并且要尊重 Agent Teams 模式。本次未实现；事实与限制记录在 `docs/Knowledge/dsh-subagent-messaging.md`。
 - 真实验收（2027-01-02）：把本检出装入 Desktop profile（`link:`）、完整退出并重开 DSH 后，在 Lead 会话 `session-7a6fd50e-2356-4cc2-b531-1c9d2a6a9fb4`（会话头 `agentPreset` 为 `lead`）里要求 worker 子智能体运行 `node -e "console.log('report-ui-ok')"` 并汇报。worker 子会话 `3880cc88-6295-4a2d-a96f-f26593721daa`（`agentPreset`/选择均为 `worker`，`parentSession` 为根会话）的首个 `request/header` 含 `task_report`，在第 1 轮调用了 `task_report`（`status: completed`、`changes: []`、命令 `node -e "console.log('report-ui-ok')"` 的 `exit_code` 为 0、输出 `report-ui-ok`，另有两条证据），并在第 1 轮结束。悬浮卡截图显示 `Preset: worker`、能力徽章 `Read Write Shell Web Team`、`Report: completed`、完整 `Summary:`、带退出码与输出的 `Commands:` 以及 `Evidence:` 条目，且没有过期标记。过期与缺失标记需要后续一轮不回报才能真实复现，本次未在界面实测，仍由离线客户端校验覆盖。
   - 证据文件：`verification/raw/acceptance-20270102/sessions.json` 与 `worker-hover-full-report.png`。
+
+## 未发布 — 子智能体悬浮卡收缩为状态与短摘要（2027-01-02）
+
+- 变更：`preset-label/client.js` 不再把完整 `task_report` 明细（改动、命令、证据、阻塞项、未验证项）渲染进 `conversation.session.panel.activity.item.details` 的 `subagents` 槽。悬浮卡保留预设行、能力徽章、带过期/缺失标记的状态行，以及一行截断到 100 字符、折叠空白的摘要；文本两行夹紧，槽根节点加高度上限与滚动兜底。Host 投影不变，完整报告仍在子智能体的最终答复与会话事件中。
+- 离线校验：`npm run validate:client` 通过；更新后的校验断言不残留明细小节与明细字典键、长摘要被截断且带夹紧与滚动兜底样式，并继续覆盖中英文的过期/缺失/未知轮次判定。
+- 未做真实验收：当前 Desktop profile 装的仍是 npm registry 版本，本次收缩后的悬浮卡尚未在界面里目视核对；需从本检出重装（或发版）并完整重启 DSH 后再做界面验收。
