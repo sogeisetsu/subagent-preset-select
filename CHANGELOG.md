@@ -14,7 +14,17 @@
 
 ## [未发布]
 
-（暂无）
+### 变更
+
+- **子智能体悬浮卡收缩为状态与短摘要**：悬浮卡不再铺开完整 `task_report` 的改动、命令、证据、阻塞项与未验证项，只保留状态行（`回报：已完成 / 部分完成 / 受阻 / 失败`、过期或缺失标记）和一行截断到 100 字符的摘要；节点加两行夹紧，容器加高度上限与滚动兜底。DSH 随包 HoverCard 是 244px 宽、无高度上限和滚动条的紧凑卡片，长报告会撑出屏幕且无法滚动；完整报告仍可在子智能体的最终答复与会话事件里查看。
+
+### 内部
+
+- `scripts/validate-client.cjs` 改为断言悬浮卡不渲染任何报告明细小节、中英文文案移除明细键、长摘要被截断且带行夹紧与滚动兜底；仍覆盖过期/缺失回报判定。
+
+### 文档
+
+- `README.md` / `README-zh.md`、`docs/DETAIL.md` / `docs/DETAIL.zh.md`、`docs/acceptance/preset-pool-check.md`、`docs/Knowledge/dsh-session-panel-activities.md`、`docs/verification.md` / `docs/verification.zh.md` 与 `AGENTS.md` 同步紧凑回报悬浮卡的说明与公开 UI 行为描述。
 
 ## [2.4.0] - 2027-01-02
 
